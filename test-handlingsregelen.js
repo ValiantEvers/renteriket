@@ -330,6 +330,38 @@ function deler(js){
     await ctx.close();
   }
 
+  console.log('\n=== LENKEN FRA SPILLET ===');
+  // A page nobody finds is not made. The link sits in «Om spillet» under «Satser og kilder», next to
+  // the teacher link, and must work with the mouse and with Tab.
+  {
+    const ctx=await b.newContext({viewport:{width:1280,height:860}});
+    const p=await ctx.newPage(); p.on('pageerror',e=>sidefeil.push(e.message));
+    await p.goto(BASE); await p.waitForFunction(()=>window.RR&&RR.F);
+    await p.evaluate(()=>{ RR.nullstill(); RR.start(); RR.lukkAlt(); RR.vekslePause(); });
+    await p.waitForTimeout(150);
+    await p.click('#pauseinner .fane button:has-text("Satser og kilder")');
+    await p.waitForTimeout(100);
+    const l=await p.evaluate(()=>{ const a=document.getElementById('handlingslenke'); if (!a) return null;
+      const kort=a.closest('.kort'); const cs=getComputedStyle(a);
+      return {attr:a.getAttribute('href'), href:a.href, target:a.target, rel:a.rel, kort:kort&&kort.querySelector('h3')?kort.querySelector('h3').textContent:'',
+        farge:cs.color, bg:getComputedStyle(kort).backgroundColor, understrek:cs.textDecorationLine}; });
+    sant('spillet lenker til Handlingsregelen i «Om spillet»', !!l && /OM SPILLET/.test(l.kort));
+    sant('lenken peker på handlingsregelen.html ved siden av spillet', !!l && l.attr==='handlingsregelen.html' && l.href===HRURL);
+    sant('den åpner i ny fane med noopener (spillet lagrer hvert sjette sekund)', !!l && l.target==='_blank' && /noopener/.test(l.rel));
+    sant('den er understreket, ikke bare farget', !!l && /underline/.test(l.understrek));
+    const k=l?kontrast(rgb(l.farge),rgb(l.bg)):0;
+    sant('kontrasten mot kortet er minst 4,5:1', k>=4.5, k.toFixed(2));
+    await p.evaluate(()=>document.activeElement&&document.activeElement.blur());
+    let naadd=false;
+    for (let i=0;i<70&&!naadd;i++){ await p.keyboard.press('Tab'); naadd=await p.evaluate(()=>document.activeElement&&document.activeElement.id==='handlingslenke'); }
+    sant('lenken nås med Tab og får fokusringen', naadd && await p.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle==='solid'));
+    const [ny]=await Promise.all([ctx.waitForEvent('page'),p.click('#handlingslenke')]);
+    await ny.waitForLoadState();
+    sant('et ekte klikk åpner Handlingsregelen i ny fane', ny.url()===HRURL && (await ny.title())==='Handlingsregelen · Renteriket', ny.url());
+    sant('spillet står i den første fanen, på pause', await p.evaluate(()=>RR.tilstand.pause));
+    await ny.close(); await ctx.close();
+  }
+
   await ctx0.close();
   sant('ingen sidefeil', sidefeil.length===0, sidefeil.join(' | '));
   await b.close();

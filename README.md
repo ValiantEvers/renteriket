@@ -359,7 +359,7 @@ referansebanens valg gjenskaper modellen meldingens underskudd hvert år og gape
 det. Alt som ikke kommer fra kildene, står som anslag på siden: forlengelsen etter 2060, når reformene virker,
 mellomtrinnene i standardveksten og hendelsene (børsfall av størrelsene i meldingens figur 7.14 og oljeprisfall).
 Dommen bygger på dine valg uten hendelser, så den krever ikke flaks. Statsfinans og makro, ikke råd om
-verdipapirer. Ingenting lagres, og ingenting sendes.
+verdipapirer. Ingenting lagres, og ingenting sendes. «Om spillet» under Satser og kilder lenker hit, i ny fane.
 
 ## Uten nett
 
@@ -374,7 +374,7 @@ ingenting. I spillet står det under Satser og kilder → Om spillet hvordan man
 
 ## Testing
 
-Tretten filer, 1521 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Tretten filer, 1529 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.
