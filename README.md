@@ -146,9 +146,10 @@ Alle tall som kan endres av politikere står i **én blokk** øverst i fila
 Skatteetaten, Finansdepartementet, Finanstilsynet, Norges Bank, SSB, NAV og
 Kartverket. Makrotallene (styringsrente, boliglåns- og innskuddsrente, KPI og
 lønnsvekst) er oppdatert **15. oktober 2026** mot Norges Bank og SSB, og
-boliglåns- og innskuddsrenten på nytt **29. oktober 2026** (septembertall), KPI
-**10. november 2026** (oktobertall) og forbrukslånsrenten samme dag (2026K3). Med
-septemberrenten (5,31 %, som i august) binder **betjeningsevnen**, ikke
+boliglåns- og innskuddsrenten på nytt **29. oktober 2026** (septembertall) og
+**27. november 2026** (oktobertall), KPI **10. november 2026** (oktobertall) og
+forbrukslånsrenten samme dag (2026K3). Med oktoberrenten (5,31 %, som i juli,
+august og september) binder **betjeningsevnen**, ikke
 gjeldsgraden, ved startlønna i oppdrag L. Vippepunktet er 5,18 %. Fasiten i
 oppdraget følger den
 skranken som faktisk binder, så den tåler neste renteendring.
@@ -179,7 +180,7 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 | Folketrygd | 18,1 % opp til 7,1 G | G per 1. mai 2026: 136 549 kr |
 | OTP, minimum | 2 % fra første krone | |
 | Styringsrente | 4,50 % | hevet 24. september 2026 |
-| Boliglånsrente | 5,31 % | snitt utestående, september 2026 (SSB) |
+| Boliglånsrente | 5,31 % | snitt utestående, oktober 2026 (SSB) |
 | KPI | 3,6 % | oktober 2026 (SSB), mål 2,0 % |
 | Realavkastning aksjer | 5,2 % | DMS verdensindeks 1900–2024 |
 | Oljefondet, netto realt | 4,51 % | faktisk oppnådd siden 1998, per 30.06.2026 (NBIM) |
