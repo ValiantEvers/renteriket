@@ -151,6 +151,15 @@ byggesteg. Playwright er kun testavhengighet.
   oppdrag O) og kan ikke laste spillets `F`. `test-budrunden.js` feller den når `SATS` skiller seg fra `SATSER`
   eller `maksBud` gir et annet svar enn `F.maksBud`. Endrer du regnestykket i spillet, endre kopien. Motbyderne
   (`MODELL`) er anslag og står som det på siden; ikke gjør dem om til «statistikk» uten en kilde.
+- **`handlingsregelen.html` har sine egne tall, ikke spillets `SATSER`.** Siden handler om statsfinansene,
+  ikke husholdningen, og bygger på Perspektivmeldingen 2024, Nasjonalbudsjettet 2027 og SSB tabell 14740.
+  Årsrekkene i `SATSER.pm` og `SATSER.befolkning` er generert fra uttrekk av kildene (`kilder/lag_data.py` i
+  forslagsmappa fra 2026-11-26) og redigeres ikke for hånd. `test-handlingsregelen.js` krever at modellen
+  gjenskaper meldingens referansebane (underskuddet hvert år, og gapet i begge årene i tabell 7.2, innenfor
+  `SATSER.kalibrering.toleranse`), at tabellene i meldingen henger sammen, at ingen streng utenfor `SATSER` har
+  et siffer, og at ingen desimaltall står i koden utenfor `SATSER`. Kommer en ny perspektivmelding, er det en ny
+  datablokk og en ny kalibrering, ikke en redigering av tallene. Dommen bygger på banen uten hendelser, så den
+  krever ikke flaks; hendelsene er anslag, og avkastningen er skalert så de ikke gjør banen dårligere i snitt.
 - **`sw.js` henter fra nettet først, alltid.** Spillet kan installeres og spilles uten nett,
   men den lagrede kopien skal bare svare når nettet svikter: satsene skifter hver januar, og en
   «lagret kopi først»-strategi ville latt spillere sitte med fjorårets tall. `cache: 'no-cache'`
@@ -166,7 +175,7 @@ byggesteg. Playwright er kun testavhengighet.
 ## Før noe skrives av som ferdig
 
 `bash test-alle.sh` **og** `bash test-alle.sh --http` skal begge være helt grønne:
-tolv filer, 1413 sjekker. HTTP-modus er ikke pynt: siden serveres over HTTPS i
+tretten filer, 1521 sjekker. HTTP-modus er ikke pynt: siden serveres over HTTPS i
 produksjon, og `file://` har sitt eget origo-oppsett for `localStorage`.
 
 Legger du til innhold, legg til sjekken som beviser at det virker. Fire spillfeil i

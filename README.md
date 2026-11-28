@@ -347,6 +347,20 @@ innenfor grensen, riktig å tape, bød over grensen, ga opp før grensen), budjo
 for fanen. Motbyderne er en modell, og siden sier det. Ingenting lagres, og ingenting sendes. Fasiten i oppdrag O
 lenker hit.
 
+## Handlingsregelen
+
+`handlingsregelen.html` (fra 2026-11-26, idé 47) er et spill om statsbudsjettet, ikke om husholdningen. Spilleren
+styrer én stortingsperiode av gangen fra 2028 til 2077: uttaket fra oljefondet, skattenivået, hvor raskt ytelser og
+tjenester skal bli bedre, og sju reformer for pensjonsalder og sysselsetting. Utfallene er gapet
+(inndekningsbehovet), fondet per innbygger og generasjonsbalansen. Startpunktet er Nasjonalbudsjettet 2027 (fondet
+ved inngangen til 2027 og budsjettets bruk av fondsmidler), banen videre er referanseforløpet i Perspektivmeldingen
+2024 (tabell 3.2, 3.3, 3.4, 7.2 og 7.3 og boks 7.4), og befolkningen er SSBs framskrivinger fra 2026. Spilt med
+referansebanens valg gjenskaper modellen meldingens underskudd hvert år og gapet i 2033 og 2060, og testen krever
+det. Alt som ikke kommer fra kildene, står som anslag på siden: forlengelsen etter 2060, når reformene virker,
+mellomtrinnene i standardveksten og hendelsene (børsfall av størrelsene i meldingens figur 7.14 og oljeprisfall).
+Dommen bygger på dine valg uten hendelser, så den krever ikke flaks. Statsfinans og makro, ikke råd om
+verdipapirer. Ingenting lagres, og ingenting sendes.
+
 ## Uten nett
 
 Spillet kan installeres som en app og spilles uten nett (fra 2026-11-18). `manifest.webmanifest`
@@ -360,7 +374,7 @@ ingenting. I spillet står det under Satser og kilder → Om spillet hvordan man
 
 ## Testing
 
-Tolv filer, 1413 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Tretten filer, 1521 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.
@@ -377,6 +391,7 @@ eget origo-oppsett for `localStorage`.
 | `test-tilgjengelighet.js` | Kontrast regnet ut fra de **faktiske** fargene i DOM-en, ikke fra CSS-en man tror står der: 22 elementer mot WCGA 2.1 AA. At alle klikkbare elementer i alle seksten oppdrag kan nås med Tab, at brikkene er ekte knapper, at det finnes en `:focus-visible`-regel, at **hvert statuselement i alle seksten minispillene bærer symbol OG ord** og ikke bare farge — malt etter at det første valgkortet er trykket, siden fasit-boksen og «feil»-merket ikke finnes før spilleren har svart. Og at **statusfargene faktisk skilles under deuteranopi og protanopi** (Viénot 1999-simulering + CIE76 ΔE på de levende fargene): den gamle grønn/rød-paletten lå på ΔE 19,0 på tekst og 2,7 på flater — praktisk talt samme farge — og oppfylte likevel 4,5:1 hele veien. Kontrast og fargeblindhet er to forskjellige krav. Til slutt at spillet starter med `prefers-reduced-motion`. |
 | `test-jul.js` | At julekalenderen følger spillet: 24 luker og 24 ulike kort, hvert med spillets tittel og bydel, og at **hver fasit regnes ut på nytt** med testens egne formler (lønnsskatt trinn for trinn, sparing summert ledd for ledd). At lukene åpner på norsk dato: ingen før 1. desember, én kl. 00:05 første dag, fem når klokka er 23:30 UTC 4. desember, alle på julaften og etter nyttår, og at neste luke åpner over midnatt uten omlasting. Med mus og tastatur: at Tab følger veggen, at Enter åpner, at svaret er skjult til man ber om det, at Esc lukker og gir fokus tilbake, at en låst luke ikke åpner men sier når den gjør det, og at hver boks sier status i tekst. Kontrast mot de mørkeste stoppene i gradientene, ingen sideveis rulling og ingen overlapp på 390 og 360 px, ingen dør-animasjon med `prefers-reduced-motion`, og at siden verken laster, sender eller lagrer noe. |
 | `test-budrunden.js` | At øvingsrommet for budrunden regner som spillet: de fire satsene er spillets, og `maksBud` gir det samme som `F.maksBud` i 300 tilfeller. At motoren holder det siden lover over 500 saker: den som holder grensen får aldri feil og både vinner og taper, den som byr videre får «bød over» nøyaktig der den ikke vant innenfor, og den som gir opp med en gang får høre det; journalen er stigende, i hele tusen, med frist etter budet, og samme sak og samme valg gir samme runde. Så spilt med ekte klikk: feil grense for høyt og for lavt, to feil gir fasiten, holde og vinne, holde og tape, eget bud over grensen, gi opp for tidlig, «Samme sak igjen», øvingsloggen. Tidspress med styrt klokke (ute etter 20 s, ikke uten tidspress), Tab og fokusring, kontrast målt, 390 og 360 px, redusert bevegelse, at modellen står på siden som anslag, og at ingenting sendes eller lagres. |
+| `test-handlingsregelen.js` | At kildene henger sammen (underskuddets økning i tabell 3.4 er uttaksbidraget i tabell 7.2, tabell 7.2 går opp, bufferen er 0,3 % av fondet, reformene summerer til tabell 7.3, nasjonalbudsjettet går opp), og **kalibreringen**: spilt med referansebanens valg treffer modellen meldingens underskudd hvert år 2025–2060 og gapet i 2033 og 2060 innenfor 0,3 prosentenheter, og standardvekst som før gir boks 7.4s gap. At ingen streng utenfor `SATSER` har et siffer og ingen desimaltall står i koden utenfor `SATSER`. At spakene virker den veien de skal (1 prosentenhet skatt er 1 prosentenhet gap, mer uttak gir lavere gap nå og mindre fond senere), at hendelsene kommer så ofte som `SATSER` sier og ikke gjør banen dårligere i snitt over 3 000 frø, at startstillingen gir udekket gap og at spillet kan vinnes uten flaks. Så spilt med ekte klikk og piltaster til slutt: periodetabellen, nyhetene, dommen med symbol og ord (også banen med hendelsene), grafene med etiketter og pekerhjelp. Fargeblindhet målt på status og grafserier, kontrast, Tab og fokusring, 390 og 360 px (også grafteksten og tabellen), og at ingenting sendes eller lagres. |
 | `test-pwa.js` | Uten nett, mot en egen server som serverer spillet under `/renteriket/` med `max-age=600` og ETag som GitHub Pages: at manifestet og ikonene er gyldige og har oppgitt størrelse, at Chrome leser manifestet uten feil og ikke finner noe som hindrer installering, at service workeren bare gjelder `/renteriket/`. Så **stenges serveren**: spillet lastes, START, mellomrom og gange virker, fremgangen lagres, og julekalenderen og lenker med spørrestreng lastes, mens en side man aldri har åpnet, feiler i stedet for å vise spillet. En ny utgave vises med en gang nettet er tilbake, tross `max-age`, og blir kopien. Lærermodus registrerer ingenting og skriver ingenting i kopien, gamle renteriket-kopier slettes mens andre apper på evers.no står, og `file://` prøver ikke å registrere noe. |
 | `test-fps.js` | Fps per bydel med musikk på, i løp, om natta, og med hvert graftunge minispill åpent. Måler også spillets egen rammetid og at et skyvedrag i oppdrag G — som kjører 3 × 1 200 simuleringer — tar under 400 ms. |
 

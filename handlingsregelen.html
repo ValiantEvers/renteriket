@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handlingsregelen · Renteriket</title>
+<meta name="description" content="Styr statsbudsjettet fra stortingsperiode til stortingsperiode: hvor mye av oljefondet du bruker, skattene, ytelsene og sysselsettingen. Tallene er Finansdepartementets referansebane. Ingenting lagres.">
+<link rel="canonical" href="https://www.evers.no/renteriket/handlingsregelen.html">
+<meta property="og:title" content="Handlingsregelen: et spill om oljefondet og eldrebølgen">
+<meta property="og:description" content="Hvor mye av fondet kan du bruke, og hvem betaler regningen?">
+<meta property="og:url" content="https://www.evers.no/renteriket/handlingsregelen.html">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Cpath d='M16 26V12' stroke='%232fbf7a' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M16 17c0-4 3-7 7-7 0 4-3 7-7 7zM16 13c0-3.5-2.6-6-6-6 0 3.5 2.6 6 6 6z' fill='%232fbf7a'/%3E%3C/svg%3E">
+<style>
+/* Same palette as the game. Status is always symbol + word (the owner is red-green colour-blind):
+   --ok blue and --feil orange are the game's own status pair, chosen to survive deuteranopia.
+   The two chart series (--serie-deg, --serie-ref) are categorical, kept apart from the status pair,
+   and validated with the dataviz palette checker against the card surface (dark mode). */
+:root{
+  --ink:#0d1117; --ink2:#151d27; --staal:#1b2430; --kant:#334152;
+  --tekst:#e9eef4; --dim:#9aa8b8; --lapp:#f3d77a;
+  --ok:#5ab0ef; --feil:#f08050; --fokus:#7cc7ff; --gro:#2fbf7a;
+  --serie-deg:#d28e05; --serie-ref:#9887ef;
+  --serif:'Iowan Old Style','Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,'Cascadia Mono','Consolas',monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--ink);color:var(--tekst);font-family:var(--sans);font-size:17px;line-height:1.55}
+body{margin:0}
+main{max-width:1060px;margin:0 auto;padding:28px 18px 60px}
+a{color:#c3ceda;text-decoration:underline;text-underline-offset:2px}
+:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
+.topp{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.topp a{font-size:15px}
+h1{margin:6px 0 4px;font-family:var(--serif);font-size:clamp(32px,5.6vw,54px);line-height:1.05;letter-spacing:-.5px}
+.ingress{color:var(--dim);max-width:42em;margin:0 0 22px}
+h2{font-family:var(--serif);font-size:24px;margin:0 0 10px}
+.kort{background:var(--ink2);border:1px solid var(--kant);border-radius:14px;padding:18px 20px;margin:0 0 18px}
+.fakta{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 18px;margin:0}
+.fakta dt{color:var(--dim);font-size:14px}
+.fakta dd{margin:0;font-family:var(--mono);font-size:18px;font-variant-numeric:tabular-nums}
+fieldset{border:1px solid var(--kant);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+legend{font-weight:700;padding:0 6px}
+.spak{margin:4px 0 10px}
+.spak label{display:block;font-weight:600}
+.spak output{font-family:var(--mono);font-variant-numeric:tabular-nums}
+input[type=range]{width:min(100%,26em);accent-color:var(--gro);min-height:32px}
+.valg label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:400}
+.valg input{margin-top:5px;accent-color:var(--gro);width:18px;height:18px;flex:none}
+.valg .eff{color:var(--dim);font-size:14px}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:9px;border:1px solid var(--kant);
+  background:var(--staal);color:var(--tekst);padding:10px 15px;min-height:44px}
+button:hover{border-color:var(--dim)}
+button.primaer{background:var(--gro);border-color:var(--gro);color:#06210f}
+button[disabled]{opacity:.5;cursor:not-allowed}
+.rad{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.melding{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:var(--staal)}
+.ok{border-left:4px solid var(--ok)}
+.feil{border-left:4px solid var(--feil)}
+.nesten{border-left:4px solid var(--dim)}
+.forhand{font-family:var(--mono);font-size:15px;color:var(--tekst);margin:8px 0 0}
+.nyheter{background:#0a0e14;border:1px solid var(--kant);border-radius:14px;padding:12px 14px;max-height:320px;overflow-y:auto}
+.nyheter p{margin:0 0 8px}
+.nyheter .aar{font-family:var(--mono);font-size:13px;color:var(--dim);display:block}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--kant);vertical-align:top}
+td.r,th.r{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.r,td.status{white-space:nowrap}
+.rull{overflow-x:auto}
+.dom{font-family:var(--serif);font-size:22px;margin:0 0 6px}
+.graf{position:relative;margin:8px 0 16px}
+.graf svg{display:block;width:100%;height:auto;overflow:visible}
+.graf .akse{stroke:var(--kant);stroke-width:1}
+.graf .null{stroke:var(--dim);stroke-width:1}
+.graf .grid{stroke:#243041;stroke-width:1}
+.graf text{fill:var(--dim);font-family:var(--sans);font-size:12px}
+.graf .etikett{fill:var(--tekst);font-size:13px}
+.graf .deg{fill:none;stroke:var(--serie-deg);stroke-width:2;stroke-linejoin:round}
+.graf .ref{fill:none;stroke:var(--serie-ref);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round}
+.graf .sikte{stroke:var(--dim);stroke-width:1}
+.graf .punkt-deg{fill:var(--serie-deg);stroke:var(--ink2);stroke-width:2}
+.graf .punkt-ref{fill:var(--serie-ref);stroke:var(--ink2);stroke-width:2}
+.forklaring{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--tekst);margin:4px 0}
+.forklaring span{display:inline-flex;align-items:center;gap:6px}
+.forklaring svg{width:28px;height:10px}
+.leg-deg{stroke:var(--serie-deg);stroke-width:2}
+.leg-ref{stroke:var(--serie-ref);stroke-width:2;stroke-dasharray:6 4}
+.tips{position:absolute;pointer-events:none;background:var(--staal);border:1px solid var(--kant);border-radius:8px;
+  padding:6px 9px;font-size:13px;white-space:nowrap;transform:translate(-50%,-110%)}
+details summary{cursor:pointer;font-weight:600}
+.liten{font-size:14px;color:var(--dim)}
+.anslag{color:var(--lapp)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+@media (max-width:560px){
+  .kol-reform{display:none}
+  table{font-size:13px} th{font-size:12px} th,td{padding:5px 3px} td.status{white-space:normal}
+  .kort{padding:16px 14px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="topp"><a href="./">← Tilbake til Renteriket</a><span class="liten" id="fronr"></span></div>
+<h1>Handlingsregelen</h1>
+<p class="ingress">Du styrer statsbudsjettet <span id="spenn"></span>, én stortingsperiode av gangen. Oljefondet
+skal vare, eldrebølgen kommer, og pengene fra sokkelen tørker inn. Banen du spiller mot er Finansdepartementets
+egen referansebane; alt som er et anslag, står som det. Ingenting lagres, og ingenting sendes.</p>
+
+<section class="kort" id="status" aria-labelledby="status-h">
+  <h2 id="status-h">Landet nå</h2>
+  <dl class="fakta" id="fakta"></dl>
+</section>
+
+<section class="kort" id="vedtak" aria-labelledby="vedtak-h">
+  <h2 id="vedtak-h">Dine valg</h2>
+  <p class="liten" id="vedtakinfo"></p>
+  <fieldset>
+    <legend>Oljefondet</legend>
+    <div class="spak">
+      <label for="uttak">Uttak fra fondet hvert år, i prosent av fondsverdien</label>
+      <input type="range" id="uttak"> <output for="uttak" id="uttakut"></output>
+      <p class="liten" id="uttakhjelp"></p>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Skatter og avgifter</legend>
+    <div class="spak">
+      <label for="skatt">Endring mot referansebanen, i prosentenheter av BNP for Fastlands-Norge</label>
+      <input type="range" id="skatt"> <output for="skatt" id="skattut"></output>
+    </div>
+  </fieldset>
+  <fieldset class="valg" id="standardvalg">
+    <legend>Ytelser og tjenester: hvor mye bedre skal de bli hvert år?</legend>
+  </fieldset>
+  <fieldset class="valg" id="reformvalg">
+    <legend>Pensjonsalder og sysselsetting: reformer (varige når de er vedtatt)</legend>
+  </fieldset>
+  <p class="forhand" id="forhand" aria-live="polite"></p>
+  <div class="rad">
+    <button type="button" class="primaer" id="vedta">Vedta budsjettene</button>
+    <button type="button" id="resten">Spill resten med disse valgene</button>
+  </div>
+</section>
+
+<section class="kort" id="nyhetskort" aria-labelledby="nyheter-h">
+  <h2 id="nyheter-h">Nyheter</h2>
+  <div class="nyheter" id="nyheter" role="log" aria-live="polite" aria-label="Nyheter fra periodene"></div>
+</section>
+
+<section class="kort" id="perioder" aria-labelledby="perioder-h" hidden>
+  <h2 id="perioder-h">Periodene</h2>
+  <div class="rull"><table id="periodetab"><thead><tr><th>Budsjettår</th><th class="r">Uttak</th><th class="r">Skatt</th>
+    <th class="kol-reform">Reformer</th><th>Gapet i sluttåret</th><th class="r">Fondet per innbygger, mill. kr</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="kort" id="etterpaa" aria-labelledby="etter-h" hidden>
+  <h2 id="etter-h">Etterpå</h2>
+  <p class="dom" id="domgap"></p>
+  <p id="domgaptekst"></p>
+  <p class="dom" id="domfond"></p>
+  <p id="domfondtekst"></p>
+  <p class="melding nesten" id="dommed"></p>
+  <p class="liten" id="domflaks"></p>
+  <h3 class="vh">Grafene</h3>
+  <div class="forklaring" id="forklaring"></div>
+  <div class="graf" id="grafgap"></div>
+  <div class="graf" id="graffond"></div>
+  <div class="rad">
+    <button type="button" class="primaer" id="nytt">Nytt spill</button>
+    <button type="button" id="samme">Samme hendelser igjen</button>
+  </div>
+</section>
+
+<details class="kort" id="modell">
+  <summary>Slik er modellen laget, og hvor tallene kommer fra</summary>
+  <div class="liten" id="modelltekst"></div>
+</details>
+</main>
+
+<script>
+'use strict';
+// <SATSER> ---------------------------------------------------------------------------------------
+// Every number the page shows or uses comes from here or is computed from here (Renteriket rule:
+// no numbers in text strings). Sources and page numbers: kilder.md in the proposal folder.
+const SATSER = {
+  kilder: {
+    pm: 'Perspektivmeldingen 2024, Meld. St. 31 (2023–2024), Finansdepartementet',
+    nb: 'Nasjonalbudsjettet 2027, Meld. St. 1 (2026–2027), Finansdepartementet',
+    ssb: 'SSB tabell 14740, befolkningsframskrivingene 2026, hovedalternativet (MMM)',
+    lest: '2026-11-26',
+    pmTabeller: 'tabell 3.2, 3.3, 3.4, 7.2 og 7.3, boks 7.4 og figur 7.14',
+    nbSider: 's. 6 og 31 og tabell 3.1',
+  },
+  // Nasjonalbudsjettet 2027: fund at the start of 2027, and the 2027 budget's use of fund money.
+  start: {aar: 2027, fondMrd: 22400, souMrd: 608.4, souAndelBnp: 0.126, souAndelFond: 0.027},
+  // Perspektivmeldingen 2024, tabell 3.2 and tabell 7.2 note 2 and 4.
+  regel: {uttak: 0.03, realavkastning: 0.03, buffer: 0.003},
+  // Tabell 7.2: contributions to the financing gap vs 2024, share of mainland GDP.
+  bidrag: {aar: [2033, 2060], utgifter: [0.015, 0.057], skatt: [-0.004, -0.018], uttak: [0.033, 0.026],
+    buffer: [0.013, 0.013], gap: [0, 0.062]},
+  // Boks 7.4: standard growth in public services, reference 0.1 % a year; at 0.6 % the gap in 2060 is 13.8 %.
+  // The choices 0.0 % and 0.3 % are interpolated (anslag).
+  standard: {ref: 0.001, hoy: 0.006, gapHoy: 0.138,
+    valg: [{v: 0, navn: 'Ingen forbedring', anslag: true}, {v: 0.001, navn: 'Som i referansebanen', anslag: false},
+      {v: 0.003, navn: 'Litt raskere', anslag: true}, {v: 0.006, navn: 'Som før i tiden', anslag: false}]},
+  // Tabell 7.3, «Samlet virkning», share of mainland GDP in 2033 and 2060 when started in 2024.
+  reformer: [
+    {id: 'eldre', navn: 'Pensjonsalderen: stå lenger i jobb', om: 'Yrkesaktive eldre står fire år lenger, og avgangsalderen øker med om lag tre år (retningsvalg 1).', e: [-0.001, -0.008]},
+    {id: 'innvandrere', navn: 'Flere innvandrere i jobb', om: 'Økt sysselsetting blant innvandrere.', e: [-0.004, -0.006]},
+    {id: 'ufore', navn: 'Færre over på uføretrygd', om: 'Redusert overgang til uføretrygd.', e: [-0.013, -0.022]},
+    {id: 'uforeArbeid', navn: 'Flere uføre i arbeid', om: 'Flere uføre i delvis arbeid.', e: [-0.002, -0.004]},
+    {id: 'yrkesfag', navn: 'Flere fullfører yrkesfag', om: 'Økt gjennomføring av yrkesfag.', e: [0, -0.002]},
+    {id: 'utdanning', navn: 'Raskere gjennom høyere utdanning', om: 'Tidligere fullføring av høyere utdanning.', e: [-0.002, -0.003]},
+    {id: 'deltid', navn: 'Mindre ufrivillig deltid', om: 'Redusert ufrivillig deltid.', e: [-0.005, -0.007]},
+  ],
+  reformSum: [-0.027, -0.051],
+  // Game layout: Stortinget elected in valgAar0 decides the budgets up to its end; the first round
+  // is what is left of it after the 2027 budget.
+  spill: {valgAar0: 2025, periode: 4, sluttAar: 2077},
+  spaker: {uttak: {min: 0.02, max: 0.04, steg: 0.0025}, skatt: {min: -0.02, max: 0.06, steg: 0.005}},
+  // Events (anslag). Fund falls of the sizes in figur 7.14; probabilities and the oil fall are the game's own.
+  hendelser: {fallPerAar: 0.0625, fall: [0.1, 0.2, 0.3], oljePerPeriode: 0.2, oljeKutt: 0.3},
+  // The verdict thresholds are the game's own.
+  dom: {gapOk: 0, gapNesten: 0.01, fondOk: 1, fondNesten: 0.75},
+  // Calibration tolerance against the reference path (percentage points of mainland GDP).
+  kalibrering: {startAar: 2025, toleranse: 0.003},
+  alder: {fra: 20, til: 66, eldre: 67},
+  // After the white paper's last year (anslag): cash flow goes on with the slope of its last ten years.
+  forleng: {kontantstromAar: 10},
+  // Perspektivmeldingen 2024 (Meld. St. 31 (2023-2024)), referanseforløpet, ett tall per år fra aar0.
+  // Generert av kilder/lag_data.py fra tabell 3.3 og 3.4; ikke rediger for hånd.
+  pm: {
+    aar0: 2024,
+    // Tabell 3.3: BNP for Fastlands-Norge, faste 2015-priser, mrd. kroner
+    bnpFn: [
+      3008, 3042, 3088, 3132, 3180, 3224, 3267, 3307, 3344, 3380,
+      3413, 3446, 3478, 3509, 3540, 3571, 3601, 3631, 3662, 3694,
+      3726, 3759, 3792, 3824, 3858, 3891, 3925, 3960, 3996, 4032,
+      4067, 4103, 4137, 4170, 4203, 4236, 4270],
+    // Tabell 3.3: aldersgruppen 67+ som andel av befolkningen i yrkesaktiv alder
+    eldreAndel: [
+      0.277, 0.283, 0.289, 0.295, 0.3, 0.306, 0.312, 0.319, 0.326, 0.334,
+      0.341, 0.349, 0.357, 0.365, 0.372, 0.38, 0.387, 0.393, 0.398, 0.402,
+      0.406, 0.41, 0.414, 0.418, 0.422, 0.426, 0.43, 0.434, 0.438, 0.443,
+      0.448, 0.454, 0.46, 0.466, 0.473, 0.479, 0.484],
+    // Tabell 3.4: statens netto kontantstrøm fra petroleumsvirksomheten, andel av fastlands-BNP
+    kontantstrom: [
+      0.165, 0.15, 0.14, 0.12, 0.106, 0.09, 0.078, 0.069, 0.065, 0.062,
+      0.06, 0.057, 0.055, 0.053, 0.05, 0.047, 0.043, 0.04, 0.036, 0.033,
+      0.03, 0.027, 0.024, 0.022, 0.02, 0.019, 0.017, 0.016, 0.015, 0.013,
+      0.012, 0.012, 0.011, 0.011, 0.01, 0.009, 0.009],
+    // Tabell 3.4: strukturelt oljekorrigert budsjettunderskudd, andel av fastlands-BNP
+    sou: [
+      0.104, 0.126, 0.129, 0.131, 0.132, 0.134, 0.135, 0.135, 0.136, 0.137,
+      0.137, 0.138, 0.138, 0.139, 0.139, 0.139, 0.14, 0.14, 0.14, 0.14,
+      0.139, 0.139, 0.139, 0.138, 0.138, 0.137, 0.137, 0.136, 0.135, 0.135,
+      0.134, 0.133, 0.133, 0.132, 0.131, 0.13, 0.13],
+    // Tabell 3.4: markedsverdien av SPU, mrd. kroner
+    spuMrd: [
+      17900, 18914, 19929, 20894, 21835, 22735, 23604, 24460, 25319, 26194,
+      27086, 27990, 28911, 29847, 30793, 31744, 32702, 33662, 34623, 35587,
+      36556, 37530, 38508, 39496, 40494, 41506, 42528, 43560, 44608, 45670,
+      46748, 47845, 48962, 50099, 51256, 52432, 53634],
+  },
+  // SSB tabell 14740 (befolkningsframskrivingene 2026, hovedalternativet MMM), 1. januar, fra aar0.
+  // Generert av kilder/lag_data.py; ikke rediger for hånd.
+  befolkning: {
+    aar0: 2027,
+    alle: [
+      5658364, 5689354, 5720368, 5751203, 5781522, 5811213, 5840407, 5869259, 5897678, 5925573,
+      5952433, 5978324, 6003295, 6027372, 6050550, 6072823, 6094155, 6114526, 6133881, 6152164,
+      6169335, 6185369, 6200266, 6214071, 6226808, 6238523, 6249277, 6259163, 6268275, 6276688,
+      6284519, 6291819, 6298649, 6305127, 6311276, 6317185, 6322862, 6328389, 6333901, 6339505,
+      6345234, 6351070, 6357038, 6363063, 6369106, 6375078, 6380895, 6386467, 6391695, 6396484,
+      6400750, 6404418, 6407419, 6409723],
+    a20til66: [
+      3444553, 3459686, 3476071, 3492479, 3506373, 3515868, 3523986, 3529262, 3533925, 3536428,
+      3538055, 3538413, 3536375, 3533739, 3531940, 3532744, 3531540, 3531900, 3535097, 3537945,
+      3540634, 3542431, 3544982, 3546084, 3547617, 3548631, 3548814, 3547782, 3546235, 3542005,
+      3536642, 3529742, 3523332, 3517448, 3512267, 3507107, 3501391, 3494697, 3488876, 3483924,
+      3478101, 3471866, 3467498, 3463622, 3457958, 3451401, 3444479, 3435650, 3426995, 3416861,
+      3406161, 3396496, 3388487, 3380925],
+    a67pluss: [
+      981518, 1002871, 1024337, 1045990, 1068323, 1092375, 1116728, 1141253, 1165405, 1190558,
+      1215526, 1238301, 1261058, 1283127, 1302225, 1320781, 1336138, 1349378, 1360806, 1373483,
+      1386220, 1399656, 1412138, 1425792, 1438766, 1451997, 1465841, 1480699, 1495819, 1513423,
+      1531535, 1550600, 1568594, 1585521, 1601171, 1616241, 1631249, 1646641, 1660606, 1673201,
+      1686174, 1699060, 1709631, 1719236, 1730189, 1741615, 1752999, 1765923, 1778321, 1791896,
+      1805752, 1818291, 1828899, 1838796],
+  },
+};
+// </SATSER> --------------------------------------------------------------------------------------
+
+// --- F: pure functions, no state, no DOM ---------------------------------------------------------
+const F = (() => {
+  const S = SATSER, pm = S.pm, b = S.bidrag;
+  const sisteAar = pm.aar0 + pm.bnpFn.length - 1;          // the white paper's last year
+  const ix = (t) => t - pm.aar0;
+
+  // Piecewise linear through (aar0, 0) and the two points of tabell 7.2; after the last point the
+  // line goes on with the slope between the two points (anslag).
+  function linje(v, t) {
+    const [a1, a2] = b.aar, [v1, v2] = v;
+    if (t <= pm.aar0) return 0;
+    if (t <= a1) return v1 * (t - pm.aar0) / (a1 - pm.aar0);
+    return v1 + (v2 - v1) * (t - a1) / (a2 - a1);
+  }
+  function bnpReal(t) {
+    if (t <= sisteAar) return pm.bnpFn[ix(t)];
+    const n = pm.bnpFn.length, g = pm.bnpFn[n - 1] / pm.bnpFn[n - 2];
+    return pm.bnpFn[n - 1] * Math.pow(g, t - sisteAar);
+  }
+  const vekst = (t) => bnpReal(t + 1) / bnpReal(t) - 1;
+  function kontantstrom(t) {
+    if (t <= sisteAar) return pm.kontantstrom[ix(t)];
+    const n = pm.kontantstrom.length, k = S.forleng.kontantstromAar;
+    const helning = (pm.kontantstrom[n - 1] - pm.kontantstrom[n - 1 - k]) / k;
+    return Math.max(0, pm.kontantstrom[n - 1] + helning * (t - sisteAar));
+  }
+  function befolkning(t) {
+    const B = S.befolkning, i = Math.max(0, Math.min(B.alle.length - 1, t - B.aar0));
+    return {alle: B.alle[i], yrkesaktiv: B.a20til66[i], eldre: B.a67pluss[i]};
+  }
+  // Reform effect k years after it was adopted: the white paper's 2033 effect after (2033 - aar0)
+  // years and its 2060 effect after (2060 - aar0) years, straight line between, then flat (anslag).
+  function reformEffekt(e, k) {
+    const k1 = b.aar[0] - pm.aar0, k2 = b.aar[1] - pm.aar0;
+    if (k <= 0) return 0;
+    if (k <= k1) return e[0] * k / k1;
+    if (k <= k2) return e[0] + (e[1] - e[0]) * (k - k1) / (k2 - k1);
+    return e[1];
+  }
+  // Extra yearly growth in spending from standard growth above the reference: the gap in the last
+  // year goes from gap[1] to gapHoy when standard growth is hoy instead of ref for the whole path.
+  const standardPerAar = (S.standard.gapHoy - b.gap[1]) / (b.aar[1] - pm.aar0);
+  const standardBidrag = (s) => standardPerAar * (s - S.standard.ref) / (S.standard.hoy - S.standard.ref);
+
+  // Rounds: what is left of the sitting Storting after the start year, then whole periods.
+  function runder() {
+    const ut = [];
+    let fra = S.start.aar + 1, til = S.spill.valgAar0 + S.spill.periode;
+    while (fra <= S.spill.sluttAar) { ut.push({fra, til: Math.min(til, S.spill.sluttAar)}); fra = til + 1; til += S.spill.periode; }
+    return ut;
+  }
+  // Seeded random numbers (mulberry32), as in budrunden.html.
+  function rng(fro) {
+    let a = fro >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  // The events for a whole game, drawn once from the seed and independent of the player's choices.
+  function lagHendelser(fro) {
+    const r = rng(fro), H = S.hendelser, ut = {fall: {}, olje: {}};
+    runder().forEach((rd, i) => {
+      const aar = rd.til - rd.fra + 1;
+      if (r() < H.fallPerAar * aar) {
+        const t = rd.fra + Math.floor(r() * aar);
+        ut.fall[t] = H.fall[Math.floor(r() * H.fall.length)];
+      }
+      if (r() < H.oljePerPeriode * aar / S.spill.periode) for (let t = rd.fra; t <= rd.til; t++) ut.olje[t] = i;
+    });
+    return ut;
+  }
+  // With events, returns and cash flow are scaled up in every year, so the expected path is the
+  // reference path (anslag): E[growth] = (1 + r_med)(1 - q E[fall]) = 1 + r, and the same for oil.
+  const H = S.hendelser;
+  const snittFall = H.fall.reduce((x, y) => x + y, 0) / H.fall.length;
+  const rMed = (1 + S.regel.realavkastning) / (1 - H.fallPerAar * snittFall) - 1;
+  const oljeSkala = 1 / (1 - H.oljePerPeriode * H.oljeKutt);
+
+  // One path. valg(t) gives {uttak, skatt, standard} for budget year t; reformAar maps a reform id to
+  // the year it was adopted. start: 'nb' (the game) or 'pm' (the calibration against the white paper).
+  function bane({valg, reformAar = {}, start = 'nb', hendelser = null, til = S.spill.sluttAar}) {
+    const fra = start === 'nb' ? S.start.aar : S.kalibrering.startAar;
+    const bnpNom = S.start.souMrd / S.start.souAndelBnp;          // trend-GDP mainland 2027, mrd. kroner
+    let phi = start === 'nb' ? S.start.fondMrd / bnpNom : pm.sou[ix(fra)] / S.regel.uttak;
+    let std = 0;
+    const r0 = hendelser ? rMed : S.regel.realavkastning;
+    const rader = [];
+    for (let t = fra; t <= til; t++) {
+      const v = valg(t);
+      const fast = start === 'nb' && t === S.start.aar;           // the 2027 budget is already proposed
+      const uttak = fast ? S.start.souAndelBnp : v.uttak * phi;
+      std += fast ? 0 : standardBidrag(v.standard);
+      let reform = 0;
+      for (const rf of S.reformer) if (reformAar[rf.id] !== undefined) reform += reformEffekt(rf.e, t - reformAar[rf.id]);
+      const utgifter = linje(b.utgifter, t) + std + reform;
+      const skatt = linje(b.skatt, t) + (fast ? 0 : v.skatt);
+      const dUttak = uttak - pm.sou[0];
+      const buffer = S.regel.buffer * phi;
+      const gap = utgifter - (skatt + dUttak) + buffer;
+      const B = befolkning(t);
+      const fondReal = phi * bnpNom * bnpReal(t) / bnpReal(S.start.aar);   // mrd. 2027-kroner
+      const fall = hendelser && hendelser.fall[t] || 0;
+      const olje = hendelser && hendelser.olje[t] !== undefined;
+      rader.push({aar: t, phi, uttak, uttakFond: uttak / phi, gap, buffer, utgifter, skatt,
+        fondReal, perInnbygger: fondReal * 1e9 / B.alle, baereevne: B.yrkesaktiv / B.eldre, fall, olje});
+      const cf = kontantstrom(t) * (hendelser ? oljeSkala * (olje ? 1 - H.oljeKutt : 1) : 1);
+      phi = (phi * (1 + r0) + cf - uttak) * (1 - fall) / (1 + vekst(t));
+    }
+    return rader;
+  }
+  const referanseValg = () => ({uttak: S.regel.uttak, skatt: 0, standard: S.standard.ref});
+  // The white paper's reference path, replayed: 3 % from kalibrering.startAar, no events.
+  function kalibrer() {
+    const r = bane({valg: referanseValg, start: 'pm', til: sisteAar});
+    const avvik = r.map((x) => ({aar: x.aar, modell: x.uttak, melding: pm.sou[ix(x.aar)], d: x.uttak - pm.sou[ix(x.aar)]}));
+    const ved = (t) => r.find((x) => x.aar === t);
+    return {avvik, maksAvvik: Math.max(...avvik.map((a) => Math.abs(a.d))),
+      gap: b.aar.map((t, i) => ({aar: t, modell: ved(t).gap, melding: b.gap[i]}))};
+  }
+  function domGap(g) { const D = S.dom;
+    return g <= D.gapOk ? {kode: 'ok', symbol: '✓', ord: 'Dekket'} : g <= D.gapNesten ? {kode: 'nesten', symbol: '⚠', ord: 'Nesten dekket'} : {kode: 'feil', symbol: '✗', ord: 'Udekket'}; }
+  function domFond(f) { const D = S.dom;
+    return f >= D.fondOk ? {kode: 'ok', symbol: '✓', ord: 'Bevart for neste generasjon'} : f >= D.fondNesten ? {kode: 'nesten', symbol: '⚠', ord: 'Delvis brukt opp'} : {kode: 'feil', symbol: '✗', ord: 'Tappet'}; }
+  return {linje, bnpReal, vekst, kontantstrom, befolkning, reformEffekt, standardBidrag, runder, rng, lagHendelser,
+    bane, kalibrer, referanseValg, domGap, domFond, rMed, oljeSkala, sisteAar, bnpNom: () => S.start.souMrd / S.start.souAndelBnp};
+})();
+
+// --- The page ------------------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>\u0022]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '\u0022': '&quot;'}[c]));
+const tall = (x, d) => new Intl.NumberFormat('nb-NO', {minimumFractionDigits: d, maximumFractionDigits: d}).format(x);
+const pst = (x, d = 1) => tall(x * 100, d) + ' %';
+const pe = (x, d = 1) => (x > 0 ? '+' : x < 0 ? '−' : '') + tall(Math.abs(x * 100), d) + ' prosentenheter';
+const pe0 = (x, d = 1) => (x < 0 ? '−' : '') + tall(Math.abs(x * 100), d);
+const mrd = (x) => tall(x, 0) + ' mrd. kr';
+const mill = (x) => tall(x / 1e6, 2) + ' mill. kr';
+const S = SATSER;
+const RUNDER = F.runder();
+
+let fro = 0, hendelser = null, vedtatt = [], reformAar = {};
+
+function valgFor(liste, t) {
+  for (const v of liste) if (t >= v.fra && t <= v.til) return v;
+  return liste[liste.length - 1] || {uttak: S.regel.uttak, skatt: 0, standard: S.standard.ref};
+}
+function lesUI(rd) {
+  return {fra: rd.fra, til: rd.til, uttak: Number($('uttak').value), skatt: Number($('skatt').value),
+    standard: Number(document.querySelector('input[name=standard]:checked').value),
+    nye: [...document.querySelectorAll('#reformvalg input:checked:not([disabled])')].map((x) => x.value)};
+}
+// The path so far (with this game's events up to the last decided year), optionally extended by one
+// undecided round whose events the player has not seen yet.
+function spillBane(ekstra, medHendelser = true) {
+  const liste = ekstra ? vedtatt.concat([ekstra]) : vedtatt;
+  const ra = {...reformAar};
+  if (ekstra) for (const id of ekstra.nye) if (ra[id] === undefined) ra[id] = ekstra.fra;
+  const til = liste.length ? liste[liste.length - 1].til : S.start.aar;
+  let h = medHendelser ? hendelser : null;
+  if (ekstra && h) {                    // the coming round's events stay hidden in the preview
+    h = {fall: {...h.fall}, olje: {...h.olje}};
+    for (let t = ekstra.fra; t <= ekstra.til; t++) { delete h.fall[t]; delete h.olje[t]; }
+  }
+  return F.bane({valg: (t) => valgFor(liste, t), reformAar: ra, hendelser: h, til});
+}
+
+function settOppSpaker() {
+  const U = S.spaker.uttak, K = S.spaker.skatt;
+  Object.assign($('uttak'), {min: U.min, max: U.max, step: U.steg});
+  Object.assign($('skatt'), {min: K.min, max: K.max, step: K.steg});
+  $('standardvalg').insertAdjacentHTML('beforeend', S.standard.valg.map((v) =>
+    `<label><input type="radio" name="standard" value="${v.v}"><span>${esc(v.navn)}: ${esc(pst(v.v))} i året` +
+    (v.anslag ? ' <span class="eff anslag">(mellomtrinn, anslag)</span>' : '') + '</span></label>').join(''));
+  $('reformvalg').insertAdjacentHTML('beforeend', S.reformer.map((r) =>
+    `<label><input type="checkbox" value="${esc(r.id)}" data-reform="${esc(r.id)}"><span>${esc(r.navn)}. <span class="eff">${esc(r.om)} ` +
+    `Gapet etter ${S.bidrag.aar[0] - S.pm.aar0} år: ${esc(pe0(r.e[0]))}, etter ${S.bidrag.aar[1] - S.pm.aar0} år: ${esc(pe0(r.e[1]))} prosentenheter.</span></span></label>`).join(''));
+  ['uttak', 'skatt'].forEach((id) => $(id).addEventListener('input', visForhand));
+  document.querySelectorAll('#vedtak input').forEach((x) => x.addEventListener('change', visForhand));
+}
+function startSpill(nyttFro) {
+  fro = nyttFro; hendelser = F.lagHendelser(fro); vedtatt = []; reformAar = {};
+  $('fronr').textContent = 'Frø ' + fro;
+  $('spenn').textContent = 'fra ' + (S.start.aar + 1) + ' til ' + S.spill.sluttAar;
+  // Start every choice away from where it should end: the reference choices leave the gap open.
+  $('uttak').value = S.regel.uttak; $('skatt').value = 0;
+  document.querySelector(`input[name=standard][value="${S.standard.ref}"]`).checked = true;
+  document.querySelectorAll('#reformvalg input').forEach((x) => { x.checked = false; x.disabled = false; });
+  $('nyheter').innerHTML = '';
+  nyhet(S.start.aar, `Statsbudsjettet for ${S.start.aar} bruker ${mrd(S.start.souMrd)} av fondet, ${pst(S.start.souAndelFond)} av fondsverdien. ` +
+    `Fondet er ${mrd(S.start.fondMrd)} ved inngangen til året.`);
+  $('periodetab').tBodies[0].innerHTML = ''; $('perioder').hidden = true; $('etterpaa').hidden = true;
+  $('vedtak').hidden = false;
+  tegn();
+}
+function nyhet(aar, tekst) {
+  $('nyheter').insertAdjacentHTML('beforeend', `<p><span class="aar">${esc(aar)}</span>${esc(tekst)}</p>`);
+  $('nyheter').scrollTop = $('nyheter').scrollHeight;
+}
+function naaRunde() { return RUNDER[vedtatt.length]; }
+function tegn() {
+  const rader = spillBane(null);
+  const siste = rader[rader.length - 1];
+  const rd = naaRunde();
+  const fakta = [
+    ['Siste budsjettår', String(siste.aar)],
+    ['Fondet (i ' + S.start.aar + '-kroner)', mrd(siste.fondReal)],
+    ['Fondet per innbygger', mill(siste.perInnbygger)],
+    ['Uttaket, andel av fondet', pst(siste.uttakFond)],
+    ['Gapet (inndekningsbehovet)', pe(siste.gap)],
+    ['I yrkesaktiv alder per eldre', tall(siste.baereevne, 2)],
+  ];
+  $('fakta').innerHTML = fakta.map(([a, v]) => `<div><dt>${esc(a)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  if (rd) {
+    $('vedtak-h').textContent = `Dine valg for budsjettene ${rd.fra}–${rd.til}`;
+    $('vedtakinfo').textContent = `Runde ${vedtatt.length + 1} av ${RUNDER.length}. Gapet er det som mangler for at utgiftene skal ` +
+      'være dekket, målt mot fastlandsøkonomien. Er det over null, må noen betale: med høyere skatt, kutt, eller ved å ta mer av fondet.';
+    $('uttakhjelp').textContent = `Handlingsregelen: om lag ${pst(S.regel.realavkastning, 0)}, den forventede realavkastningen. ` +
+      `Bruker du mer, krymper fondet; bruker du mindre, vokser det.`;
+    visForhand();
+  }
+}
+function visForhand() {
+  const rd = naaRunde(); if (!rd) return;
+  const v = lesUI(rd);
+  $('uttakut').textContent = pst(v.uttak, 2);
+  const kr = v.skatt * F.bnpNom();
+  $('skattut').textContent = pe(v.skatt) + ` (om lag ${mrd(kr)} i ${S.start.aar}-kroner)`;
+  const rader = spillBane(v);
+  const s = rader[rader.length - 1], d = F.domGap(s.gap);
+  $('forhand').textContent = `Uten nye hendelser blir gapet i ${s.aar} ${pe(s.gap)}: ${d.symbol} ${d.ord}. ` +
+    `Fondet per innbygger blir ${mill(s.perInnbygger)}.`;
+}
+function vedta(alle) {
+  let rd = naaRunde();
+  while (rd) {
+    const v = lesUI(rd);
+    for (const id of v.nye) if (reformAar[id] === undefined) reformAar[id] = rd.fra;
+    vedtatt.push(v);
+    document.querySelectorAll('#reformvalg input:checked').forEach((x) => { x.disabled = true; });
+    const rader = spillBane(null).filter((x) => x.aar >= rd.fra && x.aar <= rd.til);
+    for (const x of rader) {
+      if (x.fall) nyhet(x.aar, `✗ Børsfall: fondet faller ${pst(x.fall, 0)} i løpet av året. Uttaket neste år blir mindre i kroner.`);
+      if (x.olje && x.aar === rd.fra) nyhet(x.aar, `✗ Oljeprisfall: kontantstrømmen fra sokkelen blir ${pst(S.hendelser.oljeKutt, 0)} lavere resten av perioden.`);
+    }
+    const s = rader[rader.length - 1], d = F.domGap(s.gap);
+    nyhet(rd.til, `${d.symbol} ${d.ord}: gapet i ${rd.til} er ${pe(s.gap)}. Fondet per innbygger er ${mill(s.perInnbygger)}.`);
+    const navn = v.nye.map((id) => S.reformer.find((r) => r.id === id).navn).join(', ');
+    if (navn) nyhet(rd.fra, 'Vedtatt: ' + navn + '.');
+    $('periodetab').tBodies[0].insertAdjacentHTML('beforeend', `<tr><td>${rd.fra}–${rd.til}</td><td class="r">${esc(pst(v.uttak, 2))}</td>` +
+      `<td class="r">${esc(pe0(v.skatt))}</td><td class="kol-reform">${esc(v.nye.length ? v.nye.length + ' nye' : 'Ingen nye')}</td><td class="status ${d.kode}">${esc(d.symbol + ' ' + d.ord + ', ' + pe0(s.gap))}</td>` +
+      `<td class="r">${esc(tall(s.perInnbygger / 1e6, 2))}</td></tr>`);
+    $('perioder').hidden = false;
+    rd = naaRunde();
+    if (!alle) break;
+  }
+  if (!naaRunde()) avslutt(); else { tegn(); $('vedtak-h').scrollIntoView({block: 'start'}); }
+}
+// The verdict is taken on the expected path (the player's choices without events), so it never
+// rewards or punishes luck. The path with this game's events is shown beside it.
+function resultat() {
+  const valg = (t) => valgFor(vedtatt, t);
+  const uten = F.bane({valg, reformAar});
+  const med = F.bane({valg, reformAar, hendelser});
+  const ref = F.bane({valg: F.referanseValg});
+  return {uten, med, ref};
+}
+function avslutt() {
+  tegn();
+  $('vedtak').hidden = true;
+  const {uten, med, ref} = resultat();
+  const sU = uten[uten.length - 1], sM = med[med.length - 1], f0 = uten[0].perInnbygger;
+  const dg = F.domGap(sU.gap), df = F.domFond(sU.perInnbygger / f0);
+  $('domgap').textContent = `${dg.symbol} Gapet med dine valg: ${dg.ord}`;
+  $('domgap').className = 'dom ' + dg.kode;
+  $('domgaptekst').textContent = `I ${sU.aar} er gapet ${pe(sU.gap)} av fastlandsøkonomien, ${mrd(sU.gap * F.bnpNom() * F.bnpReal(sU.aar) / F.bnpReal(S.start.aar))} i ${S.start.aar}-kroner. ` +
+    `Med referansebanens valg hadde det vært ${pe(ref[ref.length - 1].gap)}.`;
+  $('domfond').textContent = `${df.symbol} Fondet med dine valg: ${df.ord}`;
+  $('domfond').className = 'dom ' + df.kode;
+  $('domfondtekst').textContent = `Fondet per innbygger er ${mill(sU.perInnbygger)} i ${sU.aar}, mot ${mill(f0)} i ${S.start.aar} (${pst(sU.perInnbygger / f0, 0)}). ` +
+    `Generasjonsbalansen handler om dette: bruker vi mer enn avkastningen, er det de som kommer etter oss som betaler.`;
+  const mg = F.domGap(sM.gap), mf = F.domFond(sM.perInnbygger / f0);
+  $('dommed').textContent = `Med hendelsene i dette spillet: ${mg.symbol} ${mg.ord} (gapet ${pe(sM.gap)} i ${sM.aar}) og ` +
+    `${mf.symbol} ${mf.ord} (fondet per innbygger ${mill(sM.perInnbygger)}, ${pst(sM.perInnbygger / f0, 0)} av ${S.start.aar}).`;
+  $('domflaks').textContent = 'Dommen over bygger på dine valg uten hendelser, så den krever ikke flaks. Hendelsene viser hva som kan skje ' +
+    'underveis; i snitt over mange spill gjør de banen verken bedre eller dårligere.';
+  $('etterpaa').hidden = false;     // shown first: the charts size themselves to the box
+  tegnGrafer(med, ref);
+  $('domgap').tabIndex = -1;
+  $('domgap').focus();
+}
+
+// --- Charts: one measure per chart, two series, legend + direct labels, hover tooltip ----------
+function linjeSti(pkt) { return pkt.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(''); }
+function graf(boks, tittel, deg, ref, felt, fmt, enhet) {
+  const W = Math.max(GRAF.minB, Math.min(GRAF.maksB, boks.clientWidth || GRAF.maksB)), smal = W < GRAF.smal;
+  const H = smal ? GRAF.hSmal : GRAF.h, ml = GRAF.ml, mr = smal ? GRAF.mrSmal : GRAF.mr, mt = GRAF.mt, mb = GRAF.mb;
+  const x0 = deg[0].aar, x1 = deg[deg.length - 1].aar;
+  const ys = deg.concat(ref).map(felt);
+  let lo = Math.min(0, ...ys), hi = Math.max(0, ...ys);
+  const pad = (hi - lo) / 12 || 1; lo -= lo < 0 ? pad : 0; hi += pad;
+  const X = (t) => ml + (t - x0) / (x1 - x0) * (W - ml - mr);
+  const Y = (v) => mt + (hi - v) / (hi - lo) * (H - mt - mb);
+  const ticks = [];
+  const steg = Math.pow(10, Math.floor(Math.log10((hi - lo) / 4)));
+  const k = [1, 2, 5, 10].map((m) => m * steg).find((s) => (hi - lo) / s <= 5);
+  for (let v = Math.ceil(lo / k) * k; v <= hi; v += k) ticks.push(v);
+  const sist = F.sisteAar;
+  let s = `<svg viewBox="${[0, 0, W, H].join(' ')}" role="img" aria-label="${esc(tittel)}">`;
+  s += `<text x="${ml}" y="${mt - 10}" class="etikett">${esc(tittel)}</text>`;
+  for (const v of ticks) s += `<line class="grid" x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${esc(fmt(v))}</text>`;
+  if (lo < 0) s += `<line class="null" x1="${ml}" x2="${W - mr}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  const hver = S.spill.periode * (smal ? 2 : 1);
+  for (let t = x0; t <= x1; t++) if ((t - S.spill.valgAar0 - 1) % hver === 0 && t > x0) s += `<text x="${X(t)}" y="${H - 10}" text-anchor="middle">${t}</text>`;
+  if (sist < x1) s += `<line class="sikte" x1="${X(sist)}" x2="${X(sist)}" y1="${mt}" y2="${H - mb}"/><text x="${X(sist) - 4}" y="${H - mb - 6}" text-anchor="end">${smal ? 'anslag etter' : 'meldingen slutter, anslag etter'} ${sist}</text>`;
+  s += `<path class="ref" d="${linjeSti(ref.map((r) => [X(r.aar), Y(felt(r))]))}"/>`;
+  s += `<path class="deg" d="${linjeSti(deg.map((r) => [X(r.aar), Y(felt(r))]))}"/>`;
+  const yd = Y(felt(deg[deg.length - 1])), yr = Y(felt(ref[ref.length - 1]));
+  const skyv = Math.abs(yd - yr) < 16 ? (yd < yr ? -8 : 8) : 0;
+  s += `<text class="etikett" x="${W - mr + 8}" y="${yd + 4 + skyv}">Ditt spill</text>`;
+  s += `<text class="etikett" x="${W - mr + 8}" y="${yr + 4 - skyv}">${smal ? 'Referanse' : 'Referansebanen'}</text>`;
+  s += `<line class="sikte" id="${boks.id}-sikte" y1="${mt}" y2="${H - mb}" visibility="hidden"/>`;
+  s += `<circle class="punkt-deg" id="${boks.id}-pd" r="${PUNKT}" visibility="hidden"/><circle class="punkt-ref" id="${boks.id}-pr" r="${PUNKT}" visibility="hidden"/>`;
+  s += `<rect x="${ml}" y="${mt}" width="${W - ml - mr}" height="${H - mt - mb}" fill="transparent" id="${boks.id}-flate"/></svg>`;
+  s += `<div class="tips" id="${boks.id}-tips" hidden></div>`;
+  boks.innerHTML = s;
+  const svg = boks.querySelector('svg'), tips = $(boks.id + '-tips');
+  const vis = (e) => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const t = Math.max(x0, Math.min(x1, Math.round(x0 + (p.x - ml) / (W - ml - mr) * (x1 - x0))));
+    const d = deg.find((r) => r.aar === t), r = ref.find((q) => q.aar === t);
+    const sx = X(t);
+    $(boks.id + '-sikte').setAttribute('x1', sx); $(boks.id + '-sikte').setAttribute('x2', sx);
+    $(boks.id + '-sikte').setAttribute('visibility', 'visible');
+    for (const [id, rr] of [['-pd', d], ['-pr', r]]) { const c = $(boks.id + id); c.setAttribute('cx', sx); c.setAttribute('cy', Y(felt(rr))); c.setAttribute('visibility', 'visible'); }
+    tips.hidden = false;
+    tips.textContent = `${t}: ditt spill ${fmt(felt(d))}${enhet}, referansebanen ${fmt(felt(r))}${enhet}`;
+    const bb = svg.getBoundingClientRect();
+    tips.style.left = (sx / W * bb.width) + 'px'; tips.style.top = (Math.min(Y(felt(d)), Y(felt(r))) / H * bb.height) + 'px';
+  };
+  const skjul = () => { tips.hidden = true; ['-sikte', '-pd', '-pr'].forEach((id) => $(boks.id + id).setAttribute('visibility', 'hidden')); };
+  svg.addEventListener('pointermove', vis); svg.addEventListener('pointerleave', skjul);
+}
+const LW = 28, LH = 10, PUNKT = 5;   // legend swatch and hover marker, px
+// Chart geometry in px. Below `smal` the chart gets fewer year labels and a shorter right margin.
+const GRAF = {minB: 300, maksB: 640, smal: 480, h: 230, hSmal: 210, ml: 44, mr: 104, mrSmal: 74, mt: 26, mb: 30};
+function tegnGrafer(med, ref) {
+  $('forklaring').innerHTML =
+    `<span><svg viewBox="${[0, 0, LW, LH].join(' ')}" aria-hidden="true"><line class="leg-deg" x1="${0}" x2="${LW}" y1="${LH / 2}" y2="${LH / 2}"/></svg>Ditt spill (med hendelsene)</span>` +
+    `<span><svg viewBox="${[0, 0, LW, LH].join(' ')}" aria-hidden="true"><line class="leg-ref" x1="${0}" x2="${LW}" y1="${LH / 2}" y2="${LH / 2}"/></svg>Referansebanen (uten hendelser)</span>`;
+  graf($('grafgap'), 'Gapet, prosentenheter av fastlandsøkonomien', med, ref, (r) => r.gap * 100, (v) => tall(v, 1), '');
+  graf($('graffond'), `Fondet per innbygger, millioner ${S.start.aar}-kroner`, med, ref, (r) => r.perInnbygger / 1e6, (v) => tall(v, 1), ' mill.');
+}
+
+function modellTekst() {
+  const K = F.kalibrer(), b = S.bidrag;
+  const g = K.gap.map((x) => `${x.aar}: modellen ${pe0(x.modell, 2)}, meldingen ${pe0(x.melding, 1)}`).join('; ');
+  const p = [
+    `Startpunktet er ${S.kilder.nb} (${S.kilder.nbSider}): fondet er ${mrd(S.start.fondMrd)} ved inngangen til ${S.start.aar}, og budsjettet ` +
+      `bruker ${mrd(S.start.souMrd)}, ${pst(S.start.souAndelBnp)} av trend-BNP for Fastlands-Norge. Trend-BNP brukes som om det var BNP for Fastlands-Norge (anslag).`,
+    `Banen videre er referanseforløpet i ${S.kilder.pm} (${S.kilder.pmTabeller}): veksten i fastlandsøkonomien, kontantstrømmen fra ` +
+      `petroleumsvirksomheten og bidragene til inndekningsbehovet i ${b.aar[0]} og ${b.aar[1]}. Forventet realavkastning er ${pst(S.regel.realavkastning, 0)}, ` +
+      `og ${pst(S.regel.buffer)} av fondet settes av hvert år til kriser og fall i fondsverdien.`,
+    `Gapet er utgiftsveksten minus inntektsveksten siden ${S.pm.aar0}, pluss bufferen. Meldingen kaller det inndekningsbehovet. Spilt med ` +
+      `referansebanens valg fra ${S.kalibrering.startAar} gjenskaper modellen meldingens underskudd hvert år innenfor ${pe0(K.maksAvvik, 2)} prosentenheter, ` +
+      `og gapet blir ${g}. Utgifts- og skattebanen er lest av meldingen, så det kalibreringen tester, er fondet og uttaket.`,
+    `Befolkningen er ${S.kilder.ssb}: fondet per innbygger og hvor mange som er i alderen ${S.alder.fra}–${S.alder.til} år per person på ${S.alder.eldre} år og over.`,
+    `Anslag, ikke fra kildene: mellom ${S.pm.aar0}, ${b.aar[0]} og ${b.aar[1]} trekkes utgifts- og skattebanen rett mellom punktene. Etter ${F.sisteAar} ` +
+      `forlenges de med samme helning, kontantstrømmen avtar videre, og veksten holdes fast. Reformene virker like mange år etter at de vedtas som i ` +
+      `meldingen, og de summeres, enda meldingen sier summen trolig er noe for høy. Mellomtrinnene for standardveksten er regnet lineært. ` +
+      `Skatteendringer gir like mye i inntekt som de står for.`,
+    `Hendelser, også anslag: et børsfall på ${S.hendelser.fall.map((x) => pst(x, 0)).join(', ')} (størrelsene i meldingens figur) med ` +
+      `${pst(S.hendelser.fallPerAar * S.spill.periode, 0)} sjanse per stortingsperiode, og et oljeprisfall som gjør kontantstrømmen ` +
+      `${pst(S.hendelser.oljeKutt, 0)} lavere i en periode, med ${pst(S.hendelser.oljePerPeriode, 0)} sjanse. For at hendelsene ikke skal gjøre ` +
+      `banen dårligere i snitt, er avkastningen i spill med hendelser ${pst(F.rMed, 2)} i året og kontantstrømmen skalert opp, så forventningen er den samme.`,
+    `Dommen er spillets egen: gapet er dekket når det er null eller lavere, og nesten dekket opp til ${pe0(S.dom.gapNesten, 0)} prosentenhet. ` +
+      `Fondet er bevart når fondet per innbygger i sluttåret er minst like stort som i ${S.start.aar}, og delvis brukt opp ned til ` +
+      `${pst(S.dom.fondNesten, 0)}. Statsfinans og makro, ikke råd om verdipapirer. Kildene er lest ${S.kilder.lest}.`,
+  ];
+  $('modelltekst').innerHTML = p.map((x) => `<p>${esc(x)}</p>`).join('');
+}
+
+settOppSpaker();
+modellTekst();
+$('vedta').addEventListener('click', () => vedta(false));
+$('resten').addEventListener('click', () => vedta(true));
+$('nytt').addEventListener('click', () => { startSpill(1 + Math.floor(Math.random() * 99999)); $('vedtak-h').scrollIntoView(); $('uttak').focus(); });
+$('samme').addEventListener('click', () => { startSpill(fro); $('vedtak-h').scrollIntoView(); $('uttak').focus(); });
+const fraLenke = Number(new URLSearchParams(location.search).get('fro'));
+startSpill(Number.isInteger(fraLenke) && fraLenke > 0 ? fraLenke : 1 + Math.floor(Math.random() * 99999));
+
+// For the tests: the engine and the state, without the page.
+window.HR = {SATSER, F, RUNDER, vedta, resultat, get fro() { return fro; }, get hendelser() { return hendelser; },
+  get vedtatt() { return vedtatt; }, get reformAar() { return reformAar; }};
+</script>
+</body>
+</html>
