@@ -181,7 +181,7 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 | OTP, minimum | 2 % fra første krone | |
 | Styringsrente | 4,50 % | hevet 24. september 2026 |
 | Boliglånsrente | 5,31 % | snitt utestående, oktober 2026 (SSB) |
-| KPI | 3,6 % | oktober 2026 (SSB), mål 2,0 % |
+| KPI | 3,3 % | november 2026 (SSB), mål 2,0 % |
 | Realavkastning aksjer | 5,2 % | DMS verdensindeks 1900–2024 |
 | Oljefondet, netto realt | 4,51 % | faktisk oppnådd siden 1998, per 30.06.2026 (NBIM) |
 | Forvaltningshonorar | 0,25 % indeks / 1,30 % aktiv | Finanstilsynets prisundersøkelse nov. 2024: globale indeksfond 0,18–0,61 %, aktive globale 0,75–2,00 % |
