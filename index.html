@@ -1515,7 +1515,7 @@ let kronikk   = (()=>{ const v=store.get('rr-kronikk');
 let livsstil  = lesObj('rr-livsstil');          // kjøpte kosmetiske ting
 let stat      = Object.assign({skritt:0,mnd:0,kaffe:0,tapt:0,tjent:0,forsok:0,riktig:0},
                               lesObj('rr-stat'));
-let mnd       = lesTall('rr-mnd',0);            // antall måneder spilt (jan 2026 = 0)
+let mnd       = lesTall('rr-mnd',0);            // antall måneder spilt (januar i SATSER.aar = 0)
 let besokt    = lesSett('rr-besokt');           // bygninger du har vært inni
 // BSU og IPS er BUNDET kapital. Lå de i buffer og portefølje, brukte spillet
 // BSU-pengene til å betale tannlegen og lot deg selge IPS i Fondsbutikken —
@@ -1631,8 +1631,9 @@ function formueReal(){ return F.kjopekraft(formue(),SATSER.kpi,mnd/12); }
 // Kalenderen. Én måned går på 75 sekunder spilt tid.
 const SEK_PER_MND=75;
 let mndKlokke=0;
-function datoTekst(){ const m=mnd%12, a=2026+Math.floor(mnd/12); return MND[m]+' '+a; }
-function datoLang(){ const m=mnd%12, a=2026+Math.floor(mnd/12); return MNDLANG[m]+' '+a; }
+// Byen starter i januar i satsåret, så lønnsslippen og satsene alltid gjelder samme år.
+function datoTekst(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MND[m]+' '+a; }
+function datoLang(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MNDLANG[m]+' '+a; }
 
 function nyMaaned(){
   mnd++; stat.mnd++;
@@ -3234,7 +3235,7 @@ MINI.K=(v)=>{
     {id:'hoyrente',n:'Høyrentekonto',d:'Bankinnskudd. Ingen kursrisiko, '+pst2(SATSER.alminnelig)+' skatt på renten. Tilgjengelig i morgen.'},
     {id:'ask',  n:'Aksjesparekonto (ASK)',d:'Aksjer og fond med over 80 % aksjeandel. Bytt og selg inne på kontoen uten skatt; skatten kommer ved uttak over innskutt beløp.'},
     {id:'vanlig',n:'Vanlig fondskonto/VPS',d:'Alt som ikke får ligge på ASK: rentefond, pengemarkedsfond, enkeltobligasjoner, unoterte aksjer.'},
-    {id:'ips',  n:'IPS',              d:'Maks '+kr(SATSER.ipsMaks)+' i året (2026), '+pst2(SATSER.alminnelig)+' fradrag inn og '+pst2(SATSER.alminnelig)+' skatt ut. Fritatt formuesskatt. Låst til '+SATSER.ipsAlder+' år.'}
+    {id:'ips',  n:'IPS',              d:'Maks '+kr(SATSER.ipsMaks)+' i året ('+SATSER.aar+'), '+pst2(SATSER.alminnelig)+' fradrag inn og '+pst2(SATSER.alminnelig)+' skatt ut. Fritatt formuesskatt. Låst til '+SATSER.ipsAlder+' år.'}
   ];
   const SAK=[
     {n:'Mari, 24 år',t:'Sparer til sin første leilighet, planlagt kjøp om tre år. Har '+kr(150000)+' spart og setter av '+kr(2500)+' i måneden.',
@@ -4383,7 +4384,7 @@ HUS.kafe=(v)=>{
     'Med dagens KPI tar en firedobling av prisen '+
     nf0.format(Math.log(4)/Math.log(1+SATSER.kpi))+' år.'));
   v.appendChild(U.kort('KAFFEPRISEN OVER TID',U.tab(['År','Pris på én kaffe'],
-    [0,5,10,20,30].map(a=>[String(2026+a),kr(F.prisFram(KAFFE,SATSER.kpi,a))]))));
+    [0,5,10,20,30].map(a=>[String(SATSER.aar+a),kr(F.prisFram(KAFFE,SATSER.kpi,a))]))));
   v.appendChild(U.kort('EN KAFFE HVER DAG',
     U.tips('En kaffe ute hver arbeidsdag er <b>'+kr(KAFFE*21)+' i måneden</b>, '+
       kr(KAFFE*21*12)+' i året. Spart og investert i stedet blir det '+
@@ -4802,11 +4803,11 @@ HUS.nav=(v)=>{
   v.appendChild(U.hode('TRYGDEKONTORET','Pensjonen du sparer uten å merke det',
     '<b>'+pst2(SATSER.folketrygdSats)+'</b> av den pensjonsgivende inntekten din går inn i '+
     'pensjonsbeholdningen hvert år, opp til <b>'+nf1.format(SATSER.folketrygdTak)+' G</b>, '+
-    'altså '+kr(tak)+' i '+SATSER.aar+'.'));
+    'altså '+kr(tak)+' i '+SATSER.grunnbelopAar+'.'));
   v.appendChild(U.kort('DIN OPPTJENING',U.tab(['Post','Beløp'],[
     ['Brutto årsinntekt',kr(bruttoAar)],
-    ['Grunnbeløpet (G) per 1. mai '+SATSER.aar,kr(SATSER.grunnbelop)],
-    ['Gjennomsnittlig G for '+SATSER.aar,kr(SATSER.grunnbelopSnitt)],
+    ['Grunnbeløpet (G) per 1. mai '+SATSER.grunnbelopAar,kr(SATSER.grunnbelop)],
+    ['Gjennomsnittlig G for '+SATSER.grunnbelopAar,kr(SATSER.grunnbelopSnitt)],
     ['Tak for opptjening ('+nf1.format(SATSER.folketrygdTak)+' G)',kr(tak)],
     ['Inn i beholdningen per år',kr(opp)],
     ['Over 40 år, uten avkastning',kr(opp*40)],

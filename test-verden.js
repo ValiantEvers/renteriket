@@ -342,6 +342,24 @@ console.log('\n=== PAUSEMENYEN ===');
   sant('pausemenyen lukker', !(await p.evaluate(()=>RR.tilstand.pause)));
 }
 
+// Satsene går over til nytt år i januar, G først 1. mai. Trygdekontoret skrev G-året med
+// `aar`, så 2026-G ville stått som «1. mai 2027» fra januar (funnet 2026-12-15).
+// Årene her er vilkårlige og finnes ikke i spillet, så bare koden kan gi dem.
+{
+  const r=await p.evaluate(()=>{
+    const S=RR.SATSER, for_={aar:S.aar,g:S.grunnbelopAar};
+    S.aar=2041; S.grunnbelopAar=2040;
+    const v=document.createElement('div'); RR.HUS.nav(v);
+    RR.sett({});                               // tegner HUD-en, der datoen står
+    const svar={nav:v.textContent, dato:document.querySelector('#dato b').textContent};
+    S.aar=for_.aar; S.grunnbelopAar=for_.g; RR.sett({});
+    return svar; });
+  sant('trygdekontoret: G og taket står med G-året, ikke satsåret',
+    r.nav.includes('per 1. mai 2040') && r.nav.includes('Gjennomsnittlig G for 2040')
+    && r.nav.includes(' i 2040.') && !r.nav.includes('2041'));
+  sant('kalenderen starter i satsåret (fant «'+r.dato+'»)', /\b204\d\b/.test(r.dato));
+}
+
 console.log('\n=== ØKONOMIEN STARTER NÅR DU BLIR ANSATT ===');
 // Spilletest 2026-07-31: uten dette ble utforsking straffet. Faste utgifter uten
 // inntekt ble overtrekk, som ble forbruksgjeld til 22,9 %, og en spiller som ruslet
