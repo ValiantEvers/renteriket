@@ -9,7 +9,8 @@ full katalog: [`../INDEX.md`](../INDEX.md)
 
 ## Ufravikelig — gjelder enhver agent
 
-- **Push aldri uten eksplisitt godkjenning fra Valiant.**
+- **`main` er låst: alt går som PR, og Valiant fletter.** Å pushe en `claude/`-gren og åpne PR er greit uten å
+  spørre. Fletting publiserer, og er alltid hans valg. Se «Alt går som PR» i `CLAUDE.md`.
 - **Aldri `Co-Authored-By`-trailer i commits.** Commit-meldinger på norsk.
 - **Ikke foreslå omorganisering** av mappestrukturen under `projects/`. Den flate
   rota er et bevisst valg (vurdert og forkastet to ganger) — scripts, manifester

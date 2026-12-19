@@ -172,7 +172,8 @@ byggesteg. Playwright er kun testavhengighet.
   adresse for den som aldri hadde åpnet dem (funnet på evers.no etter push, 18.11).
 - **Ingen `Co-Authored-By`-trailer i commits.**
 - **Alt går som PR (fra 2026-12-19).** `main` er låst på GitHub: ingen direkte push, og jobben `test`
-  må være grønn. Økta lager en gren, kjører `test-alle.sh` begge veier, pusher grenen og åpner PR.
+  må være grønn. Den kjører bare kjernesuitene, så økta kjører `test-alle.sh` begge veier først og skriver
+  resultatet i PR-en. Så pusher den grenen og åpner PR.
   PR-teksten sier hva spilleren merker, hva som er testet, og hva Valiant bør se på. Endres noe synlig,
   er skjermbilde før og etter med. Valiant fletter på mobilen, eller sier «flett». **Fletting publiserer
   på evers.no/renteriket**, så den er alltid hans valg.
