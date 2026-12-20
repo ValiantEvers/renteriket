@@ -52,7 +52,9 @@ console.log('\n=== LÆRERSIDEN MOT SPILLET ===');
   sant('oppg. 3: 1 prosentpoeng, '+((5-4)/4*100)+' %', fasit.includes('1 prosentpoeng, men '+((5-4)/4*100)+' %'));
   sant('oppg. 4: 25 000 / 1,03^5 = '+krTekst(25000/1.03**5)+' kr', fasit.includes('≈ '+krTekst(25000/1.03**5)+' kr'));
 
-  // Spillet sender ingen data, sier siden. Da skal ikke siden selv gjøre det heller.
+  // Siden sier at spillet teller besøk, og hva som telles. Selv sender lærersiden ingenting.
+  sant('siden sier at spillet teller besøk, og lover ikke lenger at ingenting sendes',
+    /Spillet teller besøk: side, land, PC eller mobil, og nettstedet besøket kom fra/.test(side) && !/sender ingen data/i.test(side));
   sant('ingen skript på lærersiden', !/<script/i.test(side));
   sant('ingen eksterne bilder, stilark eller fonter',
     !/<img|<link[^>]+stylesheet|@import|url\(/i.test(side));
@@ -270,6 +272,51 @@ for (const [navn,w,h] of [['390×844',390,844],['360×640',360,640]]){
   kolli2.forEach(k=>console.log('      overlapp: '+k));
   sant(navn+': ingen sidefeil', sideFeil.length===0);
   await p.close();
+}
+
+console.log('\n=== BESØKSMÅLEREN HOLDER DET LÆRERSIDEN LOVER ===');
+{
+  sant('spillet har nøyaktig ett sted som sender noe', (spill.match(/sendBeacon\(/g)||[]).length===1 &&
+    !/\bfetch\(|XMLHttpRequest|new WebSocket|EventSource|document\.cookie/.test(spill));
+  // Måleren teller bare på evers.no, så spillet serveres herfra under den adressen. Playwright
+  // melder seg som automatisert, og det må skjules: ellers ville testen vært grønn uten å måle noe.
+  const aapne=async(url,{referer,auto=false,nostats=false}={})=>{
+    const ctx=await b.newContext({serviceWorkers:'block'});
+    await ctx.route('**/*',r=>/^https:\/\/www\.evers\.no\/renteriket\/(\?.*)?$/.test(r.request().url())
+      ? r.fulfill({contentType:'text/html; charset=utf-8',body:spill}) : r.abort());
+    await ctx.addInitScript(({auto,nostats})=>{
+      if (!auto) Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false});
+      if (nostats) localStorage.setItem('ve-nostats','1');
+      window.__sendt=[];
+      Navigator.prototype.sendBeacon=function(u,d){ window.__sendt.push(d.text().then(t=>({u,t}))); return true; };
+    },{auto,nostats});
+    const p=await ctx.newPage();
+    const sideFeil=[]; p.on('pageerror',e=>sideFeil.push(e.message));
+    await p.goto(url,{referer});
+    const nokler=await p.evaluate(()=>Object.keys(localStorage));
+    await p.click('#startknapp'); await p.waitForTimeout(300);
+    await p.evaluate(()=>{ RR.lukkAlt(); RR.loesAlle(); });
+    await p.waitForTimeout(300);
+    const sendt=await p.evaluate(()=>Promise.all(window.__sendt));
+    const kaker=(await ctx.cookies()).length;
+    await ctx.close();
+    return {sendt,kaker,nokler,sideFeil};
+  };
+  const URL0='https://www.evers.no/renteriket/';
+  const ute=await aapne(URL0+'?ref=skole&elev=Kari',{referer:'https://www.google.com/search?q=hemmelig'});
+  sant('ett besøk gir én melding, også etter at oppdrag er løst ('+ute.sendt.length+')', ute.sendt.length===1);
+  const d=ute.sendt.length?JSON.parse(ute.sendt[0].t):{};
+  sant('den går til egen Worker', !!ute.sendt[0] && ute.sendt[0].u==='https://finance-proxy.valiantevers1809.workers.dev/hit');
+  sant('og har bare sti, vert, inngang og ?ref= ('+JSON.stringify(d)+')',
+    JSON.stringify(d)===JSON.stringify({p:'/renteriket/',r:'google.com',e:1,s:'skole'}));
+  sant('måleren legger ikke igjen cookies eller lagring', ute.kaker===0 && ute.nokler.every(k=>k.startsWith('rr-')));
+  const inne=await aapne(URL0,{referer:'https://www.evers.no/prosjekter/'});
+  sant('et klikk fra evers.no er en visning, ikke et nytt besøk',
+    inne.sendt.length===1 && JSON.stringify(JSON.parse(inne.sendt[0].t))===JSON.stringify({p:'/renteriket/',r:'',e:0,s:''}));
+  sant('lærermodus sender ingenting', (await aapne(URL0+'?laerer')).sendt.length===0);
+  sant('egen trafikk (?nostats) telles ikke', (await aapne(URL0,{nostats:true})).sendt.length===0);
+  sant('automatiserte nettlesere telles ikke', (await aapne(URL0,{auto:true})).sendt.length===0);
+  sant('ingen sidefeil ('+[...ute.sideFeil,...inne.sideFeil].join(' | ')+')', ute.sideFeil.length+inne.sideFeil.length===0);
 }
 
 await b.close();

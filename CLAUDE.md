@@ -136,6 +136,10 @@ byggesteg. Playwright er kun testavhengighet.
   `store`, som i lærermodus er et kart i minnet. Legger du til lagring utenom `store`,
   lekker lærermodus inn i elevens fremgang på en delt maskin; `test-laerer.js` sammenligner
   hele localStorage før og etter. Ny lagringsnøkkel: legg den også i `RR.nullstill()`.
+- **Besøksmåleren (nederst i `index.html`) sender bare det lærersiden sier at den sender.** Lærere leser «Personvern» på
+  `laerer.html` før de lar elever spille, så teksten er et løfte. Til 2026-12-20 sto det «Spillet sender ingen data».
+  Skal måleren sende noe mer, endres teksten (og `og-laerer.png`, som viser den) først, og Valiant avgjør.
+  Undersidene sender ingenting, og `handlingsregelen.html` sier det på siden; testene deres feller en `sendBeacon`.
 - **`laerer.html` omtaler spillet og leses mot det.** Får et oppdrag nytt navn, kommer
   det et nytt oppdrag, eller endres antallet, feller `test-laerer.js` til lærersiden er
   oppdatert: ny rad i tabellen, tallordet («seksten») og kompetansemål sitert ordrett fra
@@ -181,7 +185,7 @@ byggesteg. Playwright er kun testavhengighet.
 ## Før noe skrives av som ferdig
 
 `bash test-alle.sh` **og** `bash test-alle.sh --http` skal begge være helt grønne:
-tretten filer, 1529 sjekker. HTTP-modus er ikke pynt: siden serveres over HTTPS i
+tretten filer, 1542 sjekker. HTTP-modus er ikke pynt: siden serveres over HTTPS i
 produksjon, og `file://` har sitt eget origo-oppsett for `localStorage`.
 
 Legger du til innhold, legg til sjekken som beviser at det virker. Fire spillfeil i
