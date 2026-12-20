@@ -303,18 +303,20 @@ console.log('\n=== BESØKSMÅLEREN HOLDER DET LÆRERSIDEN LOVER ===');
     return {sendt,kaker,nokler,sideFeil};
   };
   const URL0='https://www.evers.no/renteriket/';
-  const ute=await aapne(URL0+'?ref=skole&elev=Kari',{referer:'https://www.google.com/search?q=hemmelig'});
+  const ute=await aapne(URL0+'?ref=Kari&elev=Kari',{referer:'https://www.google.com/search?q=hemmelig'});
   sant('ett besøk gir én melding, også etter at oppdrag er løst ('+ute.sendt.length+')', ute.sendt.length===1);
   const d=ute.sendt.length?JSON.parse(ute.sendt[0].t):{};
   sant('den går til egen Worker', !!ute.sendt[0] && ute.sendt[0].u==='https://finance-proxy.valiantevers1809.workers.dev/hit');
-  sant('og har bare sti, vert, inngang og ?ref= ('+JSON.stringify(d)+')',
-    JSON.stringify(d)===JSON.stringify({p:'/renteriket/',r:'google.com',e:1,s:'skole'}));
+  sant('og har bare sti, vert og inngang, ikke ?ref= ('+JSON.stringify(d)+')',
+    JSON.stringify(d)===JSON.stringify({p:'/renteriket/',r:'google.com',e:1}));
   sant('måleren legger ikke igjen cookies eller lagring', ute.kaker===0 && ute.nokler.every(k=>k.startsWith('rr-')));
   const inne=await aapne(URL0,{referer:'https://www.evers.no/prosjekter/'});
   sant('et klikk fra evers.no er en visning, ikke et nytt besøk',
-    inne.sendt.length===1 && JSON.stringify(JSON.parse(inne.sendt[0].t))===JSON.stringify({p:'/renteriket/',r:'',e:0,s:''}));
+    inne.sendt.length===1 && JSON.stringify(JSON.parse(inne.sendt[0].t))===JSON.stringify({p:'/renteriket/',r:'',e:0}));
   sant('lærermodus sender ingenting', (await aapne(URL0+'?laerer')).sendt.length===0);
-  sant('egen trafikk (?nostats) telles ikke', (await aapne(URL0,{nostats:true})).sendt.length===0);
+  const egen=await aapne(URL0+'?nostats');
+  sant('egen trafikk telles ikke, verken husket eller med ?nostats i adressen',
+    (await aapne(URL0,{nostats:true})).sendt.length===0 && egen.sendt.length===0 && egen.nokler.includes('ve-nostats'));
   sant('automatiserte nettlesere telles ikke', (await aapne(URL0,{auto:true})).sendt.length===0);
   sant('ingen sidefeil ('+[...ute.sideFeil,...inne.sideFeil].join(' | ')+')', ute.sideFeil.length+inne.sideFeil.length===0);
 }

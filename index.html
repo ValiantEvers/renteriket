@@ -6360,18 +6360,20 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !LAER
 }
 
 // Besøksmåler (2026-12-20) → egen Worker, samme som på resten av evers.no. Sender én gang når spillet
-// åpnes: stien, verten besøket kom fra, ?ref= og om det er en inngang. Ingen cookies, ingen id, aldri
+// åpnes: stien, verten besøket kom fra og om det er en inngang. Ingen cookies, ingen id, aldri
 // noe om spilleren eller fremgangen. Aldri i lærermodus, og bare på evers.no. Lærersiden forteller om
 // dette under «Personvern»; sendes det noe mer, skal den teksten endres først (test-laerer.js).
-// Egen trafikk: evers.no/?nostats (samme origo, så nøkkelen leses bare her).
+// ?ref= sendes IKKE herfra, til forskjell fra resten av evers.no: den kan ha et navn i seg.
+// Egen trafikk: ?nostats én gang per nettleser, her eller på forsiden (samme origo).
 (() => { try {
   const vert = (x) => x.replace(/^www\./, '');
   if (LAERER || vert(location.hostname) !== 'evers.no' || navigator.webdriver || !navigator.sendBeacon) return;
-  try { if (localStorage.getItem('ve-nostats')) return; } catch (e) {}
+  const egen = /[?&]nostats\b/.test(location.search);
+  try { if (egen) localStorage.setItem('ve-nostats', '1'); if (localStorage.getItem('ve-nostats')) return; } catch (e) {}
+  if (egen) return;
   const fra = document.referrer ? vert(new URL(document.referrer).hostname) : '';
   const utenfra = fra !== 'evers.no';
-  const kilde = location.search.match(/[?&]ref=([\w-]{1,32})/);
-  const data = JSON.stringify({p: location.pathname, r: utenfra ? fra : '', e: utenfra ? 1 : 0, s: kilde ? kilde[1] : ''});
+  const data = JSON.stringify({p: location.pathname, r: utenfra ? fra : '', e: utenfra ? 1 : 0});
   const send = () => navigator.sendBeacon('https://finance-proxy.valiantevers1809.workers.dev/hit', new Blob([data], {type: 'text/plain'}));
   if (document.prerendering) document.addEventListener('prerenderingchange', send, {once: true}); else send();
 } catch (e) {} })();

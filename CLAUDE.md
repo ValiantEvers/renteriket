@@ -2,7 +2,7 @@
 
 Læringsspill om privatøkonomi. **Én `index.html`**, canvas 2D for byen og ekte DOM
 for minispillene. Ingen avhengigheter i spillet, ingen eksterne ressurser, ingen
-byggesteg. Playwright er kun testavhengighet.
+byggesteg. Eneste kall ut er besøksmåleren. Playwright er kun testavhengighet.
 
 ## Regler som er lette å bryte
 
