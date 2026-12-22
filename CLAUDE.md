@@ -70,7 +70,8 @@ ikke, men den skal ikke «rettes» her.
 
 ## Alt går som PR
 
-`main` er låst på GitHub. Fletting publiserer på evers.no/renteriket, så den er alltid Valiants valg.
+`main` er låst på GitHub. Fletting publiserer på evers.no/renteriket, så den er alltid Valiants valg. Commit-meldinger på
+norsk, uten `Co-Authored-By`.
 
 1. `bash test-alle.sh` og `bash test-alle.sh --http` skal begge være grønne. CI kjører bare kjernesuitene, så skriv
    resultatet i PR-en.
