@@ -399,7 +399,7 @@ om dette under «Personvern». Lærersiden, julekalenderen, øvingsrommet og Han
 
 ## Testing
 
-Tretten filer, 1728 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Tretten filer, 1731 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.

@@ -100,6 +100,16 @@ for (const n of NØKLER){
 console.log('  testet '+NØKLER.length+' nøkler × '+SØPPEL.length+' søppelverdier = '+
   (NØKLER.length*SØPPEL.length)+' kombinasjoner');
 
+// Søppel INNE i et ellers gyldig objekt: klokka og årstakene ligger i rr-stat.
+for (const s of ['{"klokke":"x","bsuInn":"y","bsuAar":0,"ipsInn":null,"ipsAar":0,"vakt":[]}','{"klokke":1e9,"bsuInn":-5,"bsuAar":0,"ipsInn":1e9,"ipsAar":0}']){
+  await p.evaluate(v=>{ localStorage.setItem('rr-stat',v); localStorage.setItem('rr-mnd','3'); },s);
+  await p.reload();
+  const t=await p.evaluate(()=>{ RR.start(); RR.sett({kontanter:90000,harJobb:true}); let t='';
+    for (const h of ['bsu','ips','jobb']){ RR.lukkAlt(); RR.aapneMinispill('hus-'+h,RR.HUS[h]); t+=RR.minispillTekst(); }
+    RR.lukkAlt(); RR.nyMaaned(); return t+RR.tilstand.formue; });
+  sant('ødelagte felter i rr-stat gir ikke NaN på skjermen ('+s.slice(0,16)+'…)', !/NaN|undefined|Infinity/.test(t));
+}
+
 console.log('\n=== NULLSTILL RYDDER BÅDE LAGRING OG MINNE ===');
 await p.evaluate(()=>RR.nullstill());
 await p.reload();

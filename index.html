@@ -2567,7 +2567,11 @@ function linjegraf(c,serier,opts){
   let ly=pt+11;
   serier.forEach(s=>{ if (!s.n) return;
     g.fillStyle=s.f; g.fillRect(pv+8,ly-7,9,3);
-    g.fillText(s.n,pv+22,ly); ly+=15; });
+    // Et langt navn brytes. Hvor langt det er, avhenger av skriften på maskinen: på Linux stakk ett ut på telefonbredde.
+    let linje='';
+    s.n.split(' ').forEach(ord=>{ const ny=linje?linje+' '+ord:ord;
+      if (linje && g.measureText(ny).width>W-pv-32){ g.fillText(linje,pv+22,ly); ly+=15; linje=ord; } else linje=ny; });
+    g.fillText(linje,pv+22,ly); ly+=15; });
   c.setAttribute('role','img');
   c.setAttribute('aria-label','Graf. '+serier.filter(s=>s.n&&s.d.length).map(s=>s.n+': fra '+krKort(s.d[0])+' til '+krKort(s.d[s.d.length-1])).join('. '));
 }
@@ -4476,7 +4480,8 @@ function alternativkost(belop,aar){
 }
 // Årstak for BSU og IPS. Uten kalenderåret ble taket per år et tak for hele spillet.
 const kalenderaar=()=>Math.floor(mnd/12);
-function igjenIAar(k,maks){ return stat[k+'Aar']===kalenderaar() ? Math.max(0,maks-(stat[k+'Inn']||0)) : maks; }
+function igjenIAar(k,maks){ const inn=stat[k+'Inn'];      // rr-stat kan være ødelagt, som all annen lagring
+  return stat[k+'Aar']===kalenderaar() && Number.isFinite(inn) ? clamp(maks-inn,0,maks) : maks; }
 function foerInn(k,maks,b){ stat[k+'Inn']=maks-igjenIAar(k,maks)+b; stat[k+'Aar']=kalenderaar(); }
 const AARET_ER_FULLT='Du har brukt opp årets ramme. Den åpner igjen i januar.';
 
