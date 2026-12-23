@@ -435,6 +435,11 @@ console.log('\n=== K — Kontoen som sparer skatt ===');
     if (b) b.click(); });
   await p.waitForTimeout(110);
   sant('feil kontovalg forklares uten å gå videre', /Nei\./.test(await tekst(p)));
+  const feilsvar=()=>p.evaluate(()=>document.querySelectorAll('#spillinner .feilsvar').length);
+  await p.evaluate(()=>document.querySelector('#spillinner .valgkort[data-konto="ask"]').click());
+  await p.waitForTimeout(60);
+  sant('to gale svar gir én forklaring, den siste', (await feilsvar())===1);
+  sant('forklaringen bærer symbol og ord', /✗\s*Feil/.test(await p.evaluate(()=>document.querySelector('#spillinner .feilsvar').textContent)));
   for (let i=0;i<fasit.length;i++){
     const fant=await p.evaluate(k=>{
       const b=document.querySelector('#spillinner .valgkort[data-konto="'+k+'"]');
@@ -442,6 +447,7 @@ console.log('\n=== K — Kontoen som sparer skatt ===');
     },fasit[i]);
     sant('sak '+(i+1)+': klikket '+fasit[i], fant);
     await p.waitForTimeout(120);
+    if (!i) sant('riktig svar fjerner forklaringen på de gale', (await feilsvar())===0);
     const gikk=await klikkTekst(p, i<fasit.length-1 ? 'Neste sak' : 'Se resultatet');
     sant('sak '+(i+1)+' godkjent og gikk videre', gikk);
     await p.waitForTimeout(110);

@@ -383,7 +383,7 @@ om dette under «Personvern». Lærersiden, julekalenderen, øvingsrommet og Han
 
 ## Testing
 
-Tretten filer, 1636 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Tretten filer, 1644 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.
@@ -712,7 +712,8 @@ Alle 1542 sjekker var grønne mens dette var galt:
    trykket landet på menyen som nettopp åpnet seg.
 8. **Forklaringen på et galt svar forsvant etter 5–7 sekunder**, midt i lesingen.
 9. **To faner skrev over hverandre.** Undersidene åpnes i ny fane og lenker tilbake til spillet.
-   Den fanen som sist startet spillet, eier nå lagringen (`rr-oekt`).
+   Før hver lagring sammenligner spillet med det fanen selv leste eller skrev sist (`avtrykk()`).
+   Er det endret, skriver ikke fanen mer, men laster på nytt.
 
 Lærdommen er den samme som for startposisjonen: en test som handler gjennom `RR`, beviser at
 regnestykket er riktig, ikke at en spiller kommer fram til det.

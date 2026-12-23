@@ -161,23 +161,47 @@ await p.waitForTimeout(200);
 sant('lyden er fortsatt dempet etter omlasting',
   await p.evaluate(()=>localStorage.getItem('rr-mute')==='true'));
 
-console.log('\n=== TO FANER: DEN SISTE EIER LAGRINGEN ===');
+console.log('\n=== TO FANER SKRIVER IKKE OVER HVERANDRE ===');
 // Øvingsrommet og Handlingsregelen åpnes i ny fane og lenker tilbake hit. Da sto spillet oppe to
 // ganger, og den gamle fanen skrev sin gamle fremgang over den nye innen seks sekunder.
 {
   const k=await b.newContext(); const url=process.env.RR_URL||('file://'+__dirname+'/index.html');
-  const gml=await k.newPage(); await gml.goto(url);
-  await gml.evaluate(()=>{ RR.start(); RR.loesOppdrag('A'); });
-  const ny=await k.newPage(); await ny.goto(url);
-  await ny.evaluate(()=>{ RR.start(); RR.loesOppdrag('B'); RR.loesOppdrag('C'); });
-  await ny.waitForTimeout(400);
-  await gml.evaluate(()=>{ if (window.RR && RR.tilstand.kjorer) RR.lukkMinispill(); }).catch(()=>{});   // kaller lagre()
-  await ny.waitForTimeout(300);
-  const lagt=await ny.evaluate(()=>JSON.parse(localStorage.getItem('rr-gjort')).sort().join());
-  sant('den gamle fanen skriver ikke over den nye ('+lagt+')', lagt==='A,B,C');
-  await gml.waitForFunction(()=>window.RR && !RR.tilstand.kjorer,null,{timeout:5000}).catch(()=>{});
-  sant('den gamle fanen har lastet på nytt og viser den nye fremgangen',
-    (await gml.evaluate(()=>RR.tilstand.gjort.slice().sort().join()))==='A,B,C');
+  const ny=async()=>{ const s=await k.newPage(); await s.goto(url); return s; };
+  const lagret=async s=>(await s.evaluate(()=>JSON.parse(localStorage.getItem('rr-gjort')||'[]'))).sort().join();
+  const lagre=s=>s.evaluate(()=>RR.lukkMinispill()).catch(()=>{});       // kaller lagre(); siden kan laste på nytt
+  const lastet=s=>s.waitForFunction(()=>window.RR && !RR.tilstand.kjorer,null,{timeout:5000}).then(()=>true,()=>false);
+  const gjort=s=>s.evaluate(()=>RR.tilstand.gjort.slice().sort().join());
+
+  const gml=await ny(); await gml.evaluate(()=>{ RR.start(); RR.loesOppdrag('A'); });
+  const venter=await ny();                                                // lastet, men ikke startet
+  const n=await ny(); await n.evaluate(()=>{ RR.start(); RR.loesOppdrag('B'); RR.loesOppdrag('C'); });
+  await lagre(gml);
+  sant('den gamle fanen skriver ikke over den nye', await lagret(n)==='A,B,C');
+  sant('den laster på nytt og viser den nye fremgangen', await lastet(gml) && await gjort(gml)==='A,B,C');
+  await venter.evaluate(()=>RR.start()).catch(()=>{}); await venter.waitForTimeout(400);
+  sant('en fane som sto på tittelsiden, starter ikke med gammel fremgang', await lastet(venter) && await gjort(venter)==='A,B,C');
+
+  await n.evaluate(()=>{ RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(x=>/Lyd/.test(x.textContent)).click(); });
+  const gml2=await ny(); await gml2.evaluate(()=>RR.start());
+  for (const re of ['Nullstill all','Trykk igjen']) await n.evaluate(t=>[...document.querySelectorAll('#pauseinner button')].find(x=>x.textContent.startsWith(t)).click(),re);
+  await lagre(n); await lagre(gml2);
+  sant('nullstilt i én fane kommer ikke tilbake fra en annen', await lagret(n)==='');
+  await k.close();
+}
+
+console.log('\n=== SEIEREN OG MÅNEDEN TÅLER AT FANEN LUKKES ===');
+{
+  const k=await b.newContext(); const url=process.env.RR_URL||('file://'+__dirname+'/index.html'); const q=await k.newPage();
+  await q.goto(url); await q.evaluate(()=>{ RR.start(); RR.aapneMinispill('A',RR.MINI.A); });
+  await q.evaluate(()=>{ const finn=re=>[...document.querySelectorAll('#spillinner button')].find(x=>re.test(x.textContent));
+    finn(/Åpne slippen/).click();
+    const svar=String(Math.round((1-RR.F.marginalskatt(RR.tilstand.bruttoAar))*1000)); finn(new RegExp('^\\D*'+svar+'\\D')).click(); });
+  sant('fasiten står, og ruta er ikke lukket', await q.evaluate(()=>RR.harSeier() && RR.tilstand.mAapen==='A'));
+  await q.reload();
+  sant('oppdraget er løst etter omlasting', (await q.evaluate(()=>RR.tilstand.gjort.join()))==='A');
+  await q.evaluate(()=>RR.start());
+  await q.waitForFunction(()=>RR.tilstand.kontanter>0,null,{timeout:8000}).catch(()=>{});
+  sant('og den første lønna kommer fortsatt etter få sekunder', await q.evaluate(()=>RR.tilstand.kontanter>0));
   await k.close();
 }
 

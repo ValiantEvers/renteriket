@@ -123,7 +123,8 @@ body.touch #hud{right:112px}
 #dialog .txt b{color:#0f1720}
 #dialog .neste{padding:0 18px 13px;font-size:11.5px;color:#7b8898;font-weight:700;
   display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer}
-#dialog .n2{padding:12px 0 12px 28px;margin:-8px 0}
+#dialog .n2{padding:12px 6px 12px 28px;margin:-8px -6px -8px 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+#dialog .n2:empty{display:none} #dialog .n2:focus-visible{outline:3px solid var(--gro2);border-radius:8px}
 #dialog .valg{padding:0 18px 14px;display:flex;flex-direction:column;gap:7px}
 #dialog .valg button{text-align:left;background:#fff;border:1.5px solid #d5cfbf;
   border-radius:9px;padding:10px 14px;font-size:14.5px;font-weight:650;cursor:pointer;
@@ -355,7 +356,7 @@ body:not(.touch) #pauseknapp{display:block}
   <div class="who"><span class="dot"></span><span class="navn"></span></div>
   <div class="txt"></div>
   <div class="valg"></div>
-  <div class="neste"><span class="n1"></span><span class="n2"></span></div>
+  <div class="neste"><span class="n1"></span><button type="button" class="n2"></button></div>
 </div>
 
 <div id="spill" role="dialog" aria-modal="true" aria-label="Oppdrag"><div id="spillinner"></div></div>
@@ -570,7 +571,7 @@ const GAATEKST = BARE_FINGER ? 'Gå med <b>pilene</b> nede til venstre.' :
 // oppdrag N på en elev-PC, skal ikke overskrive elevens fremgang, og skal heller
 // ikke starte midt i den.
 const LAERER = new URLSearchParams(location.search).has('laerer');
-let foreldet=false;                // en nyere fane har tatt over lagringen (se OEKT)
+let foreldet=false;                // en annen fane har lagret siden denne leste (se avtrykk)
 let lagringFeil=false;             // nettleseren nekter å lagre
 const store = LAERER ? (()=>{
   const m=new Map();
@@ -1545,19 +1546,24 @@ let bruttoAar = lesTall('rr-lonn', LONN_START*12);
 let harJobb   = lesBool('rr-jobb',false);
 
 // To faner. Undersidene åpnes i ny fane og har lenke tilbake hit, så spillet står fort oppe
-// to ganger. Den fanen som sist startet spillet, eier lagringen. En eldre fane slutter å
-// skrive og laster på nytt når den er synlig, ellers la den sin gamle fremgang over den nye.
-const OEKT=Math.random().toString(36).slice(2);
-addEventListener('storage',e=>{
-  if (LAERER || foreldet || !e.newValue) return;
-  if (kjorer ? e.key!=='rr-oekt' : e.key!=='rr-xp' && e.key!=='rr-oekt') return;
-  foreldet=true;
-  if (kjorer && !document.hidden) location.reload();
-});
-document.addEventListener('visibilitychange',()=>{ if (foreldet && !document.hidden) location.reload(); });
+// to ganger, og den gamle fanen la sin gamle fremgang over den nye. Derfor sammenlignes
+// lagringen med det denne fanen selv leste eller skrev sist, før hver eneste lagring. Er den
+// endret, har noen andre spilt videre: da skriver ikke denne fanen mer, men laster på nytt.
+const TILSTAND=['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp','rr-gjort',
+  'rr-kort','rr-stat','rr-mnd','rr-besokt','rr-lonn','rr-jobb','rr-bsu','rr-ips'];   // skrives bare av lagre()
+function avtrykk(){ return JSON.stringify(TILSTAND.map(k=>store.get(k))); }
+let sistSett=avtrykk();
+function erForeldet(){
+  if (!foreldet && avtrykk()!==sistSett) foreldet=true;
+  if (foreldet && !document.hidden) location.reload();
+  return foreldet;
+}
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) erForeldet(); });
 
 function formue(){ return kontanter+buffer+portefolje+bsuSaldo+ipsSaldo-gjeld; }
 function lagre(){
+  if (erForeldet()) return;
+  stat.klokke=mndKlokke;
   store.set('rr-kontant',kontanter); store.set('rr-buffer',buffer);
   store.set('rr-portfolio',portefolje); store.set('rr-gjeld',gjeld);
   store.set('rr-innskutt',innskutt); store.set('rr-xp',xp);
@@ -1567,6 +1573,7 @@ function lagre(){
   store.set('rr-besokt',[...besokt]); store.set('rr-lonn',bruttoAar);
   store.set('rr-jobb',harJobb);
   store.set('rr-bsu',bsuSaldo); store.set('rr-ips',ipsSaldo);
+  sistSett=avtrykk();
   varsleLagring();
 }
 // Lagring skjer på timer, ikke i løkka. Ellers skriver vi til localStorage
@@ -1614,7 +1621,8 @@ function girPenger(n,tekst){
   if (tekst) flyt(sp.x,sp.y-40,tekst,'#9aa8b8');
   oppdaterHud();
 }
-function krønikeLinje(s){ if (!kronikk.includes(s)){ kronikk.push(s); store.set('rr-kronikk',kronikk); } }
+function krønikeLinje(s){ if (!kronikk.includes(s)){ kronikk.push(s); }     // lagres av lagre(), som kalles rett etter
+}
 
 // =====================================================================
 //  §8  MARKEDET OG KALENDEREN
@@ -1673,7 +1681,7 @@ function formueReal(){ return F.kjopekraft(formue(),SATSER.kpi,mnd/12); }
 
 // Kalenderen. Én måned går på 75 sekunder spilt tid.
 const SEK_PER_MND=75;
-let mndKlokke=0;
+let mndKlokke=Number.isFinite(stat.klokke) ? clamp(stat.klokke,0,SEK_PER_MND) : 0;   // lagres i rr-stat
 // Byen starter i januar i satsåret, så lønnsslippen og satsene alltid gjelder samme år.
 function datoTekst(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MND[m]+' '+a; }
 function datoLang(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MNDLANG[m]+' '+a; }
@@ -1823,24 +1831,29 @@ function neste(){ return OPPDRAG.find(o=>!gjort(o.id)&&laastOpp(o)) || null; }
 function alleGjort(){ return OPPDRAG.every(o=>gjort(o.id)); }
 
 let aktivt=null;                 // id-en på oppdraget som er i gang
-function fullfor(id,ekstra){
-  const o=oppdrag(id); if (!o||gjort(id)) return;
-  const nivaaFoer=nivaaAv(xp);
-  let tillegg=ekstra||0;
+// Bokføringen skjer i det øyeblikket svaret er riktig (seier()), feiringen når ruta lukkes. Da er et
+// løst oppdrag løst uansett om ruta lukkes med «Ferdig», «Lukk» eller Esc, eller hele fanen lukkes.
+function bokfor(id,ekstra){
+  const o=oppdrag(id); if (!o||gjort(id)) return null;
+  const s={foer:nivaaAv(xp), navn:o.navn, xp:o.xp+(ekstra||0)};
   lostGjort.add(id); aktivt=null;
   // Oppdrag A sier «du er ansatt», så da er du det. Før måtte du i tillegg inn i Jobbsenteret
   // og trykke «Ta jobben», og den som ikke gjorde det, hadde 0 kr resten av spillet. Samme XP
   // som knappen gir, og den første lønna kommer få sekunder etter at du er ute i byen igjen.
-  if (id==='A' && !harJobb){ harJobb=true; tillegg+=XP_ANSATT; mndKlokke=SEK_PER_MND-4; }
-  girXp(o.xp+tillegg);
+  if (id==='A' && !harJobb){ harJobb=true; s.xp+=XP_ANSATT; mndKlokke=SEK_PER_MND-4; }
+  xp+=s.xp;
   krønikeLinje(o.kron);
-  banner('OPPDRAG LØST', o.navn+nyttNivaa(nivaaFoer));
-  sfx('riktig');
-  lagre();
+  lagre(); oppdaterHud();
+  return s;
+}
+function feir(s){
+  flyt(sp.x,sp.y-46,'+'+s.xp+' XP','#f0b429');
+  sfx('riktig'); if (nivaaAv(xp)>s.foer) sfx('nivaa');
+  banner('OPPDRAG LØST', s.navn+nyttNivaa(s.foer));
   if (alleGjort()){ setTimeout(()=>{ hymne();
     banner('RENTERIKET ER DITT','Alle seksten oppdrag løst. Se krøniken i menyen'); },1400); }
-  oppdaterHud();
 }
+function fullfor(id,ekstra){ const s=bokfor(id,ekstra); if (s) feir(s); }
 
 // =====================================================================
 //  §10  GRENSESNITT — banner, hint, flytende tekst, dialog, HUD
@@ -1867,6 +1880,7 @@ const pauseInner=document.getElementById('pauseinner');
 const SMERKER=[
   ['.fasit.ja',       'ja',    '✓', 'Riktig'],
   ['.fasit.nei',      'nei',   '✗', 'Feil'],
+  ['.feilsvar',       'nei',   '✗', 'Feil'],
   ['.valgkort.valgt', 'valgt', '✓', 'Valgt'],
   ['.valgkort.feil',  'feil',  '✗', 'Galt'],
   ['.brikke.valgt',   'med',   '✓', 'Med i budsjettet'],
@@ -2088,13 +2102,10 @@ function aapneMinispill(id,bygg){
   spillEl.style.display='block'; spillEl.scrollTop=0;
   dempMusikk(true);
 }
-// Et riktig svar er et løst oppdrag, uansett om ruta lukkes med «Ferdig», «Lukk», Esc eller
-// MENY. Før var det bare «Ferdig» som lagret seieren, og «Lukk» sto rett under.
-let vunnet=null;                  // {id,xp} fra seier() til ruta lukkes
-function taUtSeier(){ if (vunnet){ const s=vunnet; vunnet=null; fullfor(s.id,s.xp); } }
+let vunnet=null;                  // det som er bokført i seier() og skal feires når ruta lukkes
 function lukkMinispill(){ mAapen=null; spillEl.style.display='none'; innerEl.innerHTML='';
-  dempMusikk(false); oppdaterHud(); lagre(); taUtSeier(); }
-addEventListener('pagehide',taUtSeier);     // fanen lukkes mens fasiten står: seieren blir med
+  dempMusikk(false); oppdaterHud(); lagre();
+  if (vunnet){ const s=vunnet; vunnet=null; feir(s); } }
 
 // Hjelper for «du klarte det»-avslutningen i et minispill
 function seier(vert,id,tekst,laer,ekstraXp){
@@ -2102,7 +2113,7 @@ function seier(vert,id,tekst,laer,ekstraXp){
   if (tekst) vert.appendChild(fasit(true,tekst,laer));
   const f=U.el('div','mfot');
   f.appendChild(U.knapp('Ferdig — tilbake til byen',()=>lukkMinispill()));
-  vunnet={id,xp:ekstraXp||0};
+  vunnet=bokfor(id,ekstraXp)||vunnet;
   f.classList.add('ferdig'); vert.appendChild(f);
   visNytt(vert);
 }
@@ -3369,7 +3380,7 @@ MINI.K=(v)=>{
       b.innerHTML='<div class="vt">'+kt.n+'</div>';
       b.onclick=()=>{
         if (kt.id===s.r){
-          b.classList.add('valgt'); riktige++;
+          b.classList.add('valgt'); riktige++; fjernFeilsvar(g);
           [...g.children].forEach(x=>x.disabled=true);
           const f=U.el('div','fasit ja'); f.style.display='block';
           f.innerHTML='<b>Riktig.</b> '+s.f; k.appendChild(f);
@@ -3380,7 +3391,7 @@ MINI.K=(v)=>{
           b.classList.add('feil'); sfx('feil'); b.disabled=true;
           const f=U.el('div','tips');
           f.innerHTML='<b>Nei.</b> '+(s.galt[kt.id]||'Ikke riktig for denne saken.');
-          k.appendChild(f); visNytt(f);
+          visFeilsvar(g,f);
         }
       };
       g.appendChild(b);
@@ -5939,7 +5950,7 @@ document.querySelectorAll('#ctl .hoy button[data-t]').forEach(b=>{
 document.getElementById('pauseknapp').onclick=()=>vekslePause();
 // Trykk hvor som helst på lerretet lukker/framfører dialog på mobil
 cv.addEventListener('click',()=>{ if (dAapen) handle(); });
-dEl.addEventListener('click',e=>{ if (!e.target.closest('button')) handle(); });
+dEl.addEventListener('click',e=>{ if (!e.target.closest('.valg button')) handle(); });   // også knappen «→»
 
 // --- hva er nærmest? ---
 function naermeste(){
@@ -6136,12 +6147,13 @@ function tegnPause(){
         // ellers skriver spillet den gamle tilstanden tilbake noen sekunder senere.
         ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp','rr-gjort',
          'rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
-         'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-oekt'].forEach(kk=>store.del(kk));
+         'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips'].forEach(kk=>store.del(kk));
+        sistSett=avtrykk();
         kontanter=0; buffer=0; portefolje=0; gjeld=0; innskutt=0; xp=0;
         bsuSaldo=0; ipsSaldo=0;
         lostGjort=new Set(); funnetKort=new Set(); kronikk=[]; livsstil={};
         stat={skritt:0,mnd:0,kaffe:0,tapt:0,tjent:0,forsok:0,riktig:0};
-        mnd=0; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
+        mnd=0; mndKlokke=0; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
         indeks=100; indeksHist=[100]; aktivt=null;
         sp.x=START_POS.x; sp.y=START_POS.y;
         pauseEl.style.display='none'; dempMusikk(false);
@@ -6366,9 +6378,8 @@ function start(){
     if (best){ sp.x=best[0]; sp.y=best[1]; kam.x=sp.x; kam.y=sp.y;
       console.warn('START_POS lå inne i en vegg — flyttet til',Math.round(sp.x),Math.round(sp.y)); }
   }
-  if (foreldet){ location.reload(); return; }   // en annen fane har spilt videre siden denne ble lastet
+  if (erForeldet()) return;          // en annen fane har spilt videre siden denne ble lastet
   kjorer=true;
-  store.set('rr-oekt',OEKT);
   lydInit();
   // Var (95, .30) og lyste omtrent ingenting. Natta er nå dypere, så lyktene
   // må gjøre jobben sin — ellers er Bakgata ikke bare mørk, men ufremkommelig.
@@ -6409,7 +6420,7 @@ function start(){
       ]);
     },500);
   } else banner('VELKOMMEN TILBAKE', tittel()+' · '+lostGjort.size+' av '+OPPDRAG.length+' oppdrag løst');
-  varsleLagring();
+  lagre();                         // med en gang, så blokkert lagring sies før noen har spilt noe
 }
 document.getElementById('startknapp').onclick=start;
 if (BARE_FINGER) document.querySelector('#tittel .tast').innerHTML=
@@ -6467,7 +6478,8 @@ window.RR={
     lagre(); oppdaterHud(); },
   nullstill(){ ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp',
     'rr-gjort','rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
-    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-oekt'].forEach(k=>store.del(k)); },
+    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips'].forEach(k=>store.del(k));
+    sistSett=avtrykk(); },
   hintTekst(){ return hEl.style.display==='none'?'':hEl.textContent; },
   // Testkroker for døgnet: uten dem kan ingen sjekk se på byen om natta uten
   // å vente seksten minutter.
