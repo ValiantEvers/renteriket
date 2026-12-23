@@ -164,7 +164,8 @@ const rgb=s=>s.match(/\d+(\.\d+)?/g).slice(0,3).map(Number);
       (await p.textContent('#lapptall')).replace(/\s/g,'')===nf(L2).replace(/\s/g,'')+'kr');
     await p.check('#utenpress');
     await spill(p,'hold');
-    sant('tapte med grensen holdt: «✓ Riktig å tape»', (await p.textContent('#utfall'))==='✓ Riktig å tape');
+    sant('tapte med grensen holdt: «✓ Riktig å tape»', /^✓ (Riktig å tape|Du holdt grensen)$/.test(await p.textContent('#utfall')));
+    sant('teksten sier «over grensen din» bare når prisen var det', await p.evaluate(()=>BR.runde.hoyeste>BR.sak.grense)===/, over grensen din/.test(await p.textContent('#forklaring')));
 
     // Bid over the limit with your own amount: ✗, and the text says bids are binding.
     await p.click('#sammesak'); await p.fill('#grensefelt', nf(L2)); await p.click('#sjekkgrense'); await p.check('#utenpress');
