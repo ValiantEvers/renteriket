@@ -301,7 +301,7 @@ console.log('\n=== PAUSEMENYEN ===');
   await p.waitForTimeout(120);
   sant('pausemenyen åpner', await p.evaluate(()=>RR.tilstand.pause));
   const faner=await p.$$('#pause .fane button');
-  sant('pausemenyen har seks faner', faner.length===6);
+  sant('pausemenyen har sju faner', faner.length===7);
   const faneNavn=await p.evaluate(()=>[...document.querySelectorAll('#pause .fane button')]
     .map(b=>b.textContent));
   for (let i=0;i<faner.length;i++){

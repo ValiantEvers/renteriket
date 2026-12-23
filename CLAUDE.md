@@ -28,6 +28,13 @@ Feilene bak reglene står i README, «Testing». Der står også hva hver testfi
 - Alt som slipper inn i et oppdrag, står bak `laastOpp()`.
 - Snarveier i test-API-et `RR` gir samme sidevirkninger som å spille: XP, lagring og nivå.
 
+## Livet i byen
+
+- **Ett oppdrag, ett valg.** Et nytt oppdrag trenger en oppføring i `LIVET`. Begge svar skal være forståelige, «a» skal ikke alltid
+  være feil, og utfallet er fast: ingen tilfeldighet i valgene.
+- **Beløpet på skjermen er det som skjer.** `gjor()` gir `kr` og `liv`, og teksten regner tallene fra `SATSER` og `F`.
+- Ingen dager på rad, nedtelling eller tap av fremgang som press til å komme tilbake.
+
 ## Byen
 
 - Nye samleobjekter og rekvisitter må gjennom `sjekk-kort.js`: en rekvisitt kan legge seg oppå et kort.
@@ -56,6 +63,8 @@ Feilene bak reglene står i README, «Testing». Der står også hva hver testfi
 
 - `laerer.html` følger spillet: nytt oppdrag betyr ny rad, nytt tallord og kompetansemål sitert ordrett fra Udir, med ny dato.
 - `julekalender.html` gjelder satsene for 2026, også etter at `SATSER` går til 2027. Neste jul er en ny fil.
+- `dagens.html` har ingen satser: alt som trengs, står i spørsmålet. Endres rekkefølgen eller verdiene i `MALER`, får dagens spillere
+  en annen gåte midt på dagen.
 - `budrunden.html` har kopier av fire satser og `F.maksBud`. Endrer du regnestykket i spillet, endre kopien. `MODELL` er
   anslag og skal stå som det på siden.
 - `handlingsregelen.html` har egne tall fra Perspektivmeldingen 2024, Nasjonalbudsjettet 2027 og SSB, og bruker ikke
