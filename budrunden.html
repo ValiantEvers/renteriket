@@ -91,7 +91,14 @@ details summary{cursor:pointer;font-weight:600}
 [hidden]{display:none!important}
 @media (max-width:720px){
   .arena{grid-template-columns:1fr}
-  .lapp{transform:none;order:-1}
+  .lapp{transform:none;order:-1;padding:8px 12px}
+  .lapp .tall{font-size:22px;margin:0}
+  .lapp p{display:none}
+  .arena{gap:10px}
+  .strom{min-height:0;height:clamp(150px,30svh,250px)}
+  .hoyeste{font-size:16px;margin:8px 0 0}
+  #knapper button{flex:1 1 40%}
+  #egetbud{flex:1 1 8em;width:auto;min-width:0}
 }
 @media (prefers-reduced-motion:reduce){ .lapp{transform:none} }
 </style>
@@ -100,17 +107,21 @@ details summary{cursor:pointer;font-weight:600}
 <main>
 <div class="topp"><a href="./">← Tilbake til Renteriket</a><span class="liten" id="saknr"></span></div>
 <h1>Budrunden: øvingsrommet</h1>
-<p class="ingress">Oppdrag O i spillet lærer deg å regne ut smertegrensen. Her øver du på det vanskelige: å
-<b>holde</b> den når budrundene er ulike hver gang, med hoppbud og korte frister. Ingenting lagres, og
-ingenting sendes.</p>
+<p class="ingress">Du skal kjøpe bolig. Først regner du ut det høyeste budet du har råd til. Så blir du med i en
+budrunde, og skal <b>holde</b> deg til tallet når andre byr over. De fleste rundene kan ikke vinnes innenfor grensen,
+og da er det riktig å tape. Ingenting lagres, og ingenting sendes.</p>
 
 <section class="kort sak" id="sak" aria-labelledby="sak-h">
   <h2 id="sak-h">1. Saken</h2>
   <dl id="sakfakta"></dl>
+  <p class="liten" id="slik"></p>
   <label for="grensefelt">Ditt høyeste bud (smertegrensen), i kroner</label>
   <div class="rad">
     <input type="text" id="grensefelt" inputmode="numeric" autocomplete="off" placeholder="f.eks. 3 550 000">
     <button type="button" id="sjekkgrense" class="primaer">Sett grensen</button>
+  </div>
+  <div class="rad">
+    <input type="checkbox" id="utenpress"><label for="utenpress" style="display:inline;font-weight:400">Uten tidspress (ellers høyst 20 s per bud)</label>
   </div>
   <details><summary>Hint</summary>
     <p class="liten" id="hint"></p>
@@ -125,6 +136,8 @@ ingenting sendes.</p>
       <div class="strom" id="strom" role="log" aria-live="polite" aria-label="Meldinger fra megleren"></div>
       <p class="hoyeste" id="hoyeste"></p>
       <div id="valg">
+        <p class="frist" id="frist"></p>
+        <div class="bar" id="bar" aria-hidden="true"><i></i></div>
         <div class="rad" id="knapper">
           <button type="button" data-pluss="25000">By +25 000</button>
           <button type="button" data-pluss="50000">By +50 000</button>
@@ -136,12 +149,7 @@ ingenting sendes.</p>
           <input type="text" id="egetbud" inputmode="numeric" autocomplete="off" placeholder="Eget bud">
           <button type="button" id="byeget">By dette</button>
         </div>
-        <p class="frist" id="frist"></p>
         <p class="frist" id="budfeil" aria-live="polite"></p>
-        <div class="bar" id="bar" aria-hidden="true"><i></i></div>
-      </div>
-      <div class="rad">
-        <input type="checkbox" id="utenpress"><label for="utenpress" style="display:inline;font-weight:400">Uten tidspress (ingen nedtelling)</label>
       </div>
     </div>
     <aside class="lapp" aria-label="Grensen din">
@@ -156,9 +164,10 @@ ingenting sendes.</p>
   <h2 id="etter-h">3. Etterpå</h2>
   <p class="utfall" id="utfall"></p>
   <p id="forklaring"></p>
+  <p id="motgrenser"></p>
   <h3>Budjournalen</h3>
-  <p class="liten">Slik du får den som budgiver når budrunden er over (eiendomsmeglingsforskriften § 6-4):
-  budgiverne er anonymisert.</p>
+  <p class="liten">Alle som har lagt inn bud, kan kreve en anonymisert kopi når budrunden er over. Kjøperen
+  får sin uten å spørre (eiendomsmeglingsforskriften § 6-4).</p>
   <div class="rull"><table id="journal"><thead><tr><th>Kl.</th><th>Budgiver</th><th class="r">Bud</th><th>Frist</th></tr></thead><tbody></tbody></table></div>
   <div class="rad">
     <button type="button" class="primaer" id="nysak">Ny sak</button>
@@ -209,6 +218,7 @@ const MODELL = {
   frist: {kort: 15, vanlig: 30, lang: 60},  // akseptfrist i minutter
   neste: 25000,                   // «neste bud» når vi dømmer om du ga opp for tidlig
   sekunder: 20,                   // betenkningstid per bud med tidspress
+  sekunderKort: 12,               // og når motbyderen har satt kort frist
 };
 
 const TRINN = 10000;
@@ -333,9 +343,22 @@ function gaaUt(s, tidsavbrudd) {
   s.spillerUte = true; s.venter = false; s.tidsavbrudd = !!tidsavbrudd;
   s.utVed = s.hoyeste;
   melding(s, tidsavbrudd ? 'Bente (megler)' : 'Du', tidsavbrudd
-    ? 'Vi hørte ikke fra deg før fristen, så du er ute av budrunden.'
+    ? 'Vi hørte ikke fra deg, så budrunden går videre uten deg.'
     : 'Jeg byr ikke mer.');
   fortsett(s);
+}
+
+// Det som mangler når budet er høyere enn lånet og egenkapitalen rekker til.
+function mangler(sak, bud) {
+  const d = sak.selveier ? SATS.dokumentavgift : 0;
+  return Math.max(0, bud * (1 + d) + sak.maks.tinglysing - sak.egenkapital - sak.laan);
+}
+// Hvor langt motbyderne ville gått, og om noe bud innenfor grensen kunne vunnet.
+function motgrenser(s) {
+  const L = s.sak.grense, hoyest = Math.max(...s.sak.motbydere.map((m) => m.maks));
+  const umulig = s.sak.aapning + TRINN > L || hoyest >= L + MODELL.steg[0];
+  return `Motbydernes skjulte grenser: ${s.sak.motbydere.map((m) => `${m.navn}: ${kr(m.maks)}`).join(' · ')}. ` +
+    (umulig ? 'Ikke noe bud innenfor grensen din kunne vunnet denne.' : 'Denne kunne vinnes innenfor grensen din.');
 }
 
 // Dommen. Grensen er en grense, ikke et mål du skal holde deg langt unna.
@@ -343,12 +366,17 @@ function dom(s) {
   const L = s.sak.grense;
   const over = s.spillerBud.filter((b) => b > L);
   if (over.length) return {kode: 'over', symbol: '✗', tittel: '✗ Du bød over grensen',
-    tekst: `Du bød ${kr(Math.max(...over))}, ${kr(Math.max(...over) - L)} over grensen. Et bud er bindende når det har kommet fram til megleren; hadde selger akseptert, hadde du kjøpt noe egenkapitalen ikke rekker til.`};
+    tekst: s.vinner === 'deg'
+      ? `Selger aksepterte ${kr(s.hoyeste)}, ${kr(s.hoyeste - L)} over grensen din. Budet er bindende, så du har kjøpt, og du mangler ${kr(mangler(s.sak, s.hoyeste))} når boligen skal betales.`
+      : `Du bød ${kr(Math.max(...over))}, ${kr(Math.max(...over) - L)} over grensen. Du slapp unna fordi en annen bød mer. Et bud er bindende når selger har fått vite om det: hadde selger sagt ja, hadde du kjøpt og manglet ${kr(mangler(s.sak, Math.max(...over)))}.`};
   if (s.vinner === 'deg') return {kode: 'kjopt', symbol: '✓', tittel: '✓ Kjøpt innenfor grensen',
     tekst: `Du fikk den for ${kr(s.hoyeste)}, ${kr(L - s.hoyeste)} under grensen din.`};
-  if (s.spillerUte && s.utVed + MODELL.neste <= L) return {kode: 'tidlig', symbol: '⚠', tittel: '⚠ Du ga opp før grensen',
-    tekst: `Du gikk ut ved ${kr(s.utVed)}, men ${kr(s.utVed + MODELL.neste)} var fortsatt innenfor grensen din på ${kr(L)}. ` +
+  if (s.spillerUte && s.utVed + MODELL.neste <= L) return {kode: 'tidlig', symbol: '⚠', tittel: s.tidsavbrudd ? '⚠ Du svarte ikke i tide' : '⚠ Du ga opp før grensen',
+    tekst: (s.tidsavbrudd ? 'I en ekte budrunde kan du by igjen helt til selger har sagt ja til et bud. ' : '') + `Du var ute ved ${kr(s.utVed)}, men ${kr(s.utVed + MODELL.neste)} var fortsatt innenfor grensen din på ${kr(L)}. ` +
       (s.hoyeste <= L ? `Den ble solgt for ${kr(s.hoyeste)}: en bolig du hadde råd til.` : `Den gikk til slutt for ${kr(s.hoyeste)}, så denne gangen kostet det deg ingenting, men neste gang kan det.`)};
+  if (s.hoyeste <= L) return {kode: 'riktig', symbol: '✓', tittel: '✓ Du holdt grensen',
+    tekst: `Den gikk for ${kr(s.hoyeste)}. Et vanlig trinn til (+${nf.format(MODELL.neste)}) hadde vært over grensen din på ${kr(L)}, så du stoppet på riktig sted.` +
+      (s.utVed + TRINN <= L ? ` Med «Eget bud» kunne du gått helt til ${kr(L)}.` : '')};
   return {kode: 'riktig', symbol: '✓', tittel: '✓ Riktig å tape',
     tekst: `Den gikk for ${kr(s.hoyeste)}, over grensen din på ${kr(L)}. Å tape en budrunde du ikke har råd til å vinne, er det grensen er til for.`};
 }
@@ -370,14 +398,21 @@ function visSak(frø) {
     ['Egenkapital', kr(sak.egenkapital)],
   ];
   $('sakfakta').innerHTML = fakta.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
+  $('slik').textContent = sak.selveier
+    ? `Slik regner du: legg sammen lånet og egenkapitalen. Trekk fra tinglysing (${kr(SATS.tinglysingSkjote + SATS.tinglysingPant)}) og dokumentavgift til staten (${new Intl.NumberFormat('nb-NO').format(SATS.dokumentavgift * 100)} % av budet). Resten er det høyeste budet.`
+    : `Slik regner du: legg sammen lånet og egenkapitalen, og trekk fra tinglysing (${kr(SATS.tinglysingSkjote + SATS.tinglysingPant)}). Borettslag har ingen dokumentavgift. Fellesgjelden overtar du i tillegg til budet.`;
   $('hint').textContent = (sak.selveier
-    ? `Egenkapitalen betaler først dokumentavgift (${new Intl.NumberFormat('nb-NO').format(SATS.dokumentavgift * 100)} % av budet) og tinglysing (${kr(SATS.tinglysingSkjote + SATS.tinglysingPant)}). Det som er igjen, pluss lånet, er det budet kan være.`
-    : `Borettslag har ingen dokumentavgift, men fellesgjelden er en del av prisen: lånet ditt pluss fellesgjelden kan ikke være mer enn ${new Intl.NumberFormat('nb-NO').format(SATS.belaaningsgrad * 100)} % av budet pluss fellesgjelden. Tinglysingen (${kr(SATS.tinglysingSkjote + SATS.tinglysingPant)}) betales også av egenkapitalen.`) +
+    ? `På kalkulatoren: (lån + egenkapital − ${kr(SATS.tinglysingSkjote + SATS.tinglysingPant)}) delt på ${new Intl.NumberFormat('nb-NO').format(1 + SATS.dokumentavgift)}.`
+    : `På kalkulatoren: lån + egenkapital − ${kr(SATS.tinglysingSkjote + SATS.tinglysingPant)}. Banken krever også at egenkapitalen er minst ${new Intl.NumberFormat('nb-NO').format((1 - SATS.belaaningsgrad) * 100)} % av budet pluss fellesgjelden. Her holder den.`) +
     ' Rund ned til nærmeste 10 000.';
   $('grensefelt').value = ''; $('grensesvar').innerHTML = '';
   $('grensefelt').disabled = false; $('sjekkgrense').disabled = false;
   $('runde').hidden = true; $('etterpaa').hidden = true;
   $('modelltekst').textContent = modellTekst();
+}
+// Etter ett galt svar: oppskriften, ikke tallet.
+function oppskrift() {
+  return sak.selveier ? `(lån + egenkapital − tinglysing) / (1 + ${new Intl.NumberFormat('nb-NO').format(SATS.dokumentavgift * 100)} %)` : 'lån + egenkapital − tinglysing';
 }
 function regnestykke() {
   const m = sak.maks, t = m.tinglysing;
@@ -396,7 +431,7 @@ function sjekkGrense() {
   else if (v < eksakt - TRINN) { tekst = `✗ For lavt. Med ${kr(v)} som grense gir du fra deg boliger du har råd til.`; kl = 'feil'; }
   else { tekst = `✓ Riktig. Grensen din er ${kr(sak.grense)}.`; kl = 'ok'; ferdig = true; }
   if (!ferdig && forsok >= 2) { tekst += ` Fasiten: ${kr(sak.grense)}.`; ferdig = true; }
-  boks.innerHTML = `<p class="melding ${kl}">${esc(tekst)}</p>` + (ferdig || forsok >= 1 ? `<p class="regn">${esc(regnestykke())}</p>` : '');
+  boks.innerHTML = `<p class="melding ${kl}">${esc(tekst)}</p>` + `<p class="regn">${esc(ferdig ? regnestykke() : oppskrift() + '. Rund ned til nærmeste 10 000. Ett forsøk til før fasiten.')}</p>`;
   if (ferdig) startRunde();
 }
 function startRunde() {
@@ -423,12 +458,13 @@ function tegn() {
   if (s.ferdig) visEtterpaa();
 }
 function startNedtelling() {
-  sluttTid = Date.now() + MODELL.sekunder * 1000;
+  const sek = s.frist - s.tid <= MODELL.frist.kort ? MODELL.sekunderKort : MODELL.sekunder;
+  sluttTid = Date.now() + sek * 1000;
   $('bar').hidden = false;
   const steg = () => {
     const igjen = Math.max(0, sluttTid - Date.now());
     $('frist').innerHTML = `Akseptfrist kl. <b>${klokke(s.frist)}</b> · <b>${Math.ceil(igjen / 1000)} s</b> igjen til å svare.`;
-    $('bar').firstElementChild.style.width = (igjen / (MODELL.sekunder * 10)) + '%';
+    $('bar').firstElementChild.style.width = (igjen / (sek * 10)) + '%';
     if (igjen <= 0) { stoppNedtelling(); gaaUt(s, true); tegn(); }
   };
   steg();
@@ -442,6 +478,7 @@ function visEtterpaa() {
   $('utfall').textContent = d.tittel;
   $('utfall').className = 'utfall';
   $('forklaring').textContent = d.tekst + ` Sluttprisen var ${pst(s.hoyeste / sak.prisantydning - 1)} mot prisantydningen.`;
+  $('motgrenser').textContent = motgrenser(s);
   $('journal').tBodies[0].innerHTML = s.journal.map((j) => `<tr><td>${klokke(j.tid)}</td><td>${esc(j.navn)}</td><td class="r">${esc(kr(j.belop))}</td><td>${klokke(j.frist)}</td></tr>`).join('');
   $('etterpaa').hidden = false;
   LOGG.push({frø: sak.frø, grense: sak.grense, pris: s.hoyeste, d});
@@ -458,14 +495,15 @@ function modellTekst() {
     `${p(MODELL.grense[0])} og +${p(MODELL.grense[1])} mot prisantydningen. Noen byr i trinn på ${kr(MODELL.steg[0])} eller ` +
     `${kr(MODELL.steg[1])}, noen åpner med et hoppbud på ${kr(MODELL.hopp[0])}–${kr(MODELL.hopp[1])}, og noen setter korte ` +
     `akseptfrister (${MODELL.frist.kort} minutter). Første bud er ${p(MODELL.aapning[0])}–${p(MODELL.aapning[1])} av prisantydningen, ` +
-    `og selger tar høyeste bud når budene stopper. Alt dette er anslag for å øve på, ikke statistikk over budrunder i Oslo. ` +
-    `Poenget er grensen din, ikke hvor høyt andre går. Budrunden starter kl. 12.00, tidligst første virkedag etter siste ` +
-    `visning (eiendomsmeglingsforskriften § 6-3). Du er «ute» når du sier det, eller når du ikke svarer før nedtellingen.`;
+    `og selger tar alltid høyeste bud når budene stopper. En ekte selger kan si nei til alle bud, også det høyeste. Alt dette er anslag for å øve på, ikke statistikk over budrunder i Oslo. ` +
+    `Poenget er grensen din, ikke hvor høyt andre går. Megleren skal ikke formidle bud med kortere akseptfrist enn til kl. 12.00 første virkedag ` +
+    `etter siste annonserte visning (eiendomsmeglingsforskriften § 6-3). Du er «ute» når du sier det, eller når du ikke svarer før nedtellingen.`;
 }
 
 $('sjekkgrense').addEventListener('click', sjekkGrense);
 $('grensefelt').addEventListener('keydown', (e) => { if (e.key === 'Enter') sjekkGrense(); });
 document.querySelectorAll('#knapper button[data-pluss]').forEach((b) => b.addEventListener('click', () => {
+  $('budfeil').textContent = '';                       // en gammel feil hører til budet før
   const feil = by(s, s.hoyeste + Number(b.dataset.pluss)); if (!feil) tegn();
 }));
 $('byeget').addEventListener('click', () => {

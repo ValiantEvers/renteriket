@@ -126,9 +126,10 @@ du finner. Til slutt er den en lesbar oppsummering av alt spillet har lært deg.
 ## Kontroller
 
 - **WASD / piltaster**: gå · **Shift**: løp
-- **Mellomrom / Enter**: snakk, gå inn, handle
-- **Esc**: meny · **M**: lyd av/på
-- **Mobil:** styrekors nede til venstre, HANDLE og MENY nede til høyre. Formue,
+- **Mellomrom / Enter**: snakk, gå inn, handle, og trykk på knappen som har fokus (Tab flytter den)
+- **Esc**: meny, eller lukk det som er åpent · **M**: lyd av/på
+- **Mobil:** styrekors nede til venstre, HANDLE og MENY nede til høyre. Et trykk på
+  snakkebobla blar i den, og − og + ved hver skyver flytter ett trinn. Formue,
   kontanter og klokke oppe til venstre, klar av minikartet; XP og hintstripe over
   knappene.
 
@@ -182,6 +183,10 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 | OTP, minimum | 2 % fra første krone | |
 | Styringsrente | 4,50 % | hevet 24. september 2026 |
 | Boliglånsrente | 5,31 % | snitt utestående, oktober 2026 (SSB) |
+| Studielånsrente, flytende | 4,784 % | januar og februar 2027 (Lånekassen) |
+| Skattetrekk | 10,5 måneder | ingenting i feriemåneden, halvt i desember |
+| Feriepenger | minst 10,2 % | ferieloven § 10 |
+| Dagpenger, krav til inntekt | 1,5 G siste 12 måneder | folketrygdloven § 4-4 (eller 3 G siste 36) |
 | KPI | 3,3 % | november 2026 (SSB), mål 2,0 % |
 | Realavkastning aksjer | 5,2 % | DMS verdensindeks 1900–2024 |
 | Oljefondet, netto realt | 4,51 % | faktisk oppnådd siden 1998, per 30.06.2026 (NBIM) |
@@ -206,6 +211,13 @@ løses numerisk ved åpning slik at de tretti årene lander på `F.nominell(real
 kpi)`. Det er et bevisst valg: oppdraget påstår i fasiten at fallene henter seg
 inn, og en tilfeldig bane kan ikke garantere det. Prisen er at banen er én
 historie og ikke et anslag, og teksten sier det.
+
+**Innboforsikringen er priset slik en forsikring er.** En vannskade kommer med 0,7 % sjanse i måneden og koster
+15 000–60 000 kr, eller 4 000 kr i egenandel. Det er spillets anslag, og det står på skjermen hos VERN & VAKT. I snitt
+dekker forsikringen 235 kr i måneden og koster 320: litt dyrere enn det den gir, som er hele poenget med teksten der.
+
+**Eie eller leie har to svar.** Renta er nominell og alternativkostnaden reell, så inflasjonen som spiser av lånet må med.
+Med 2 % prisvekst er det litt dyrere å eie, med dagens KPI billigere. Visningsboligen viser begge.
 
 **Oppdrag N og G dømmer på medianen av mange løp, ikke på ett.** N kjører 500
 førtiårsløp, G kjører 1 200 per sparemål. Frøene er faste, så tallene er
@@ -323,6 +335,10 @@ overskrive elevens fremgang og heller ikke starte midt i den. Merkelappen LÆRER
 står i HUD-en på skrivebord og over MENY-knappen på berøringsskjerm: på 360 px med gjeld
 synlig er HUD-en tre rader høy, og der havnet den oppå oppdragsboksen.
 
+**Rett til ett oppdrag:** `?laerer&oppdrag=D` åpner Rentetrappa med en gang, uten oppdragene foran. Navnene i tabellen
+på lærersiden er slike lenker. Parameteren virker bare sammen med `laerer`, så den kan ikke brukes til å hoppe over
+rekkefølgen i et spill som lagres. På papir får regneoppgavene ett ark og fasiten et eget.
+
 ## Julekalenderen
 
 `julekalender.html` (evers.no/renteriket/julekalender.html) er sesongvare for desember
@@ -343,8 +359,8 @@ spillet står på 2026, sjekkes det i tillegg at satsene er like spillets.
 lærer regnestykket med ett fast tilfelle; her øver man på å **holde** grensen når budrundene er ulike hver gang.
 Hver sak (frø i `?sak=`) har prisantydning, finansieringsbevis og egenkapital. Spilleren regner ut sitt høyeste bud
 (sjekket mot `maksBud`, en kopi av `F.maksBud`), og byr så mot én til tre motbydere med skjulte grenser, hoppbud og
-korte frister, med 20 sekunders betenkningstid eller uten tidspress. Etterpå: utfallet med symbol og ord (kjøpt
-innenfor grensen, riktig å tape, bød over grensen, ga opp før grensen), budjournalen anonymisert og en øvingslogg
+korte frister, med 20 sekunders betenkningstid (12 når fristen er kort) eller uten tidspress. Etterpå: utfallet med symbol og ord (kjøpt
+innenfor grensen, riktig å tape, holdt grensen, bød over grensen, ga opp før grensen), motbydernes grenser, budjournalen anonymisert og en øvingslogg
 for fanen. Motbyderne er en modell, og siden sier det. Ingenting lagres, og ingenting sendes. Fasiten i oppdrag O
 lenker hit.
 
@@ -383,7 +399,7 @@ om dette under «Personvern». Lærersiden, julekalenderen, øvingsrommet og Han
 
 ## Testing
 
-Tretten filer, 1542 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Tretten filer, 1692 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.
@@ -692,6 +708,36 @@ omkostninger», en ny rad viser høyeste bud fra `F.maksBud`, og «Du mangler» 
 regner med omkostningene. Funnet ble oppdrag O, og oppdrag P tar det samme regnestykket
 med fellesgjeld. Visningsboligen brukte i tillegg
 1 000 kr skrevet inn for «tinglysing og gebyrer»; den leser nå `SATSER`.
+
+### Ni funnet av å spille uten snarveier (2026-12-23)
+
+Tretten agenter spilte spillet med ekte taster, mus og fingre i stedet for `window.RR`.
+Alle 1542 sjekker var grønne mens dette var galt:
+
+1. **Verken mellomrom eller Enter virket på en eneste knapp.** «Ja — la oss ta oppdraget» sto
+   markert, og neste mellomrom lukket samtalen uten at oppdraget startet. Testen for dette
+   sendte en kunstig tast og kalte så `b.click()` selv. Nå trykker den på ekte taster, og ett
+   oppdrag løses fra START bare med tastatur.
+2. **«Lukk», Esc og MENY kastet et løst oppdrag.** Bare «Ferdig» lagret seieren.
+3. **Fasiten lå utenfor skjermen** i 27 av 63 seire, fordi `seier()` rullet feil element.
+   `visNytt()` er nå den ene regelen for rulling, og `test-oppdrag.js` måler alle seksten.
+4. **Oppdrag A gjorde deg ikke ansatt**, så den som ikke fant «Ta jobben», hadde 0 kr resten av spillet.
+5. **Oppdragsboksen dekket halve minikartet på PC**, og menyknappen var usynlig der.
+6. **Gro og Bente tilbød det gamle oppdraget** når boksen sa at de hadde det neste (D og P).
+7. **MENY startet et tilfeldig oppdrag i lærermodus** på 7 av 9 telefonstørrelser: klikket etter
+   trykket landet på menyen som nettopp åpnet seg.
+8. **Forklaringen på et galt svar forsvant etter 5–7 sekunder**, midt i lesingen.
+9. **To faner skrev over hverandre.** Undersidene åpnes i ny fane og lenker tilbake til spillet.
+   Før hver lagring sammenligner spillet med det fanen selv leste eller skrev sist (`avtrykk()`).
+   Er det endret, skriver ikke fanen mer, men laster på nytt.
+
+Samme gjennomgang fant også regnefeil og tekster som motsa hverandre, rettet i neste runde: Panikkprøven lønte salg i
+krakk 3 fordi valget kom én måned for tidlig (`test-oppdrag.js` spiller nå alle 81 valgrekker), krøniken sa det motsatte av
+fasiten i L, BSU og IPS kunne bare fylles én gang i hele spillet, forsikringen kostet og dekket ingenting, markedet spilte
+de samme månedene etter hver omlasting, y-aksen i finalen mistet første siffer, og husskiltene falt til 3:1 i kontrast om natta.
+
+Lærdommen er den samme som for startposisjonen: en test som handler gjennom `RR`, beviser at
+regnestykket er riktig, ikke at en spiller kommer fram til det.
 
 ## Om universet
 

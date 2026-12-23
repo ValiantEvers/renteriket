@@ -18,14 +18,14 @@
 <meta property="og:url" content="https://www.evers.no/renteriket/">
 <meta property="og:site_name" content="evers.no">
 <meta property="og:locale" content="nb_NO">
-<meta property="og:image" content="https://www.evers.no/renteriket/og.png">
+<meta property="og:image" content="https://www.evers.no/renteriket/og-byen.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="RENTERIKET — tittelskjermen, med undertittelen om å komme til byen med tom lommebok.">
+<meta property="og:image:alt" content="RENTERIKET, gratis spill om privatøkonomi. En by sett ovenfra, med Jobbsenteret, Leiligheten og Kafé Krona.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="RENTERIKET — spillet som gjør deg til investor">
 <meta name="twitter:description" content="Seksten oppdrag, førti kunnskapskort og en by der renters rente er et tre som vokser.">
-<meta name="twitter:image" content="https://www.evers.no/renteriket/og.png">
+<meta name="twitter:image" content="https://www.evers.no/renteriket/og-byen.png">
 <style>
 :root{
   --ink:#0d1117; --ink2:#151d27; --line:#2a3644;
@@ -55,7 +55,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--ink);
   font-family:var(--sans);color:var(--tekst)}
-canvas#cv{display:block;position:fixed;inset:0;touch-action:none}
+canvas#cv{display:block;position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none}
 
 /* ------------------------------------------------------------------ HUD */
 #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:146px;
@@ -76,13 +76,14 @@ body.touch #hud{right:112px}
 #xptitle{font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;
   color:var(--gull);margin-bottom:4px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #xpbar{height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
-#xpfill{height:100%;width:0;background:linear-gradient(90deg,var(--gro),var(--gull));
+#xpfill{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gro),var(--gull));
   border-radius:99px;transition:width .4s ease}
 #minimap{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;
   width:118px;height:98px;border-radius:10px;border:1px solid rgba(255,255,255,.14);
   background:rgba(13,17,23,.6);pointer-events:none}
 
-#oppdragsboks{position:fixed;top:calc(58px + env(safe-area-inset-top));right:12px;z-index:5;
+/* 118 px: under minikartet (10 + 98), ikke oppå nederste halvdel av det. */
+#oppdragsboks{position:fixed;top:calc(118px + env(safe-area-inset-top));right:12px;z-index:5;
   max-width:min(300px,52vw);background:rgba(13,17,23,.78);border:1px solid rgba(255,255,255,.12);
   border-left:3px solid var(--gull);border-radius:9px;padding:9px 13px;display:none;
   backdrop-filter:blur(6px);pointer-events:none}
@@ -90,7 +91,7 @@ body.touch #hud{right:112px}
   text-transform:uppercase;margin-bottom:3px}
 #oppdragsboks .mal{font-size:12.5px;line-height:1.42;color:var(--tekst)}
 
-#banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.9);z-index:9;
+#banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.9);z-index:45;
   text-align:center;opacity:0;transition:all .4s cubic-bezier(.2,1.4,.4,1);pointer-events:none;
   max-width:min(560px,86vw)}
 #banner{background:radial-gradient(ellipse at center,rgba(9,12,16,.82) 0%,
@@ -121,7 +122,9 @@ body.touch #hud{right:112px}
 #dialog .txt em{font-style:normal;font-weight:800;color:var(--gro2)}
 #dialog .txt b{color:#0f1720}
 #dialog .neste{padding:0 18px 13px;font-size:11.5px;color:#7b8898;font-weight:700;
-  display:flex;justify-content:space-between;align-items:center;gap:12px}
+  display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer}
+#dialog .n2{padding:12px 6px 12px 28px;margin:-8px -6px -8px 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+#dialog .n2:empty{display:none} #dialog .n2:focus-visible{outline:3px solid var(--gro2);border-radius:8px}
 #dialog .valg{padding:0 18px 14px;display:flex;flex-direction:column;gap:7px}
 #dialog .valg button{text-align:left;background:#fff;border:1.5px solid #d5cfbf;
   border-radius:9px;padding:10px 14px;font-size:14.5px;font-weight:650;cursor:pointer;
@@ -137,7 +140,7 @@ body.touch #hud{right:112px}
 .mhead{display:flex;align-items:baseline;gap:11px;flex-wrap:wrap;margin-bottom:4px}
 .mkode{font-family:var(--tall);font-size:12px;font-weight:700;color:var(--gull);
   border:1px solid rgba(240,180,41,.45);border-radius:5px;padding:1px 7px}
-.mtit{font-size:clamp(21px,4.4vw,30px);font-weight:900;letter-spacing:-.5px}
+.mtit{margin:0;outline:none;font-size:clamp(21px,4.4vw,30px);font-weight:900;letter-spacing:-.5px}
 .mlead{font-size:14.5px;line-height:1.62;color:#c3ceda;margin:10px 0 18px;max-width:66ch}
 .mlead b{color:#fff}
 .kort{background:var(--ink2);border:1px solid var(--line);border-radius:13px;
@@ -178,8 +181,16 @@ input[type=range]:focus-visible{outline:3px solid #7cc7ff;outline-offset:4px;bor
 .knapp.sek:hover{border-color:var(--dim);filter:none}
 .knapp.fare{background:var(--fare-bg);color:#fff}
 .knapp.rad2{margin:3px 7px 3px 0}
+/* På berøringsskjerm: navn og verdi øverst, skyveren i full bredde under. */
+.rad.fingre .verd{order:1} .rad.fingre .skyv{order:2;flex:1 0 100%;display:flex;align-items:center;gap:10px}
+.skyv input[type=range]{min-width:0;height:44px}
+.fin{flex:none;width:44px;height:44px;border-radius:999px;background:transparent;color:var(--tekst);
+  border:1.5px solid var(--line);font-size:20px;font-weight:800;line-height:1;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;font-family:var(--sans)}
 .mfot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .mfot .fyll{flex:1}
+.mfot.ferdig{position:sticky;bottom:0;z-index:2;padding:16px 0 calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(rgba(6,9,13,0),rgba(6,9,13,.96) 16px)}
 .fasit{border-radius:11px;padding:14px 16px;margin:14px 0;font-size:14.5px;line-height:1.6;
   display:none;border-left:4px solid}
 .fasit.ja{background:var(--ok-flate);border-color:var(--ok);color:var(--ok-tekst)}
@@ -201,7 +212,7 @@ table.tab td.n{font-family:var(--tall);text-align:right}
   letter-spacing:.4px}
 .pill.g{background:rgba(90,176,239,.19);color:#a9d7f8}
 .pill.r{background:rgba(240,128,80,.19);color:#ffc3a6}
-.pill.y{background:rgba(240,180,41,.19);color:#f7cf76}
+.pill.y,.pill.poeng{background:rgba(240,180,41,.19);color:#f7cf76}   /* .poeng er bare et tall, ikke en status */
 canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0a0e13;
   border:1px solid var(--line);margin:4px 0 10px}
 .tips{font-size:12.5px;color:var(--dim);line-height:1.55;margin-top:9px}
@@ -211,7 +222,7 @@ canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0
 /* dra-og-slipp (budsjett, kurv, konto) */
 .brikker{display:flex;flex-wrap:wrap;gap:7px;min-height:46px}
 .brikke{background:#20303f;border:1.5px solid var(--line);border-radius:8px;
-  padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;user-select:none;
+  padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;-webkit-user-select:none;user-select:none;
   display:flex;align-items:center;gap:8px;transition:transform .1s;
   font-family:var(--sans);color:var(--tekst);text-align:left}
 .brikke:active{cursor:grabbing;transform:scale(.96)}
@@ -295,13 +306,13 @@ body.touch #ctl{display:flex}
   gap:4px;pointer-events:auto}
 #ctl .pad button{background:rgba(20,28,38,.80);border:1px solid rgba(255,255,255,.17);
   border-radius:13px;color:#fff;font-size:19px;font-weight:800;touch-action:none;
-  user-select:none;font-family:var(--sans)}
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--sans)}
 #ctl .pad button:active{background:rgba(47,191,122,.5)}
 #ctl .pad .sp{visibility:hidden}
 #ctl .hoy{display:flex;flex-direction:column;gap:8px;pointer-events:auto;align-items:flex-end}
 #ctl .hoy button{background:rgba(20,28,38,.80);border:1px solid rgba(255,255,255,.17);
   border-radius:999px;color:#fff;font-size:13px;font-weight:850;padding:14px 20px;
-  touch-action:none;user-select:none;letter-spacing:.4px;font-family:var(--sans);min-width:82px}
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;letter-spacing:.4px;font-family:var(--sans);min-width:82px}
 #ctl .hoy button:active{background:rgba(47,191,122,.5)}
 /* HUD-en flyttes klar av kontrollene på touch. Målt på 390×844 av test-mobil.js. */
 body.touch #xpwrap{bottom:calc(178px + env(safe-area-inset-bottom));width:170px}
@@ -319,8 +330,8 @@ body.touch .chip{font-size:11.5px;padding:5px 11px;margin:0 5px 5px 0}
 #pauseknapp{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:7;
   background:rgba(20,28,38,.8);border:1px solid rgba(255,255,255,.17);border-radius:999px;
   color:#fff;font-size:12px;font-weight:800;padding:9px 15px;cursor:pointer;display:none;
-  font-family:var(--sans)}
-body.touch #pauseknapp{display:none}
+  font-family:var(--sans)}      /* på berøringsskjerm står MENY i #ctl */
+body:not(.touch) #pauseknapp{display:block}
 </style>
 </head>
 <body>
@@ -341,11 +352,11 @@ body.touch #pauseknapp{display:none}
 <div id="banner" role="status" aria-live="polite"><div class="b1"></div><div class="b2"></div></div>
 <div id="hint" role="status" aria-live="polite"></div>
 
-<div id="dialog">
+<div id="dialog" role="dialog" aria-label="Samtale" aria-live="polite">
   <div class="who"><span class="dot"></span><span class="navn"></span></div>
   <div class="txt"></div>
   <div class="valg"></div>
-  <div class="neste"><span class="n1"></span><span class="n2"></span></div>
+  <div class="neste"><span class="n1"></span><button type="button" class="n2"></button></div>
 </div>
 
 <div id="spill" role="dialog" aria-modal="true" aria-label="Oppdrag"><div id="spillinner"></div></div>
@@ -362,7 +373,7 @@ body.touch #pauseknapp{display:none}
     <button data-t="ok">HANDLE</button>
   </div>
 </div>
-<button id="pauseknapp">ESC — meny</button>
+<button id="pauseknapp">Meny (Esc)</button>
 
 <div id="tittel">
   <h1>RENTERIKET</h1>
@@ -419,6 +430,9 @@ const SATSER = {
     {fra:1525900, sats:0.179}
   ],
 
+  trekkmaaneder: 10.5,               // skattetrekket tas over 10,5 måneder: ingenting i feriemåneden, halvt i desember
+  feriepengeSats: 0.102,             // minst 10,2 % av fjorårets lønn (ferieloven § 10)
+
   // --- sparing og aksjer ---
   skjermingsrente: 0.036,            // fastsatt for inntektsåret 2025.
                                      // 2026-satsen fastsettes januar 2027 — bruker 2025 som proxy.
@@ -467,6 +481,7 @@ const SATSER = {
   // --- pensjon og trygd ---
   dagpengesats: 0.624,               // 62,4 % av dagpengegrunnlaget (folketrygdloven § 4-12)
   dagpengeTakG: 6,                   // grunnlaget begrenses til 6 G
+  dagpengeMinsteG: 1.5,              // krav til arbeidsinntekt siste 12 måneder (§ 4-4; nav.no/dagpenger)
   folketrygdSats: 0.181,             // 18,1 % av pensjonsgivende inntekt
   folketrygdTak: 7.1,                // opp til 7,1 G (gjennomsnittlig grunnbeløp)
   grunnbelop: 136549,                // G per 1. mai 2026
@@ -503,6 +518,8 @@ const SATSER = {
                                      // rente, 2026K3 (publ. 29.10.2026; 22,6 i 2026K2 og
                                      // 23,0 i 2025K3). Dette er den riktige av SSBs to
                                      // serier for det spillet viser.
+  studielaansrente: 0.04784,         // Lånekassens flytende rente i januar og februar 2027 (lanekassen.no 10.11.2026)
+  studielaansrenteMaaned: '2027-01', // måneden `studielaansrente` gjelder
   forbrukslaansrenteKvartal: '2026K3', // kvartalet `forbrukslaansrente` gjelder (satser-tabellen)
   lonnsvekst: 0.043,                 // nominell årslønnsvekst 2026 (SSB Konjunkturtendensene
                                      // 15.09.2026; 4,4 % i juni-utgaven, = frontfagsrammen
@@ -550,6 +567,10 @@ const ER_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints||0)>0;
 if (ER_TOUCH) document.body.classList.add('touch');
 // På telefon finnes ingen mellomromstast — knappen heter HANDLE.
 const OKORD = ER_TOUCH ? 'HANDLE' : 'mellomrom';
+// En PC eller Chromebook med berøringsskjerm har både taster og skjermknapper, så den får begge deler.
+const BARE_FINGER = ER_TOUCH && matchMedia('(pointer:coarse)').matches;
+const GAATEKST = BARE_FINGER ? 'Gå med <b>pilene</b> nede til venstre.' :
+  'Gå med <b>WASD</b> eller piltastene'+(ER_TOUCH?', eller pilene på skjermen':'')+'.';
 
 // Lærermodus (?laerer i adressen, lenket fra laerer.html): alle oppdrag er åpne, og
 // spillet verken leser fra eller skriver til nettleserens lagring. Lagringen bor i
@@ -557,6 +578,11 @@ const OKORD = ER_TOUCH ? 'HANDLE' : 'mellomrom';
 // oppdrag N på en elev-PC, skal ikke overskrive elevens fremgang, og skal heller
 // ikke starte midt i den.
 const LAERER = new URLSearchParams(location.search).has('laerer');
+// ?laerer&oppdrag=D åpner bare ett oppdrag, så en lærer kan dele det med klassen. Bare i lærermodus:
+// der lagres ingenting, og kravene til rekkefølgen gjelder ikke.
+const RETT = LAERER ? (new URLSearchParams(location.search).get('oppdrag')||'').toUpperCase() : '';
+let foreldet=false;                // en annen fane har lagret siden denne leste (se avtrykk)
+let lagringFeil=false;             // nettleseren nekter å lagre
 const store = LAERER ? (()=>{
   const m=new Map();
   return {
@@ -566,7 +592,8 @@ const store = LAERER ? (()=>{
   };
 })() : {
   get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
-  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} },
+  set(k,v){ if (foreldet) return;
+    try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ lagringFeil=true; } },
   del(k){ try{ localStorage.removeItem(k); }catch(e){} }
 };
 // Lagring som tåler søppel: feil type gir standardverdien, ikke krasj.
@@ -1531,8 +1558,25 @@ const LONN_START=38000;                          // brutto månedslønn ved star
 let bruttoAar = lesTall('rr-lonn', LONN_START*12);
 let harJobb   = lesBool('rr-jobb',false);
 
+// To faner. Undersidene åpnes i ny fane og har lenke tilbake hit, så spillet står fort oppe
+// to ganger, og den gamle fanen la sin gamle fremgang over den nye. Derfor sammenlignes
+// lagringen med det denne fanen selv leste eller skrev sist, før hver eneste lagring. Er den
+// endret, har noen andre spilt videre: da skriver ikke denne fanen mer, men laster på nytt.
+const TILSTAND=['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp','rr-gjort',
+  'rr-kort','rr-stat','rr-mnd','rr-besokt','rr-lonn','rr-jobb','rr-bsu','rr-ips'];   // skrives bare av lagre()
+function avtrykk(){ return JSON.stringify(TILSTAND.map(k=>store.get(k))); }
+let sistSett=avtrykk();
+function erForeldet(){
+  if (!foreldet && avtrykk()!==sistSett) foreldet=true;
+  if (foreldet && !document.hidden) location.reload();
+  return foreldet;
+}
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) erForeldet(); });
+
 function formue(){ return kontanter+buffer+portefolje+bsuSaldo+ipsSaldo-gjeld; }
 function lagre(){
+  if (erForeldet()) return;
+  stat.klokke=mndKlokke;
   store.set('rr-kontant',kontanter); store.set('rr-buffer',buffer);
   store.set('rr-portfolio',portefolje); store.set('rr-gjeld',gjeld);
   store.set('rr-innskutt',innskutt); store.set('rr-xp',xp);
@@ -1542,11 +1586,22 @@ function lagre(){
   store.set('rr-besokt',[...besokt]); store.set('rr-lonn',bruttoAar);
   store.set('rr-jobb',harJobb);
   store.set('rr-bsu',bsuSaldo); store.set('rr-ips',ipsSaldo);
+  sistSett=avtrykk();
+  varsleLagring();
 }
 // Lagring skjer på timer, ikke i løkka. Ellers skriver vi til localStorage
 // mange ganger i sekundet mens spilleren bare går rundt.
 let lagreTeller=0;
 function lagreSnart(dt){ lagreTeller+=dt; if (lagreTeller>6){ lagreTeller=0; lagre(); } }
+
+// Blokkert eller full lagring var stille: alt var borte neste gang, uten et ord.
+function varsleLagring(){
+  if (!lagringFeil || !kjorer || document.getElementById('lagrechip')) return;
+  const c=U.el('span','chip','<b>⚠ Lagres ikke</b>'); c.id='lagrechip';
+  if (ER_TOUCH) document.querySelector('#ctl .hoy').prepend(c);
+  else document.getElementById('hud').appendChild(c);
+  banner('FREMGANGEN LAGRES IKKE','Nettleseren nekter spillet å lagre. Lukker du fanen, er alt borte.');
+}
 
 // --- nivåer ---
 const NIVAA=['BLAKK','LOMMERUSK','SPAREGRIS','BUDSJETTMESTER','BUFFERBYGGER',
@@ -1559,6 +1614,10 @@ function nivaaFremgang(){ let n=1,rest=xp;
   while (n<NIVAA.length && rest>=xpBehov(n)){ rest-=xpBehov(n); n++; }
   return n>=NIVAA.length ? 1 : rest/xpBehov(n); }
 function tittel(){ return NIVAA[nivaaAv(xp)-1]; }
+// Et nytt nivå får sitt eget banner i girXp(). Der noe annet skal stå i banneret, må nivået
+// bli med i teksten, ellers skrives det over i samme øyeblikk.
+function nyttNivaa(foer){ return nivaaAv(xp)>foer ? ' · nytt nivå: '+tittel() : ''; }
+const XP_ANSATT=100;
 
 function girXp(n,stille){
   const f=nivaaAv(xp); xp+=n;
@@ -1575,7 +1634,8 @@ function girPenger(n,tekst){
   if (tekst) flyt(sp.x,sp.y-40,tekst,'#9aa8b8');
   oppdaterHud();
 }
-function krønikeLinje(s){ if (!kronikk.includes(s)){ kronikk.push(s); store.set('rr-kronikk',kronikk); } }
+function krønikeLinje(s){ if (!kronikk.includes(s)){ kronikk.push(s); }     // lagres av lagre(), som kalles rett etter
+}
 
 // =====================================================================
 //  §8  MARKEDET OG KALENDEREN
@@ -1583,7 +1643,7 @@ function krønikeLinje(s){ if (!kronikk.includes(s)){ kronikk.push(s); store.set
 //  samme deterministiske PRNG som resten. Testene setter seed og får
 //  identisk marked hver gang.
 // =====================================================================
-const markedRnd=lagRnd(773311);
+const markedRnd=lagRnd(773311+mnd);        // +mnd: ellers kom de samme månedene om igjen ved hver omlasting
 let indeks = lesTall('rr-indeks',100);
 let indeksHist=(()=>{ const v=store.get('rr-indekshist');
   return (Array.isArray(v)&&v.every(n=>typeof n==='number'))?v.slice(-180):[100]; })();
@@ -1607,6 +1667,9 @@ function markedSteg(){
 }
 
 // Faste utgifter per måned. Bevisst realistiske for én person i Norge 2026.
+// Innboforsikringen. Skadesatsen er spillets anslag og står på skjermen hos VERN & VAKT. Den er satt slik at
+// premien er litt dyrere enn det den i snitt dekker, for det er det forsikring er.
+const INNBO={premie:320, sjanse:0.007, min:15000, maks:60000, egenandel:4000};
 const UTGIFT={husleie:11500, mat:4600, transport:1400, abonnement:900, annet:1600};
 // Levekostnader UTEN bolig — det banken regner med når den vurderer
 // betjeningsevne, siden boutgiften er selve lånet.
@@ -1627,14 +1690,19 @@ function prisniva(){ return Math.pow(1+SATSER.kpi, mnd/12); }
 function utgiftSum(){ let s=0; for (const k in UTGIFT) s+=UTGIFT[k];
   if (livsstil.dyrleilighet) s+=4500;
   if (livsstil.bil) s+=3800;
+  if (livsstil.forsikring) s+=INNBO.premie;
   return s*prisniva(); }
 // Formue målt i kroner fra da du begynte — det tallet oppdrag F sier er det
 // eneste som betyr noe.
 function formueReal(){ return F.kjopekraft(formue(),SATSER.kpi,mnd/12); }
 
+// Går det nyttår før satsene er byttet, skal spilleren få vite det, ikke gjette det.
+function gamleSatser(){ const naa=new Date().getFullYear();
+  return naa>SATSER.aar ? '<b>Satsene er for '+SATSER.aar+'. Spillet er ikke oppdatert for '+naa+' ennå.</b><br><br>' : ''; }
+
 // Kalenderen. Én måned går på 75 sekunder spilt tid.
 const SEK_PER_MND=75;
-let mndKlokke=0;
+let mndKlokke=Number.isFinite(stat.klokke) ? clamp(stat.klokke,0,SEK_PER_MND) : 0;   // lagres i rr-stat
 // Et nytt spill starter i januar i satsåret. Et lagret spill beholder kalenderen sin, også når satsene byttes.
 function kalenderAar(){ return (mnd===0?SATSER.aar:startAar)+Math.floor(mnd/12); }
 function datoTekst(){ return MND[mnd%12]+' '+kalenderAar(); }
@@ -1666,14 +1734,21 @@ function nyMaaned(){
   // 2) faste utgifter ut
   const u=utgiftSum(); kontanter-=u; stat.tapt+=u;
   hendelser.push({t:'Faste utgifter',v:-u});
-  // 3) porteføljen følger markedet
+  // 3) porteføljen følger markedet, og det gjør IPS-en også: den ligger i fond
+  const r=markedSteg();
+  if (ipsSaldo>0) ipsSaldo*=1+r-SATSER.gebyrIndeks/12;
+  // Bufferen og BSU-en står i banken og får rente. Før sto det «høyrentekonto» på skiltet, og null på kontoen.
+  if (buffer+bsuSaldo>0){
+    const s=F.mndFraNominell(SATSER.innskuddsrente*(1-SATSER.alminnelig)), rente=(buffer+bsuSaldo)*s;
+    buffer*=1+s; bsuSaldo*=1+s; stat.tjent+=rente;
+    hendelser.push({t:'Renter på innskudd, etter skatt',v:rente});
+  }
   if (portefolje>0){
-    const r=markedSteg();
     const gebyr=portefolje*SATSER.gebyrIndeks/12;
     const endring=portefolje*r-gebyr;
     portefolje+=endring;
     hendelser.push({t:'Porteføljen',v:endring});
-  } else markedSteg();
+  }
   // 4) gjeld koster renter
   if (gjeld>0){
     const rente=gjeld*F.mndFraNominell(FORBRUKSRENTE);
@@ -1681,9 +1756,19 @@ function nyMaaned(){
     hendelser.push({t:'Renter på gjeld',v:-rente});
   }
   // 5) uforutsett — bufferen er til for dette
+  const uhell=[];
   if (mnd>2 && markedRnd()<0.16){
-    const h=UFORUTSETT[Math.floor(markedRnd()*UFORUTSETT.length)];
-    const belop=h.min+Math.round(markedRnd()*(h.maks-h.min));
+    const mulige=UFORUTSETT.filter(h=>!h.krever || livsstil[h.krever]);   // ingen bil, ingen bil på verksted
+    const h=mulige[Math.floor(markedRnd()*mulige.length)];
+    uhell.push({t:h.t, belop:h.min+Math.round(markedRnd()*(h.maks-h.min))});
+  }
+  if (mnd>2 && markedRnd()<INNBO.sjanse){
+    const skade=INNBO.min+Math.round(markedRnd()*(INNBO.maks-INNBO.min));
+    uhell.push(livsstil.forsikring ? {t:'Vannskade: egenandel, forsikringen tok resten', belop:Math.min(skade,INNBO.egenandel)}
+                                   : {t:'Vannskade uten forsikring', belop:skade});
+  }
+  uhell.forEach(h=>{
+    const belop=h.belop;
     if (buffer>=belop){ buffer-=belop; hendelser.push({t:h.t+' (dekket av bufferen)',v:-belop}); }
     else {
       const mangler=belop-buffer; buffer=0;
@@ -1692,7 +1777,7 @@ function nyMaaned(){
              hendelser.push({t:h.t+' — måtte låne',v:-belop}); }
       if (!hendelser.some(x=>x.t.indexOf(h.t)===0)) hendelser.push({t:h.t,v:-belop});
     }
-  }
+  });
   // 6) hvis kontantene er negative, går det på kredittkort. Det er dyrt.
   if (kontanter<0){ gjeld+=-kontanter*1.02; kontanter=0;
     hendelser.push({t:'Trukket over på kreditt',v:0}); }
@@ -1701,7 +1786,7 @@ function nyMaaned(){
 }
 const UFORUTSETT=[
   {t:'Tannlegen',min:3500,maks:12000}, {t:'Mobilen knuste',min:2500,maks:9000},
-  {t:'Vaskemaskinen døde',min:5000,maks:11000}, {t:'Bilen på verksted',min:4000,maks:16000},
+  {t:'Vaskemaskinen døde',min:5000,maks:11000}, {t:'Bilen på verksted',min:4000,maks:16000,krever:'bil'},
   {t:'Katten til veterinæren',min:2000,maks:8000}, {t:'Uforutsett reise',min:4500,maks:13000}
 ];
 
@@ -1713,7 +1798,8 @@ const OPPDRAG=[
   {id:'A',navn:'Den første lønnsslippen',bygg:'jobb',figur:'solveig',krav:[],xp:250,lonn:0,
    tema:'brutto, netto, marginalskatt',
    mal:'Gå til JOBBSENTERET i Startgata og finn ut hva du faktisk får utbetalt.',
-   kron:'Solveig viste meg forskjellen på brutto og netto. Jeg hadde budsjettert med et tall som var nesten 96 000 kroner for høyt.'},
+   kron:()=>'Solveig viste meg forskjellen på brutto og netto. Jeg hadde budsjettert med et tall som var rundt '+
+     kr(Math.round(F.lonnsskatt(bruttoAar).sum/1000)*1000)+' for høyt.'},
   {id:'B',navn:'Budsjettet som holder',bygg:'leilighet',figur:'halvard',krav:['A'],xp:300,lonn:0,
    tema:'budsjett, betal deg selv først',
    mal:'Naboen Halvard mener du bruker for mye. Sett opp et månedsbudsjett i LEILIGHETEN.',
@@ -1757,7 +1843,11 @@ const OPPDRAG=[
   {id:'L',navn:'Nøkkelen til boligen',bygg:'megler',figur:'bente',krav:['E','G'],xp:500,lonn:0,
    tema:'egenkapital, gjeldsgrad, stresstest',
    mal:'Bente på MEGLERKONTORET vil selge deg noe du ikke får lån til. Finn taket ditt selv.',
-   kron:'Gjeldsgraden bandt, ikke egenkapitalen. Jeg hadde regnet på det motsatte hele tiden.'},
+   kron:()=>({                 // samme skranke som fasiten: den skifter med renta og lønna
+     gjeldsgrad:'Gjeldsgraden bandt, ikke egenkapitalen. Jeg hadde regnet på det motsatte hele tiden.',
+     betjeningsevne:'Betjeningsevnen bandt, ikke egenkapitalen. Det var renta som satte taket mitt.',
+     egenkapital:'Egenkapitalen bandt, ikke lønna. Det var sparingen som satte taket mitt.'
+   })[F.laaneramme(bruttoAar,300000,undefined,gjeld).bindende]},
   {id:'M',navn:'Svindelsjekken',bygg:'kiosk',figur:'odd',krav:['C'],xp:450,lonn:0,
    tema:'svindel, kjennetegn, verifisering',
    mal:'Politibetjent Odd i BAKGATA har fjorten meldinger. Fem av dem er ekte.',
@@ -1785,18 +1875,29 @@ function neste(){ return OPPDRAG.find(o=>!gjort(o.id)&&laastOpp(o)) || null; }
 function alleGjort(){ return OPPDRAG.every(o=>gjort(o.id)); }
 
 let aktivt=null;                 // id-en på oppdraget som er i gang
-function fullfor(id,ekstra){
-  const o=oppdrag(id); if (!o||gjort(id)) return;
+// Bokføringen skjer i det øyeblikket svaret er riktig (seier()), feiringen når ruta lukkes. Da er et
+// løst oppdrag løst uansett om ruta lukkes med «Ferdig», «Lukk» eller Esc, eller hele fanen lukkes.
+function bokfor(id,ekstra){
+  const o=oppdrag(id); if (!o||gjort(id)) return null;
+  const s={foer:nivaaAv(xp), navn:o.navn, xp:o.xp+(ekstra||0)};
   lostGjort.add(id); aktivt=null;
-  girXp(o.xp+(ekstra||0));
-  krønikeLinje(o.kron);
-  banner('OPPDRAG LØST', o.navn);
-  sfx('riktig');
-  lagre();
+  // Oppdrag A sier «du er ansatt», så da er du det. Før måtte du i tillegg inn i Jobbsenteret
+  // og trykke «Ta jobben», og den som ikke gjorde det, hadde 0 kr resten av spillet. Samme XP
+  // som knappen gir, og den første lønna kommer få sekunder etter at du er ute i byen igjen.
+  if (id==='A' && !harJobb){ harJobb=true; s.xp+=XP_ANSATT; mndKlokke=SEK_PER_MND-4; }
+  xp+=s.xp;
+  krønikeLinje(typeof o.kron==='function' ? o.kron() : o.kron);   // regnes før lønna endrer seg
+  lagre(); oppdaterHud();
+  return s;
+}
+function feir(s){
+  flyt(sp.x,sp.y-46,'+'+s.xp+' XP','#f0b429');
+  sfx('riktig'); if (nivaaAv(xp)>s.foer) sfx('nivaa');
+  banner('OPPDRAG LØST', s.navn+nyttNivaa(s.foer));
   if (alleGjort()){ setTimeout(()=>{ hymne();
     banner('RENTERIKET ER DITT','Alle seksten oppdrag løst. Se krøniken i menyen'); },1400); }
-  oppdaterHud();
 }
+function fullfor(id,ekstra){ const s=bokfor(id,ekstra); if (s) feir(s); }
 
 // =====================================================================
 //  §10  GRENSESNITT — banner, hint, flytende tekst, dialog, HUD
@@ -1823,6 +1924,7 @@ const pauseInner=document.getElementById('pauseinner');
 const SMERKER=[
   ['.fasit.ja',       'ja',    '✓', 'Riktig'],
   ['.fasit.nei',      'nei',   '✗', 'Feil'],
+  ['.feilsvar',       'nei',   '✗', 'Feil'],
   ['.valgkort.valgt', 'valgt', '✓', 'Valgt'],
   ['.valgkort.feil',  'feil',  '✗', 'Galt'],
   ['.brikke.valgt',   'med',   '✓', 'Med i budsjettet'],
@@ -1961,7 +2063,7 @@ const U={                         // små byggeklosser
   hode(kode,tit,lead){
     const h=U.el('div','mhead');
     h.appendChild(U.el('span','mkode',kode));
-    h.appendChild(U.el('span','mtit',tit));
+    h.appendChild(Object.assign(U.el('h2','mtit',tit),{tabIndex:-1}));
     const f=document.createDocumentFragment();
     f.appendChild(h); f.appendChild(U.el('div','mlead',lead));
     return f;
@@ -1974,13 +2076,26 @@ const U={                         // små byggeklosser
   },
   skyv(id,merke,min,maks,steg,verdi,formater,ved){
     const r=U.el('div','rad');
-    r.appendChild(U.el('label',null,merke));
+    const l=U.el('label',null,merke); l.htmlFor=id; r.appendChild(l);
     const i=U.el('input'); i.type='range'; i.id=id;
     i.min=min; i.max=maks; i.step=steg; i.value=verdi;
     const v=U.el('span','verd',formater(verdi));
-    i.addEventListener('input',()=>{ v.textContent=formater(+i.value); if (ved) ved(+i.value); });
-    r.appendChild(i); r.appendChild(v);
-    r.oppdater=()=>{ v.textContent=formater(+i.value); };
+    const les=()=>{ v.textContent=formater(+i.value); i.setAttribute('aria-valuetext',v.textContent); };
+    les();
+    i.addEventListener('input',()=>{ les(); if (ved) ved(+i.value); });
+    i.addEventListener('change',()=>i.focus({preventScroll:true}));   // Safari does not focus a slider on drag
+    // Budet i oppdrag P har 250 trinn på 196 px: riktig beløp lå mellom to piksler. På
+    // berøringsskjerm får hver skyver derfor en knapp i hver ende som flytter ett trinn.
+    const fin=(tegn,ord,f)=>{ const b=U.el('button','fin',tegn); b.setAttribute('aria-label',ord+': '+merke);
+      b.onclick=()=>{ if (i.disabled) return; f(); i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); };
+      return b; };
+    if (ER_TOUCH){
+      const g=U.el('div','skyv');
+      g.append(fin('−','Ett trinn ned',()=>i.stepDown()),i,fin('+','Ett trinn opp',()=>i.stepUp()));
+      r.classList.add('fingre'); r.appendChild(g);
+    } else r.appendChild(i);
+    r.appendChild(v);
+    r.oppdater=les;
     return r;
   },
   knapp(txt,fn,cls){
@@ -1991,7 +2106,7 @@ const U={                         // små byggeklosser
   fot(...barn){ const f=U.el('div','mfot'); barn.forEach(b=>b&&f.appendChild(b)); return f; },
   graf(h){
     const c=U.el('canvas','graf');
-    c.width=760; c.height=h||220;
+    c.width=760; c.height=h||220; c.dataset.h=String(c.height);   // høyden i CSS-piksler; linjegraf() setter resten
     return c;
   },
   tab(kolonner,rader){
@@ -2006,6 +2121,13 @@ const U={                         // små byggeklosser
   tips(html){ return U.el('div','tips',html); }
 };
 
+// Forklaringen på et galt svar står til du svarer på nytt. Før forsvant den etter 5–7 sekunder,
+// midt i lesingen, og knappen var sperret så den ikke kunne hentes fram igjen.
+function visFeilsvar(etter,f){ fjernFeilsvar(etter); f.classList.add('feilsvar'); f.setAttribute('role','status');
+  etter.after(f); visNytt(f); }
+function fjernFeilsvar(etter){ const n=etter.nextElementSibling;
+  if (n && n.classList.contains('feilsvar')) n.remove(); }
+
 // Fasit-boksen: den viktigste ruta i hele spillet. Her forklares HVORFOR.
 function fasit(ok,tekst,laer){
   const f=U.el('div','fasit '+(ok?'ja':'nei'));
@@ -2016,27 +2138,50 @@ function fasit(ok,tekst,laer){
   return f;
 }
 function aapneMinispill(id,bygg){
-  mAapen=id; innerEl.innerHTML='';
+  mAapen=id; vunnet=null; innerEl.innerHTML=''; sikreTilbake();
+  spillEl.style.display='block';        // før byggingen, så grafene vet hvor brede de er
   bygg(innerEl);
   const av=U.knapp('Lukk',()=>lukkMinispill(),'sek');
   av.style.marginTop='8px';
   innerEl.appendChild(U.el('div','mfot')).appendChild(av);
-  spillEl.style.display='block'; spillEl.scrollTop=0;
+  spillEl.scrollTop=0;
+  const tit=innerEl.querySelector('.mtit'); if (tit) tit.focus({preventScroll:true});   // skjermleseren begynner øverst
   dempMusikk(true);
 }
+let vunnet=null;                  // det som er bokført i seier() og skal feires når ruta lukkes
 function lukkMinispill(){ mAapen=null; spillEl.style.display='none'; innerEl.innerHTML='';
-  dempMusikk(false); oppdaterHud(); lagre(); }
+  dempMusikk(false); oppdaterHud(); lagre();
+  if (vunnet){ const s=vunnet; vunnet=null; feir(s); }
+  // Den som kom rett inn i ett oppdrag, har ikke sett byen før og vet ikke hvordan man går.
+  if (rettVelkomst){ rettVelkomst=false; snakk('RENTERIKET','#2fbf7a',['Dette er byen oppdraget ligger i. '+GAATEKST+
+    ' Trykk <b>'+OKORD+'</b> når noe står i stripa nederst. Flere oppdrag ligger i menyen.']); } }
+let rettVelkomst=false;
 
 // Hjelper for «du klarte det»-avslutningen i et minispill
 function seier(vert,id,tekst,laer,ekstraXp){
   // Tom tekst betyr at minispillet alt har vist sin egen fasit — ikke lag en tom rute.
   if (tekst) vert.appendChild(fasit(true,tekst,laer));
   const f=U.el('div','mfot');
-  f.appendChild(U.knapp('Ferdig — tilbake til byen',()=>{
-    lukkMinispill(); fullfor(id,ekstraXp||0);
-  }));
-  vert.appendChild(f);
-  vert.parentElement.scrollTop=vert.parentElement.scrollHeight;
+  f.appendChild(U.knapp('Ferdig — tilbake til byen',()=>lukkMinispill()));
+  vunnet=bokfor(id,ekstraXp)||vunnet;
+  f.classList.add('ferdig'); vert.appendChild(f);
+  visNytt(vert);
+}
+// One scroll rule for all missions: the latest answer box (or else the new part) must be readable.
+// Already visible: stand still. Fits: scroll just enough. Too tall: its FIRST line wins, and the
+// done button stays on screen because .mfot.ferdig is sticky.
+let drar=null;
+spillEl.addEventListener('pointerdown',e=>{ if (e.target.type==='range') drar=e.target; });
+['pointerup','pointercancel','change'].forEach(n=>addEventListener(n,()=>{ if (drar){ drar=null; if (venter){ const v=venter; venter=null; visNytt(v); } } }));
+let venter=null;
+function visNytt(el){
+  if (drar){ venter=el; return; }              // never move the page under a finger on a slider
+  const m=[...el.querySelectorAll('.fasit')].pop()||el, r=m.getBoundingClientRect();
+  if (!r.height) return;
+  const fot=spillEl.querySelector('.mfot.ferdig'), topp=12;
+  const bunn=spillEl.clientHeight-(fot?fot.offsetHeight+4:56);
+  if (r.top>=topp && r.bottom<=bunn) return;
+  spillEl.scrollTop+= (r.height>bunn-topp || r.top<topp) ? r.top-topp : r.bottom-bunn;
 }
 
 // =====================================================================
@@ -2053,8 +2198,8 @@ MINI.A=(v)=>{
   const brutto=bruttoAar, s=F.lonnsskatt(brutto), marg=F.marginalskatt(brutto);
   v.appendChild(U.hode('OPPDRAG A','Den første lønnsslippen',
     'Du er ansatt med <b>'+kr(brutto)+' i året</b>, altså '+kr(brutto/12)+' i måneden brutto. '+
-    'Før du ser slippen: hvor mye tror du havner på konto hver måned?'));
-  let gjett=Math.round(brutto/12*0.8/500)*500;
+    'Før du ser slippen: hvor mye tror du havner på konto hver måned, i snitt over året?'));
+  let gjett=brutto/12;                 // starter på brutto: det er den feilen oppdraget handler om
   const sk=U.skyv('gjett','Din gjetning per måned',brutto/12*0.5,brutto/12,500,gjett,
     x=>kr(x),x=>gjett=x);
   const k1=U.kort('STEG 1 — GJETT FØRST',sk);
@@ -2074,11 +2219,21 @@ MINI.A=(v)=>{
       ['Trinnskatt','−'+kr(s.trinnskatt/12)],
       ['Trygdeavgift ('+pst2(SATSER.trygdeavgift)+')','−'+kr(s.trygdeavgift/12)],
       ['SUM SKATT','−'+kr(s.sum/12)],
-      ['UTBETALT',kr(s.netto/12)]
+      ['UTBETALT I SNITT',kr(s.netto/12)]
     ];
-    svar.appendChild(U.kort('LØNNSSLIPPEN — '+datoLang(),U.tab(['Post','Per måned'],rader),
-      U.tips('Gjennomsnittsskatten din er <b>'+pst2(s.snittsats)+'</b>. '+
+    // Året står for satsene, ikke for kalenderen: et lagret spill kan være kommet til et annet år.
+    svar.appendChild(U.kort('LØNNSSLIPPEN — '+MNDLANG[mnd%12]+', satser for '+SATSER.aar,U.tab(['Post','Per måned, i snitt'],rader),
+      U.tips(gamleSatser()+'Gjennomsnittsskatten din er <b>'+pst2(s.snittsats)+'</b>. '+
         'Det er ikke det samme som marginalskatten.')));
+    const trekk=s.sum/SATSER.trekkmaaneder;
+    svar.appendChild(U.kort('SLIK KOMMER DET PÅ KONTO',U.tab(['Måned','På konto'],[
+      ['Ti vanlige måneder',kr(brutto/12-trekk)],
+      ['Desember, halvt skattetrekk',kr(brutto/12-trekk/2)],
+      ['Feriemåneden, uten skattetrekk',kr(brutto/12)]
+    ]),U.tips('Skatten trekkes over '+nf1.format(SATSER.trekkmaaneder)+' måneder, så en vanlig måned gir <b>mindre</b> enn snittet. '+
+      'Budsjetter med den. I feriemåneden får du feriepenger i stedet for lønn, minst '+pst1(SATSER.feriepengeSats)+' av det du tjente '+
+      'hos arbeidsgiveren året før. Det første året har du ikke tjent opp noen, og ferie blir trukket i lønna.<br><br>'+
+      '<b>Skattekortet</b> henter arbeidsgiveren selv. Sjekk hos Skatteetaten at inntekten på det stemmer når du begynner i ny jobb.')));
     svar.appendChild(fasit(avvik<2500,
       avvik<2500 ? 'Godt truffet. Du bommet med '+kr(avvik)+' i måneden.'
                  : 'Du bommet med '+kr(avvik)+' i måneden, altså '+kr(avvik*12)+' i året.',
@@ -2103,20 +2258,19 @@ MINI.A=(v)=>{
       b.innerHTML='<div class="vt">'+a.t+'</div><div class="vd">av 1 000 kr</div>';
       b.onclick=()=>{
         if (a.r){
-          b.classList.add('valgt');
+          b.classList.add('valgt'); fjernFeilsvar(g);
           seier(svar,'A','Riktig. Marginalskatten din er <b>'+pst2(marg)+'</b>, '+
             'ikke gjennomsnittssatsen på '+pst2(s.snittsats)+'.',
             'Marginalskatten er 22 % alminnelig skatt + trinnskatt i ditt trinn + '+
             pst2(SATSER.trygdeavgift)+' trygdeavgift. Den bestemmer hva en ekstravakt er verdt, '+
             'hva et fradrag er verdt, og hvor mye du sparer på pensjonssparing med fradrag.');
         } else { b.classList.add('feil'); sfx('feil');
-          const f=U.el('div','tips','<b>Ikke helt.</b> '+a.f); b.parentElement.after(f);
-          setTimeout(()=>f.remove(),5200); }
+          visFeilsvar(g,U.el('div','tips','<b>Ikke helt.</b> '+a.f)); }
       };
       g.appendChild(b);
     });
     k2.appendChild(g); svar.appendChild(k2);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   }),U.el('div','fyll')));
 };
 
@@ -2148,23 +2302,24 @@ MINI.B=(v)=>{
 
   const maaK=U.kort('LÅST — MÅ BETALES',
     U.tab(['Post','Per måned'],MAA.map(m=>[m.n,kr(m.kr)]).concat([['SUM',kr(maaSum)]])));
-  v.appendChild(maaK);
 
   const status=U.el('div','kort');
   const brikker=U.el('div','brikker');
   KAN.forEach((k,i)=>{
     const b=U.el('button','brikke');       // knapp, ikke div: må kunne nås med Tab
     b.innerHTML='<span>'+k.n+'</span><span class="kr">'+kr(k.kr)+'</span>'+
-                '<span class="pill y">'+k.q+' liv</span>';
+                '<span class="pill poeng">'+k.q+' liv</span>';
     b.dataset.i=String(i);
     b.onclick=()=>{ if (valgt.has(i)) valgt.delete(i); else valgt.add(i);
       b.classList.toggle('valgt'); sfx('klikk'); tegn(); };
     brikker.appendChild(b);
   });
   const kanK=U.kort('VELG DET DU VIL HA — klikk for å legge til',brikker);
-  v.appendChild(kanK);
+  // Målerne først: de var under skjermkanten på en vanlig PC mens man klikket på brikkene.
   v.appendChild(status);
+  v.appendChild(kanK);
   const svar=U.el('div'); v.appendChild(svar);
+  v.appendChild(maaK);
 
   function tegn(){
     let kanSum=0,q=0;
@@ -2343,12 +2498,14 @@ MINI.C=(v)=>{
       '<b>Og legg merke til hvilken hendelse som bestemte svaret.</b> Tannlegen og '+
       'vaskemaskinen klarer du med én måneds buffer. Det er de tre månedene uten lønn '+
       'som krever tre. Dagpengene dekker '+kr(dagpengerNetto)+' av de '+kr(lonnNetto)+
-      ' du er vant til, og hullet på '+kr(inntektsfall)+' i måneden må komme fra deg.'+
+      ' du er vant til, og hullet på '+kr(inntektsfall)+' i måneden må komme fra deg.<br><br>'+
+      '<b>Er du fersk i jobb?</b> Dagpenger krever at du har tjent minst '+kr(SATSER.grunnbelop*SATSER.dagpengeMinsteG)+
+      ' det siste året. Har du ikke det, får du som regel ingenting, og da er tre måneders utgifter et minimum.'+
       (ok?'':'<br><br>Prøv igjen med en annen buffer. Knappen står der fortsatt.')));
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'C',
       'Tolv måneder, tre uten jobb, ingen lån.','Nå kan du gå videre, men kom gjerne '+
       'tilbake og prøv en buffer på null, bare for å se hva som skjer.'); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   });
   v.appendChild(U.fot(kjor));
   v.appendChild(loggK); v.appendChild(svar);
@@ -2356,31 +2513,40 @@ MINI.C=(v)=>{
 
 // --- liten grafmotor for minispillene (linjer, akser, merker) ---
 function linjegraf(c,serier,opts){
-  const o=Object.assign({xmerke:'',ymerke:'',fyll:false,pris:false,x0:0},opts||{});
-  const g=c.getContext('2d'), W=c.width, H=c.height;
-  const pv=54, ph=10, pt=12, pb=26;
+  const o=Object.assign({xmerke:'',ymerke:'',fyll:false,pris:false,x0:0,steg:1},opts||{});
+  // Lerretet er så bredt som det vises, med skjermens egen punkttetthet. Før var det alltid 760 px og ble
+  // krympet: på telefon ble akseteksten 4,4 px.
+  const tett=Math.min(devicePixelRatio||1,2), H=+(c.dataset.h||(c.dataset.h=String(c.height))), W=c.clientWidth||Math.min(746,innerWidth-54);
+  c.width=Math.round(W*tett); c.height=Math.round(H*tett);
+  const g=c.getContext('2d'); g.setTransform(tett,0,0,tett,0,0);
+  const smal=W<430;
   g.clearRect(0,0,W,H);
   let maks=0, n=0;
   serier.forEach(s=>{ s.d.forEach(y=>{ if (y>maks) maks=y; }); n=Math.max(n,s.d.length); });
   let min=0;
   serier.forEach(s=>s.d.forEach(y=>{ if (y<min) min=y; }));
   maks=maks*1.08||1;
+  // Margen måles. Fast marg på 54 px kuttet første siffer: «13,8 mill.» sto som «3,8 mill.» i finalen.
+  g.font='11px ui-monospace,monospace';
+  const merker=[0,1,2,3,4].map(k=>krKort(min+(maks-min)*k/4));
+  const pv=Math.ceil(Math.max(...merker.map(m=>g.measureText(m).width)))+12, ph=serier.some(s=>s.m)?22:10, pt=12, pb=26;
   const X=i=>pv+(W-pv-ph)*(n>1?i/(n-1):0);
   const Y=y=>H-pb-(H-pt-pb)*((y-min)/(maks-min||1));
   // rutenett
   g.strokeStyle='rgba(255,255,255,.09)'; g.lineWidth=1;
-  g.fillStyle='#7d8b9c'; g.font='10px ui-monospace,monospace'; g.textAlign='right';
+  g.fillStyle='#93a1b1'; g.textAlign='right';
   for (let k=0;k<=4;k++){
     const y=min+(maks-min)*k/4, py=Y(y);
     g.beginPath(); g.moveTo(pv,py); g.lineTo(W-ph,py); g.stroke();
-    g.fillText(krKort(y),pv-6,py+3.5);
+    g.fillText(merker[k],pv-6,py+3.5);
   }
-  g.textAlign='center';
-  for (let k=0;k<=4;k++){
-    const i=Math.round((n-1)*k/4);
-    g.fillText(String(o.x0+i),X(i),H-9);
+  // Enheten står på det siste tallet, ikke oppå det.
+  const deler=smal?2:4;
+  for (let k=0;k<=(n>1?deler:0);k++){
+    const i=Math.round((n-1)*k/deler), tall=nf0.format(o.x0+i*o.steg);
+    g.textAlign=k===0?'left':k===deler?'right':'center';
+    g.fillText(k<deler||k===0||!o.xmerke ? tall : o.xmerke==='alder' ? 'alder '+tall : tall+' '+o.xmerke, X(i)+(k===deler&&ph>10?ph-10:0), H-9);
   }
-  if (o.xmerke){ g.textAlign='right'; g.fillStyle='#5f6d7c'; g.fillText(o.xmerke,W-ph,H-9); }
   // linjer
   serier.forEach(s=>{
     if (o.fyll&&s.fyll){
@@ -2393,13 +2559,17 @@ function linjegraf(c,serier,opts){
     if (s.stiplet){ g.setLineDash([5,4]); } else g.setLineDash([]);
     s.d.forEach((y,i)=>{ i?g.lineTo(X(i),Y(y)):g.moveTo(X(i),Y(y)); });
     g.stroke(); g.setLineDash([]);
+    if (s.m && s.d.length){ g.fillStyle=s.f; g.font='800 13px -apple-system,system-ui,sans-serif'; g.textAlign='left';
+      g.fillText(s.m,X(s.d.length-1)+6,Y(s.d[s.d.length-1])+4.5); }      // bokstaven bærer det fargen ikke kan
   });
   // navn
-  g.textAlign='left'; g.font='600 11.5px -apple-system,system-ui,sans-serif';
+  g.textAlign='left'; g.font='600 12px -apple-system,system-ui,sans-serif';
   let ly=pt+11;
   serier.forEach(s=>{ if (!s.n) return;
     g.fillStyle=s.f; g.fillRect(pv+8,ly-7,9,3);
     g.fillText(s.n,pv+22,ly); ly+=15; });
+  c.setAttribute('role','img');
+  c.setAttribute('aria-label','Graf. '+serier.filter(s=>s.n&&s.d.length).map(s=>s.n+': fra '+krKort(s.d[0])+' til '+krKort(s.d[s.d.length-1])).join('. '));
 }
 
 // ---------------------------------------------------------------- D
@@ -2498,7 +2668,7 @@ MINI.E=(v)=>{
     {n:'Kredittkort',b:148000,r:0.229,min:0.03},
     {n:'Forbrukslån', b:62000,r:0.135,min:0.02},
     {n:'Billån',     b:205000,r:0.069,min:0.015},
-    {n:'Studielån',   b:38000,r:0.04602,min:0.010}   // Lånekassens flytende rente, aug. 2026
+    {n:'Studielån',   b:38000,r:SATSER.studielaansrente,min:0.010}
   ];
   const BETALING=13000;
   // Startrekkefølgen er bevisst IKKE den riktige. Er den det, løses oppdraget
@@ -2578,7 +2748,7 @@ MINI.E=(v)=>{
       'hvert år, uten å bomme. Derfor kommer dyr gjeld før sparing, helt ned til renta er '+
       'lavere enn det du realistisk kan forvente å tjene.'));
     if (ok && !res.dataset.lost){ res.dataset.lost='1'; seier(res,'E','','',0); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(res);
   }),U.el('div','fyll')));
 };
 
@@ -2750,7 +2920,7 @@ MINI.G=(v)=>{
       const medOk=s.median>=m.medianMin, p5Ok=s.p5>=m.p5Min;
       const ok = medOk && p5Ok;
       if (!ok) alleOk=false;
-      const merke=(b)=>b?' <span class="pill g">✓ holder</span>':' <span class="pill r">✗ for lavt</span>';
+      const merke=(b)=>b?' <span class="pill g">holder</span>':' <span class="pill r">for lavt</span>';
       kort[i].ut.innerHTML='';
       kort[i].ut.appendChild(U.tab(['Utfall','Verdi'],[
         ['Forventet realavkastning',pst2(s.avk)+' i året'],
@@ -2798,6 +2968,7 @@ MINI.H=(v)=>{
   // med samme vekting seks ganger.
   const FRO=31337;
   let r=lagRnd(FRO);
+  let maksUnderveis=0;                 // største enkeltsektor i noen av årene, ikke bare det siste
   const logg=[];
 
   v.appendChild(U.hode('OPPDRAG H','Ikke alt i én kurv',
@@ -2805,7 +2976,7 @@ MINI.H=(v)=>{
     'indeksfond. Fem år går, ett år per runde, og hvert år rammes én sektor hardt. '+
     'Mellom årene kan du flytte. To skyggeporteføljer følger med: '+
     '<b>alt i teknologi</b> og <b>alt i indeksfondet</b>. '+
-    '<b>Klar oppgaven: kom ut over startverdien uten å ha mer enn 40 % i én enkelt sektor.</b>'));
+    '<b>Klar oppgaven: kom gjennom alle fem årene uten å ha mer enn 40 % i én enkelt sektor.</b>'));
 
   const vk=U.kort('FORDELINGEN — 100 brikker'); const rader=U.el('div');
   vk.appendChild(rader); const sum=U.el('div','tips'); vk.appendChild(sum);
@@ -2823,7 +2994,8 @@ MINI.H=(v)=>{
     sum.innerHTML='Sum: <b>'+t+' %</b> '+
       (t===100?'<span class="pill g">ok</span>':'<span class="pill r">må være 100</span>')+
       ' · største enkeltsektor: <b>'+maks+' %</b>'+
-      (maks<=40?' <span class="pill g">spredt</span>':' <span class="pill y">konsentrert</span>');
+      (maks<=40?' <span class="pill g">spredt</span>':' <span class="pill y">konsentrert</span>')+
+      (maksUnderveis>40?'<br>Du har alt hatt <b>'+maksUnderveis+' % i én sektor</b> et av årene. Trykk «Start på nytt» for å klare oppgaven.':'');
     kjorKnapp.disabled = t!==100 || runde>=5;
   }
   const kjorKnapp=U.knapp('Neste år',()=>{
@@ -2832,6 +3004,7 @@ MINI.H=(v)=>{
     // det ER den likevektede kurven av de fem, og det er derfor det svinger mindre.
     // Ga vi indeksfondet sin egen, mildere avkastning, ville spillet «bevist»
     // diversifisering ved å jukse. Da lærer man ingenting man kan stole på.
+    maksUnderveis=Math.max(maksUnderveis,...vekt.slice(0,5));
     const mkt=0.09+gauss(r)*0.07;                     // felles marked dette året
     const avk=[0,1,2,3,4].map(()=>mkt+gauss(r)*0.16); // sektor = marked + egen risiko
     const ramt=Math.floor(r()*5);
@@ -2852,7 +3025,7 @@ MINI.H=(v)=>{
         kr(l.kons),kr(l.ind)])));
     tegnSum();
     if (runde>=5) avslutt();
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(runde>=5?svar:loggT);
   });
   // Fem år er støy. Å kreve «over startverdien» etter fem år er å kreve flaks:
   // målt over 20 000 femårsperioder ender 20 % i hver sektor over start i bare
@@ -2882,7 +3055,7 @@ MINI.H=(v)=>{
             std:Math.sqrt(ut.reduce((a,b)=>a+(b-snitt)*(b-snitt),0)/N)};
   }
   function avslutt(){
-    const maks=Math.max(...vekt.slice(0,5));
+    const maks=maksUnderveis;
     const ok = maks<=40;
     svar.innerHTML='';
     svar.appendChild(U.kort('DE FEM ÅRENE DU SÅ',U.tab(['Portefølje','Slutt','Endring'],[
@@ -2912,8 +3085,8 @@ MINI.H=(v)=>{
     svar.appendChild(fasit(ok,
       ok?'Fordelingen holder: største enkeltsektor '+maks+' %, og nedsiden din er '+
          kr(din.p5)+' mot '+kr(tek.p5)+' for den som satset alt på én.'
-        :'Du har '+maks+' % i én sektor. Se på 5.-persentilen din i tabellen over. '+
-         'Det er den konsentrasjonen koster, uansett hvordan disse fem årene gikk.',
+        :'Du hadde '+maks+' % i én sektor. Se på kolonnen «I 5 av 100 under» i tabellen over. '+
+         'Det er det konsentrasjonen koster, uansett hvordan disse fem årene gikk.',
       '<b>Legg merke til én ting i modellen:</b> indeksfondet er ikke noe annet enn de fem '+
       'sektorene likevektet. Derfor gir «20 % i hver sektor» og «alt i indeksfondet» nøyaktig '+
       'samme resultat. Indeksfondet <i>er</i> den spredte kurven, ferdig pakket og billigere '+
@@ -2933,6 +3106,7 @@ MINI.H=(v)=>{
   }
   v.appendChild(U.fot(kjorKnapp,U.knapp('Start på nytt',()=>{
     runde=0; verdi=START; skygge={konsentrert:START,indeks:START}; logg.length=0;
+    maksUnderveis=0;
     r=lagRnd(FRO);                       // samme fem år om igjen, ikke nye
     loggT.innerHTML=''; svar.innerHTML=''; delete svar.dataset.lost; tegnSum();
   },'sek')));
@@ -2995,7 +3169,7 @@ MINI.I=(v)=>{
       '<b>Det viktige poenget:</b> gebyret er den eneste størrelsen i hele regnestykket '+
       'du kjenner sikkert på forhånd. Avkastningen er et anslag. Kostnaden er et faktum.'));
     if (traff && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'I','','',0); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   })));
   v.appendChild(opg); v.appendChild(svar);
 
@@ -3006,8 +3180,8 @@ MINI.I=(v)=>{
       db.push(F.sluttverdiSerie(innskudd*12,brutto-B,a,true));
     }
     linjegraf(c,[
-      {n:'Fond A — '+pst2(A)+' i gebyr',d:da,f:'#2fbf7a',fyll:'rgba(47,191,122,.10)'},
-      {n:'Fond B — '+pst2(B)+' i gebyr',d:db,f:'#e0524f'}
+      {n:'Fond A — '+pst2(A)+' i gebyr',m:'A',d:da,f:'#5ab0ef',fyll:'rgba(90,176,239,.10)'},
+      {n:'Fond B — '+pst2(B)+' i gebyr',m:'B',d:db,f:'#f08050'}
     ],{fyll:true,x0:0,xmerke:'år'});
     const g=F.gebyrlekkasje(innskudd*12,brutto,A,B,aar);
     ut.innerHTML='';
@@ -3099,10 +3273,10 @@ MINI.J=(v)=>{
     linjegraf(c,[
       {n:'Din portefølje',d:dinHist,f:'#2fbf7a',fyll:'rgba(47,191,122,.10)'},
       {n:'Gjorde ingenting',d:refHist,f:'#9aa8b8',stiplet:true}
-    ],{fyll:true,x0:0,xmerke:'måneder'});
+    ],{fyll:true,x0:0,steg:0.25,xmerke:'år'});          // ett punkt per kvartal
     status.innerHTML='Måned <b>'+m+'</b> av 360 · din portefølje <b>'+kr(verdi+kontant+kruttIgjen)+'</b>'+
       (kontant>0?' (hvorav '+kr(kontant)+' står i kontanter)':'')+
-      ' · benken <b>'+kr(referanse.verdi)+'</b>';
+      ' · benken <b>'+kr(referanse.verdi+referanse.kontant)+'</b>';
     nmi.style.width=clamp(nerve/100,0,1)*100+'%';
     // Tre baand, og det midterste er gull: --feil mot --gull er bare dE 27,3
     // under deuteranopi, saa fargen alene baerer ikke skillet. Tallet og
@@ -3133,7 +3307,8 @@ MINI.J=(v)=>{
     // Valget skal komme på BUNNEN, siste måned av fallet. steg(4) bommet med
     // én til to måneder, så kortet «Markedet faller — hva gjør du?» dukket opp
     // etter at kursene alt hadde snudd. Nå går siste biten én måned av gangen.
-    const til = stopp!==undefined ? stopp+BANE.FALL-1 : 360;
+    // FALL, ikke FALL-1: da kom valget før siste fallmåned, og den som solgte i krakk 3, slapp unna den.
+    const til = stopp!==undefined ? stopp+BANE.FALL : 360;
     const timer=setInterval(()=>{
       steg(m+4<=til ? 4 : 1);
       if (m>=til||m>=360){ clearInterval(timer); kjorer=false;
@@ -3142,14 +3317,12 @@ MINI.J=(v)=>{
   }
   function spor(){
     sfx('krakk');
-    // Sammenlign likt med likt: dinHist inneholder kruttet, verdi gjør det ikke.
-    // Uten dette viste kortet −46 % der det faktiske fallet var −39 %.
-    const naa=verdi+kontant+kruttIgjen;
-    const fall=(naa/(dinHist[Math.max(0,dinHist.length-4)]||1)-1);
+    // Fallet i fondet, regnet av banen selv. Porteføljen din faller mindre, fordi månedsbeløpet går inn hele veien.
+    const fall=1-BANE.d.slice(m-BANE.FALL,m).reduce((a,r)=>a*(1+r),1);
     valgK.innerHTML='';
     const kk=U.kort('MARKEDET FALLER',U.el('div','mlead',
-      'Avisene skriver at «dette er annerledes». Porteføljen din er ned rundt '+
-      nf0.format(Math.abs(fall)*100)+' % på noen uker. Hva gjør du?'));
+      'Avisene skriver at «dette er annerledes». Fondet ditt har falt rundt '+
+      nf0.format(fall*100)+' % på '+BANE.FALL+' måneder. Hva gjør du?'));
     const g=U.el('div','grid3');
     const valg=[
       {t:'SELG ALT',d:'Ut i kontanter. Ingen flere fall.',v:'selg'},
@@ -3188,7 +3361,7 @@ MINI.J=(v)=>{
       g.appendChild(b);
     });
     kk.appendChild(g); valgK.appendChild(kk);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(valgK);
   }
   function avslutt(){
     valgK.innerHTML='';
@@ -3207,7 +3380,7 @@ MINI.J=(v)=>{
       ['Antall ganger du solgte',String(solgt)]
     ])));
     svar.appendChild(fasit(ok,
-      ok? (min>ref*1.001 ? 'Du slo benken med '+kr(min-ref)+'. Det krevde at du kjøpte '+
+      ok? (min>ref*1.001 && ekstraInnskutt>0 ? 'Du slo benken med '+kr(min-ref)+'. Det krevde at du kjøpte '+
             'når det var vondt, og at du hadde penger til å gjøre det.'
               : 'Du satt gjennom alle fire. Det er svaret.')
         : 'Du endte '+kr(ref-min)+' bak den som ikke gjorde noe, etter å ha solgt '+
@@ -3226,7 +3399,7 @@ MINI.J=(v)=>{
       'Løsningen er ikke å bli modigere. Den er å skrive ned regelen før krakket: '+
       '«jeg selger ikke fond jeg har kjøpt til pensjon, uansett hva som står i avisa.»'));
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'J','','',0); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   }
   v.appendChild(U.fot(U.knapp('Start de tretti årene',()=>kjor())));
   tegn();
@@ -3244,22 +3417,24 @@ MINI.K=(v)=>{
   ];
   const SAK=[
     {n:'Mari, 24 år',t:'Sparer til sin første leilighet, planlagt kjøp om tre år. Har '+kr(150000)+' spart og setter av '+kr(2500)+' i måneden.',
-     r:'bsu',f:'BSU gir '+kr(SATSER.bsuMaksFradrag)+' i skattefradrag hvert år, og pengene skal brukes på nettopp bolig. Hun er godt under aldersgrensen på '+SATSER.bsuAlder+'.',
-     galt:{ask:'Tre års horisont i aksjer er for kort. Et fall på 30 % året før hun skal kjøpe, kan hun ikke sitte ut.',hoyrente:'Bedre enn aksjer her, men hun gir bort '+kr(SATSER.bsuMaksFradrag)+' i året ved å ikke bruke BSU.',ips:'IPS er låst til 62 år. Leiligheten kommer om tre.',vanlig:'Ingen fordel over BSU for dette formålet.'}},
+     r:'bsu',f:'BSU gir '+kr(SATSER.bsuMaksFradrag)+' i skattefradrag hvert år, og pengene skal brukes på nettopp bolig. Hun er godt under aldersgrensen på '+SATSER.bsuAlder+'. Men BSU tar bare '+kr(SATSER.bsuMaks)+' i året, så resten av det hun har spart, må stå på høyrentekonto ved siden av.',
+     galt:{ask:'Tre års horisont i aksjer er for kort. Et fall på 30 % året før hun skal kjøpe, kan hun ikke sitte ut.',hoyrente:'Det er der resten skal stå. Men BSU først, ellers gir hun bort '+kr(SATSER.bsuMaksFradrag)+' i året ved å ikke bruke BSU.',ips:'IPS er låst til 62 år. Leiligheten kommer om tre.',vanlig:'Ingen fordel over BSU for dette formålet.'}},
     {n:'Jonas, 31 år',t:'Sparer til pensjon, tretti-førti års horisont. Vil ha ett globalt indeksfond og tenker å bytte fond hvis han finner et billigere.',
      r:'ask',f:'Globalt indeksfond har over 80 % aksjeandel, så det får ligge på ASK, og han kan bytte fond inne på kontoen uten å utløse skatt. Utenfor ASK ville hvert bytte være et skattepliktig salg.',
      galt:{ips:'IPS er også fornuftig for ham, men taket er '+kr(SATSER.ipsMaks)+' i året. ASK har ingen øvre grense og full fleksibilitet.',vanlig:'Fungerer, men da beskattes hvert fondsbytte underveis.',hoyrente:'Førti år på sparekonto taper kjøpekraft. Det er den store risikoen her.',bsu:'Han er 31, men BSU må brukes på bolig, ikke pensjon.'}},
     {n:'Ellen, 45 år',t:'Har allerede ASK full av aksjefond. Vil nå legge en fjerdedel i et rentefond for å dempe svingningene.',
      r:'vanlig',f:'Rentefond kan ikke ligge på ASK. Bare aksjer og fond med mer enn 80 % aksjeandel får plass der. Pengemarkedsfond og obligasjonsfond må ligge på en vanlig fondskonto, og avkastningen beskattes som renteinntekt med '+pst2(SATSER.alminnelig)+'.',
      galt:{ask:'Dette er den vanligste misforståelsen om ASK: rentefond får ikke ligge der. Kontoen tar bare aksjer og aksjefond over 80 %.',ips:'IPS kan holde rentefond, men er låst til 62 og har et årlig tak på '+kr(SATSER.ipsMaks)+'.',hoyrente:'Et alternativ, men et rentefond og en sparekonto er ikke det samme: fondet har kursrisiko og potensielt høyere avkastning.',bsu:'Hun er 45. Aldersgrensen er '+SATSER.bsuAlder+'.'}},
-    {n:'Ahmed, 52 år',t:'Tjener '+kr(920000)+' og har allerede fylt ASK-en. Han vil ha noe som er fritatt formuesskatt, og han trenger ikke pengene før han er 65.',
-     r:'ips',f:'IPS er den eneste kontoen her som er <b>fritatt formuesskatt</b>. Utsatt skatt på avkastningen får han også på ASK, men den har han alt fylt. Fradraget på '+kr(SATSER.ipsMaks*SATSER.alminnelig)+' i året er hyggelig, men det er ikke der gevinsten ligger: fradraget gis i <i>alminnelig</i> inntekt med '+pst2(SATSER.alminnelig)+', og uttaket beskattes med de samme '+pst2(SATSER.alminnelig)+'. Inn og ut er symmetrisk, så trinnet ditt har ingenting å si. At han er 52, betyr at bindingen til '+SATSER.ipsAlder+' år koster ham lite.',
-     galt:{ask:'Han har alt fylt den, og ASK gir verken formuesskattefritak eller fradrag.',vanlig:'Verken fradrag, formuesskattefritak eller skatteutsettelse.',hoyrente:'Tretten års horisont på sparekonto er for defensivt.',bsu:'Aldersgrensen er '+SATSER.bsuAlder+'.'}},
+    {n:'Ahmed, 52 år',t:'Tjener '+kr(920000)+' og har allerede en stor ASK. Han vil ha noe som er fritatt formuesskatt, og han trenger ikke pengene før han er 65.',
+     r:'ips',f:'IPS er den eneste kontoen her som er <b>fritatt formuesskatt</b>. Utsatt skatt på avkastningen får han også på ASK, men verdien der teller i formuen. Fradraget på '+kr(SATSER.ipsMaks*SATSER.alminnelig)+' i året er hyggelig, men det er ikke der gevinsten ligger: fradraget gis i <i>alminnelig</i> inntekt med '+pst2(SATSER.alminnelig)+', og uttaket beskattes med de samme '+pst2(SATSER.alminnelig)+'. Inn og ut er symmetrisk, så trinnet ditt har ingenting å si. At han er 52, betyr at bindingen til '+SATSER.ipsAlder+' år koster ham lite.',
+     galt:{ask:'ASK har ingen øvre grense, men verdien teller i formuen, og du får ikke fradrag for innskuddet.',vanlig:'Verken fradrag, formuesskattefritak eller skatteutsettelse.',hoyrente:'Tretten års horisont på sparekonto er for defensivt.',bsu:'Aldersgrensen er '+SATSER.bsuAlder+'.'}},
     {n:'Nora, 29 år',t:'Skal ha bryllup om åtte måneder og har spart opp '+kr(180000)+' til det.',
      r:'hoyrente',f:'Åtte måneder er ingen investeringshorisont. Pengene har ett krav: at de er der når regningen kommer. Kursrisiko er ren nedside her.',
      galt:{ask:'Åtte måneder i aksjer er spekulasjon, ikke sparing. Et normalt fall gjør at bryllupet må avlyses eller lånefinansieres.',bsu:'BSU kan bare brukes på bolig, ikke bryllup, og brudd på vilkårene gjør at alle tidligere års fradrag reverseres.',ips:'Låst til 62 år.',vanlig:'Rentefond er nærmere, men et innskudd har ingen kursrisiko i det hele tatt.'}}
   ];
-  let i=0, riktige=0;
+  // En sak du bommer på, kommer tilbake til slutt med knappene i motsatt rekkefølge. Før ga ti feil det
+  // samme «Alle fem plassert riktig» som null.
+  const ko=SAK.map((_,n)=>n), bom=[];
   v.appendChild(U.hode('OPPDRAG K','Kontoen som sparer skatt',
     'Fem sparere står i feil konto. Du har fem kontotyper å velge mellom. '+
     'Amina minner om at kontoen ikke handler om hvilket fond du liker. '+
@@ -3273,36 +3448,38 @@ MINI.K=(v)=>{
   const svar=U.el('div'); v.appendChild(svar);
 
   function tegn(){
-    if (i>=SAK.length) return ferdig();
-    const s=SAK[i];
+    if (!ko.length) return ferdig();
+    const nr=ko[0], s=SAK[nr], igjen=bom.includes(nr);
+    let bommet=false;
     sakK.innerHTML='';
-    const k=U.kort('SAK '+(i+1)+' AV '+SAK.length+' — '+s.n.toUpperCase(),
+    const k=U.kort((igjen?'OM IGJEN':'SAK '+(nr+1)+' AV '+SAK.length)+' — '+s.n.toUpperCase(),
       U.el('div','mlead',s.t));
     const g=U.el('div','grid2');
-    KONTO.forEach(kt=>{
+    (igjen?[...KONTO].reverse():KONTO).forEach(kt=>{
       const b=U.el('button','valgkort');
       b.dataset.konto=kt.id;
       b.innerHTML='<div class="vt">'+kt.n+'</div>';
       b.onclick=()=>{
         if (kt.id===s.r){
-          b.classList.add('valgt'); riktige++;
+          b.classList.add('valgt'); fjernFeilsvar(g);
+          ko.shift(); if (bommet){ ko.push(nr); if (!igjen) bom.push(nr); }
           [...g.children].forEach(x=>x.disabled=true);
           const f=U.el('div','fasit ja'); f.style.display='block';
-          f.innerHTML='<b>Riktig.</b> '+s.f; k.appendChild(f);
+          f.innerHTML='<b>Riktig.</b> '+s.f+(bommet?' <b>Denne får du en gang til på slutten.</b>':''); k.appendChild(f);
           sfx('riktig');
-          const nk=U.knapp(i<SAK.length-1?'Neste sak':'Se resultatet',()=>{ i++; tegn(); });
+          const nk=U.knapp(ko.length?'Neste sak':'Se resultatet',()=>tegn());
           k.appendChild(U.fot(nk));
         } else {
-          b.classList.add('feil'); sfx('feil'); b.disabled=true;
+          b.classList.add('feil'); sfx('feil'); b.disabled=true; bommet=true;
           const f=U.el('div','tips');
           f.innerHTML='<b>Nei.</b> '+(s.galt[kt.id]||'Ikke riktig for denne saken.');
-          k.appendChild(f); setTimeout(()=>f.remove(),7000);
+          visFeilsvar(g,f);
         }
       };
       g.appendChild(b);
     });
     k.appendChild(g); sakK.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(sakK);
   }
   function ferdig(){
     sakK.innerHTML='';
@@ -3336,7 +3513,10 @@ MINI.K=(v)=>{
         'Det er fortsatt en reell gevinst, og den kommer av at hele beløpet, også den '+
         'delen som til slutt blir skatt, har fått arbeide for deg hele veien. '+
         'Men ASK <i>utsetter</i>. Den fritar ikke.')));
-    svar.appendChild(fasit(true,'Alle fem plassert riktig.',
+    const navn=bom.map(n=>SAK[n].n.split(',')[0]);
+    svar.appendChild(fasit(true, navn.length
+      ? 'Alle fem sitter nå. '+(navn.length>1?navn.slice(0,-1).join(', ')+' og '+navn[navn.length-1]:navn[0])+' måtte du ta om igjen.'
+      : 'Alle fem plassert riktig på første forsøk.',
       '<b>Rekkefølgen som holder i de fleste tilfeller:</b><br>'+
       '1. Nedbetal dyr gjeld: '+pst2(SATSER.forbrukslaansrente)+' garantert slår alt annet<br>'+
       '2. Buffer på høyrentekonto, tre måneders utgifter<br>'+
@@ -3372,6 +3552,7 @@ MINI.L=(v)=>{
   const ut=U.el('div'); k.appendChild(ut);
   v.appendChild(k);
 
+  let svart=false, bom=0;            // raden «Bindende» ER svaret, så den vises først når du har svart
   const opg=U.kort('OPPGAVEN',U.el('div','tips',
     'Med <b>'+kr(bruttoAar)+'</b> i inntekt og <b>'+kr(300000)+'</b> i egenkapital: '+
     'hvilken av de tre skrankene er det som stopper deg fra å kjøpe leiligheten til '+kr(BOLIG)+'?'));
@@ -3389,7 +3570,8 @@ MINI.L=(v)=>{
       const ram=F.laaneramme(bruttoAar,300000,undefined,gjeld);
       const riktig=ram.bindende;
       if (x.v===riktig){
-        b.classList.add('valgt'); [...g.children].forEach(y=>y.disabled=true);
+        b.classList.add('valgt'); fjernFeilsvar(g); [...g.children].forEach(y=>y.disabled=true);
+        svart=true; tegn();
         // Med dokumentavgift og tinglysing: lånet er gitt, så det er egenkapitalen som
         // må dekke omkostningene (samme regnestykke som oppdrag O).
         const mangler=F.laanebehov(BOLIG,300000,true)-ram.laan;
@@ -3464,13 +3646,16 @@ MINI.L=(v)=>{
           'betydde mindre i praksis enn overskriftene ga inntrykk av.<br><br>'+
           'Bankene har en <b>fleksibilitetskvote</b>: de kan bryte kravene for 10 % av '+
           'utlånsvolumet per kvartal (8 % i Oslo). Det er derfor noen får lån de «ikke skulle fått», '+
-          'men det er unntaket, ikke regelen du kan planlegge etter.'));
+          'men det er unntaket, ikke regelen du kan planlegge etter.<br><br>'+
+          'Hvilket krav som er strengest, skifter når renta og lønna endrer seg. Regn på nytt før du byr.'));
         seier(svar,'L','','',0);
       } else { b.classList.add('feil'); b.disabled=true; sfx('feil');
         const f=U.el('div','tips');
-        f.innerHTML = '<b>Nei.</b> Se på de tre tallene i tabellen over og finn det laveste. '+
-          'Det er det som binder. De andre er ikke gale krav, de er bare ikke de strengeste her.';
-        g.after(f); setTimeout(()=>f.remove(),6500); }
+        f.innerHTML = '<b>Nei.</b> '+(++bom===1
+          ? 'Hvert av de tre kravene gir et største lån, og de står i tabellen over. Hvilket av de tre lånene får du faktisk?'
+          : 'Se på de tre tallene i tabellen over og finn det laveste. '+
+            'Det er det som binder. De andre er ikke gale krav, de er bare ikke de strengeste her.');
+        visFeilsvar(g,f); }
     };
     g.appendChild(b);
   });
@@ -3484,15 +3669,16 @@ MINI.L=(v)=>{
     ut.appendChild(U.tab(['Skranke','Største lån'],[
       ['Gjeldsgrad ('+nf1.format(SATSER.gjeldsgrad)+' × brutto)',kr(ram.gjeldsgrad)],
       ['Egenkapital ('+pst2(SATSER.egenkapital)+' av pris)',kr(ram.belaaning)],
-      ['Betjeningsevne ved '+pst2(ram.stressrente),kr(ram.betjening)],
+      ['Betjeningsevne ved '+pst2(ram.stressrente),kr(ram.betjening)]
+    ].concat(svart?[
       ['<b>Bindende</b>','<b>'+kr(ram.laan)+'</b> — '+navn[ram.bindende]],
       ['Lån + egenkapital, før omkostninger',kr(ram.maksPris)],
       ['Høyeste bud etter dokumentavgift og tinglysing',kr(F.maksBud(ram.laan,ek,true).bud)],
       ['Termin i dag',kr(ram.termin)+' i måneden'],
       ['Termin ved stressrente',kr(ram.stresstermin)+' ('+
         nf0.format(ram.stresstermin/ram.nettoPerMnd*100)+' % av netto)']
-    ]));
-    if (F.maksBud(ram.laan,ek,true).bud>=BOLIG) ut.appendChild(U.tips(
+    ]:[])));
+    if (svart && F.maksBud(ram.laan,ek,true).bud>=BOLIG) ut.appendChild(U.tips(
       '<span class="pill g">Nå rekker det til leiligheten på '+kr(BOLIG)+'</span>'));
   }
   tegn();
@@ -3523,7 +3709,7 @@ MINI.M=(v)=>{
     {fra:'Klarna (dansk nummer)',k:'SMS',t:'Pakken din kunne ikke leveres. Betal 29 kr toll her: klarna-levering.info/no',
      svindel:true,hvorfor:'Nettfiske med lite beløp for å senke terskelen: poenget er kortopplysningene, ikke de 29 kronene. Nkom melder om spoofing av danske numre i 2026, etter at norske ble strammet inn. Domenet er dessuten ikke Klarnas.'},
     {fra:'Opptur Nettverk',k:'Melding fra en gammel klassekamerat',t:'Jeg har blitt med i et team som selger helseprodukter. Du kjøper startpakke for 12 900 og tjener på dem du rekrutterer. Jeg tjente 30 000 forrige måned!',
-     svindel:true,hvorfor:'Pyramidestruktur: inntekten kommer fra rekruttering, ikke fra produktsalg til folk utenfor. Spør alltid hvor pengene <i>kommer fra</i>. Ulovlig etter lotteriloven når rekruttering er hovedinntekten.'},
+     svindel:true,hvorfor:'Pyramidestruktur: inntekten kommer fra rekruttering, ikke fra produktsalg til folk utenfor. Spør alltid hvor pengene <i>kommer fra</i>. Ulovlig etter markedsføringsloven når rekruttering er hovedinntekten.'},
     {fra:'Din arbeidsgiver',k:'E-post fra HR',t:'Vi oppdaterer lønnssystemet. Bekreft kontonummeret ditt ved å svare på denne e-posten innen fredag.',
      svindel:true,hvorfor:'Direktørsvindelens lillebror: kontonummer byttes ut før lønnskjøringen. Legitime lønnsendringer skjer i personalsystemet, aldri på e-post. Gå til HR fysisk eller ring.'},
     {fra:'Sparebanken',k:'SMS',t:'Engangskode: 448192. Vi ringer deg ALDRI og ber om denne koden. Har noen bedt deg om den, legg på.',
@@ -3571,7 +3757,7 @@ MINI.M=(v)=>{
         k.appendChild(U.fot(U.knapp(i<MELD.length-1?'Neste melding':'Se resultatet',
           ()=>{ i++; tegn(); })));
         oppdaterTeller();
-        spillEl.scrollTop=spillEl.scrollHeight;
+        visNytt(meldK);
       };
       g.appendChild(btn);
     });
@@ -3628,7 +3814,7 @@ MINI.M=(v)=>{
       'og det er derfor de virker på folk som «vet bedre».'+
       (ok?'':'<br><br>Trykk «Lukk» og snakk med Odd på nytt for å ta prøven om igjen.')));
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'M','','',0); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   }
   tegn();
 };
@@ -3844,7 +4030,7 @@ MINI.N=(v)=>{
         '9. Gebyret er det eneste du vet sikkert på forhånd.<br>'+
         '10. Atferd slår kunnskap. Skriv ned regelen før krakket.<br>'+
         '11. Kontotypen kan være verdt mer enn fondsvalget.<br>'+
-        '12. Gjeldstaket binder oftere enn egenkapitalen.<br>'+
+        '12. Banken måler tre krav, og det strengeste bestemmer. Omkostningene tar av egenkapitalen først.<br>'+
         '13. Uoppfordret, pågående og hastverk: da er svaret nei.<br><br>'+
         '<b>Og den fjortende, som ikke sto i noe oppdrag:</b> ingenting av dette virker '+
         'hvis du gjør det én gang. Det virker fordi du gjør det hver måned mens du '+
@@ -3931,7 +4117,7 @@ MINI.O=(v)=>{
         'som går opp, ikke et trygt sted godt under det. Ligger den for lavt, taper du '+
         'budrunder om boliger du hadde råd til.';
     } else {
-      laast=true; s1.querySelector('input').disabled=true; laasKnapp.disabled=true;
+      laast=true; s1.querySelector('input').disabled=true; laasKnapp.disabled=true; fjernFeilsvar(laasKnapp);
       sfx('riktig');
       svar1.innerHTML='';
       svar1.appendChild(U.tips('<span class="pill g">Smertegrensen er låst: '+kr(bud1)+'</span><br><br>'+
@@ -3941,7 +4127,7 @@ MINI.O=(v)=>{
       startRunde();
       return;
     }
-    laasKnapp.after(f); setTimeout(()=>f.remove(),6500);
+    visFeilsvar(laasKnapp,f);
   }
   tegn1();
 
@@ -3985,7 +4171,7 @@ MINI.O=(v)=>{
       U.knapp('Høyne til '+kr(siste+STEG),()=>duByr()),
       U.knapp('Gå ut av budrunden',()=>gaaUt(),'sek')));
     k2.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(k2);
   }
   function avslutt2(boks,igjen){
     ferdig2=true;
@@ -3993,12 +4179,12 @@ MINI.O=(v)=>{
     const k=U.kort('STEG 2 — BUDRUNDEN'); k.appendChild(journal()); k.appendChild(boks);
     if (igjen) k.appendChild(U.fot(U.knapp('Ta budrunden på nytt',()=>startRunde())));
     k2.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(k2);
   }
   function over(x){
     const behov=F.laanebehov(x,EK,true);
     avslutt2(fasit(false,'<b>Budet ditt på '+kr(x)+' er over smertegrensen.</b>',
-      'Et bud er bindende fra det har kommet fram til megleren og til akseptfristen er ute. '+
+      'Et bud binder deg fra selgeren har fått vite om det og til akseptfristen er ute. '+
       'Aksepterer selgeren, har du kjøpt. Med '+kr(x)+' krever du et lån på '+kr(behov)+
       (behov>LAAN
         ? ', og finansieringsbeviset er på '+kr(LAAN)+'. Du mangler <b>'+kr(behov-LAAN)+'</b>, '+
@@ -4031,8 +4217,8 @@ MINI.O=(v)=>{
   const PAASTAND=[
     {t:'Når budet ditt har kommet fram til megleren, kan du trekke det når som helst før '+
        'akseptfristen.', sant:false,
-     hvorfor:'Et bud er bindende fra det har kommet fram og til akseptfristen er ute. Å trekke '+
-       'det virker bare hvis beskjeden kommer fram før eller samtidig med budet (avtaleloven '+
+     hvorfor:'Et bud binder deg fra selgeren har fått vite om det og til akseptfristen er ute. Å trekke '+
+       'det virker bare hvis beskjeden kommer fram før eller samtidig med at selgeren får vite om budet (avtaleloven '+
        '§ 7). Aksepterer selgeren innen fristen, har dere en avtale.'},
     {t:'Megleren kan formidle et bud med akseptfrist én time etter visningen.', sant:false,
      hvorfor:'Ikke når kjøperen er forbruker. Megleren skal ikke formidle bud med kortere '+
@@ -4070,7 +4256,7 @@ MINI.O=(v)=>{
       rad.appendChild(g); k.appendChild(rad);
     });
     k3.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(k3);
   }
   function ferdig3(riktige){
     svar.innerHTML='';
@@ -4078,7 +4264,7 @@ MINI.O=(v)=>{
       svar.appendChild(fasit(false,'<b>'+riktige+' av '+PAASTAND.length+' riktige.</b>',
         'Les forklaringene over og ta påstandene på nytt.'));
       svar.appendChild(U.fot(U.knapp('Ta påstandene på nytt',()=>steg3())));
-      spillEl.scrollTop=spillEl.scrollHeight;
+      visNytt(svar);
       return;
     }
     const x=vinner.bud, behov=F.laanebehov(x,EK,true);
@@ -4194,7 +4380,7 @@ MINI.P=(v)=>{
       sfx('feil');
       f.innerHTML='<b>Det går opp, men du kan by mer.</b> Finn det høyeste budet som går opp.';
     } else {
-      laast=true; s1.querySelector('input').disabled=true; laasKnapp.disabled=true;
+      laast=true; s1.querySelector('input').disabled=true; laasKnapp.disabled=true; fjernFeilsvar(laasKnapp);
       sfx('riktig');
       svar1.innerHTML='';
       svar1.appendChild(U.tips('<span class="pill g">Høyeste bud: '+kr(bud1)+'</span><br><br>'+
@@ -4209,7 +4395,7 @@ MINI.P=(v)=>{
       steg2();
       return;
     }
-    laasKnapp.after(f); setTimeout(()=>f.remove(),6500);
+    visFeilsvar(laasKnapp,f);
   }
   tegn1();
 
@@ -4241,18 +4427,18 @@ MINI.P=(v)=>{
       b.innerHTML='<div class="vt">'+kr(x.belop)+' i måneden</div>';
       b.onclick=()=>{
         if (x.v==='riktig'){
-          b.classList.add('valgt'); [...g.children].forEach(y=>y.disabled=true);
+          b.classList.add('valgt'); [...g.children].forEach(y=>y.disabled=true); fjernFeilsvar(g);
           ferdig(renterMnd,termin);
         } else {
           b.classList.add('feil'); b.disabled=true; sfx('feil');
-          const f=U.tips('<b>Nei.</b> '+x.hvorfor); g.after(f); setTimeout(()=>f.remove(),6500);
+          visFeilsvar(g,U.tips('<b>Nei.</b> '+x.hvorfor));
         }
       };
       g.appendChild(b);
     });
     k.appendChild(g);
     k2.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(k2);
   }
   function ferdig(renterMnd,termin){
     svar.innerHTML='';
@@ -4288,15 +4474,22 @@ function alternativkost(belop,aar){
   const fv=F.sluttverdi(belop,SATSER.realAksjer,aar);
   return kr(fv)+' i dagens kjøpekraft om '+aar+' år, med '+pst2(SATSER.realAksjer)+' realavkastning';
 }
-function pengeflytt(v,tittel,fra,til,maks,utfor,forklaring){
+// Årstak for BSU og IPS. Uten kalenderåret ble taket per år et tak for hele spillet.
+const kalenderaar=()=>Math.floor(mnd/12);
+function igjenIAar(k,maks){ return stat[k+'Aar']===kalenderaar() ? Math.max(0,maks-(stat[k+'Inn']||0)) : maks; }
+function foerInn(k,maks,b){ stat[k+'Inn']=maks-igjenIAar(k,maks)+b; stat[k+'Aar']=kalenderaar(); }
+const AARET_ER_FULLT='Du har brukt opp årets ramme. Den åpner igjen i januar.';
+
+function pengeflytt(v,tittel,fra,til,maks,utfor,forklaring,hvorforIkke){
   const k=U.kort(tittel);
+  // Steg på 500: årstaket i BSU er 27 500, og med hele tusen kom ingen dit.
   let belop=Math.min(maks,Math.round(maks/2/1000)*1000);
-  if (maks<1000){ k.appendChild(U.tips(forklaring+'<br><br><b>Du har ikke nok til dette nå.</b>'));
+  if (maks<500){ k.appendChild(U.tips(forklaring+'<br><br><b>'+(hvorforIkke||'Du har ikke nok til dette nå.')+'</b>'));
     return k; }
   // Id-en må være unik: Fondsbutikken og banken viser to pengeflytt-kort på
   // samme skjerm, og med samme id fikk begge skyverne id «flytt».
   // getElementById traff da bare den første, og den andre var ikke nåbar.
-  const sk=U.skyv('flytt-'+fra+'-'+til,'Beløp',0,Math.floor(maks/1000)*1000,1000,
+  const sk=U.skyv('flytt-'+fra+'-'+til,'Beløp',0,Math.floor(maks/500)*500,500,
     belop,x=>kr(x),x=>belop=x);
   k.appendChild(sk);
   k.appendChild(U.tips(forklaring));
@@ -4330,30 +4523,43 @@ HUS.jobb=(v)=>{
   v.appendChild(U.hode('JOBBSENTERET','Lønn og skattekort',
     harJobb ? 'Du er ansatt med <b>'+kr(bruttoAar)+'</b> i året.'
             : 'Solveig har en jobb til deg: <b>'+kr(LONN_START*12)+'</b> i året.'));
-  if (!harJobb){
-    const s0=F.lonnsskatt(LONN_START*12);
-    v.appendChild(U.kort('HVA STILLINGEN GIR',U.tab(['Post','Per måned','Per år'],[
-      ['Brutto',kr(s0.brutto/12),kr(s0.brutto)],
-      ['Skatt','−'+kr(s0.sum/12),'−'+kr(s0.sum)],
-      ['<b>Utbetalt</b>','<b>'+kr(s0.netto/12)+'</b>','<b>'+kr(s0.netto)+'</b>']
-    ]),U.tips('Solveig peker på den nederste linja. «Det er <b>denne</b> du skal budsjettere med. '+
-      'Nesten alle regner med tallet øverst, og det er derfor nesten alle går tom '+
-      'den tjuefemte i måneden.»<br><br>'+
-      'Gjennomsnittsskatten på denne lønna er '+pst2(s0.snittsats)+'. '+
-      'Marginalskatten, altså det den neste tusenlappen koster, er '+
-      pst2(F.marginalskatt(LONN_START*12))+'. '+
-      'De to tallene brukes til helt ulike spørsmål, og det er verdt å holde dem fra hverandre.')));
-    v.appendChild(U.kort('HVA ARBEIDSGIVER SPARER FOR DEG',U.tab(['Post','Per år'],[
+  // Også for den som er ansatt: oppdrag A gir jobben, og da er dette eneste sted kortet står.
+  const lonn=harJobb?bruttoAar:LONN_START*12;
+  const arbeidsgiver=()=>U.kort('HVA ARBEIDSGIVER SPARER FOR DEG',U.tab(['Post','Per år'],[
       ['Folketrygd: '+pst2(SATSER.folketrygdSats)+' av lønna inn i pensjonsbeholdningen',
-       kr(F.folketrygdOpptjening(LONN_START*12))],
-      ['Obligatorisk tjenestepensjon, minimum '+pst2(SATSER.otpMin),kr(F.otp(LONN_START*12))]
+       kr(F.folketrygdOpptjening(lonn))],
+      ['Obligatorisk tjenestepensjon, minimum '+pst2(SATSER.otpMin),kr(F.otp(lonn))]
     ]),U.tips('Dette skjer uten at du gjør noe, og det står ikke på lønnsslippen. '+
       'Men det er en reell del av det du tjener, så spør alltid hva arbeidsgiver faktisk sparer, '+
-      'for minimum og vanlig praksis er to helt ulike tall.')));
+      'for minimum og vanlig praksis er to helt ulike tall.'));
+  if (!harJobb){
+    const s0=F.lonnsskatt(LONN_START*12);
+    // Nederste linje på slippen og marginalskatten ER svarene i oppdrag A. De står her først når det er løst.
+    v.appendChild(gjort('A')
+      ? U.kort('HVA STILLINGEN GIR',U.tab(['Post','Per måned','Per år'],[
+          ['Brutto',kr(s0.brutto/12),kr(s0.brutto)],
+          ['Skatt','−'+kr(s0.sum/12),'−'+kr(s0.sum)],
+          ['<b>Utbetalt</b>','<b>'+kr(s0.netto/12)+'</b>','<b>'+kr(s0.netto)+'</b>']
+        ]),U.tips('Solveig peker på den nederste linja. «Det er <b>denne</b> du skal budsjettere med. '+
+          'Nesten alle regner med tallet øverst, og det er derfor nesten alle går tom '+
+          'den tjuefemte i måneden.»'))
+      : U.kort('HVA STILLINGEN GIR',U.tab(['Post','Per måned','Per år'],[
+          ['Brutto',kr(s0.brutto/12),kr(s0.brutto)]
+        ]),U.tips('Solveig holder hånden over resten av arket. «Det er <b>ikke</b> det du får. Hva tror du havner på konto? '+
+          'Gjett først, så åpner vi slippen sammen.»')));
+    v.appendChild(arbeidsgiver());
     v.appendChild(U.fot(U.knapp('Ta jobben',()=>{
       harJobb=true; bruttoAar=LONN_START*12; lagre(); lukkMinispill();
-      banner('ANSATT',kr(LONN_START)+' brutto i måneden'); girXp(100);
+      const foer=nivaaAv(xp); girXp(XP_ANSATT);
+      banner('ANSATT',kr(LONN_START)+' brutto i måneden'+nyttNivaa(foer));
     })));
+    return;
+  }
+  if (!gjort('A')){
+    v.appendChild(U.kort('LØNNSSLIPPEN',U.tips('Den første slippen ligger hos Solveig. Gjett hva som står nederst før du åpner den. '+
+      'Ekstravaktene får du se på etterpå, for hva de er verdt, står også der.')));
+    v.appendChild(arbeidsgiver());
+    v.appendChild(U.fot(U.knapp('Snakk med Solveig om slippen (oppdrag A)',()=>aapneMinispill('A',MINI.A))));
     return;
   }
   const s=F.lonnsskatt(bruttoAar);
@@ -4364,28 +4570,30 @@ HUS.jobb=(v)=>{
     ['Gjennomsnittsskatt',pst2(s.snittsats),''],
     ['Marginalskatt',pst2(F.marginalskatt(bruttoAar)),'']
   ])));
+  v.appendChild(arbeidsgiver());
+  // Én vakt i måneden. Uten grensen ga tjue trykk 53 000 kr og to nivåer uten at tiden gikk.
+  const VAKT_TATT='Vakta er tatt denne måneden';
+  const vakt=U.knapp('Ta en ekstravakt',(b)=>{
+    const netto=4000*(1-F.marginalskatt(bruttoAar));
+    stat.vakt=mnd; b.disabled=true; b.textContent=VAKT_TATT;
+    girPenger(Math.round(netto),'ekstravakt'); girXp(25,true); lagre();
+  });
+  if (stat.vakt===mnd){ vakt.disabled=true; vakt.textContent=VAKT_TATT; }
   v.appendChild(U.kort('EKSTRAVAKT',
     U.tips('En ekstravakt gir <b>'+kr(4000)+'</b> brutto. Etter marginalskatt på '+
       pst2(F.marginalskatt(bruttoAar))+' sitter du igjen med <b>'+
       kr(4000*(1-F.marginalskatt(bruttoAar)))+'</b>.'),
-    U.fot(U.knapp('Ta en ekstravakt',()=>{
-      const netto=4000*(1-F.marginalskatt(bruttoAar));
-      girPenger(Math.round(netto),'ekstravakt'); girXp(25,true); lagre();
-    }))));
-  if (!gjort('A'))
-    v.appendChild(U.fot(U.knapp('Snakk med Solveig om slippen (oppdrag A)',
-      ()=>aapneMinispill('A',MINI.A))));
+    U.fot(vakt)));
 };
 
 HUS.kafe=(v)=>{
-  const KAFFE=52;
+  const KAFFE=52, aar=Math.round(Math.log(KAFFE/12)/Math.log(1+SATSER.kpi));
   v.appendChild(U.hode('KAFÉ KRONA','Kaffe og kjøpekraft',
     'Ingrid har servert kaffe her i tjue år, og hun har hørt historien fra sin mor før det. «Den kostet tolv kroner da jeg begynte. '+
     'Nå koster den '+kr(KAFFE)+'. Jeg har ikke satt opp prisen mer enn prisene ellers.»'+
     '<br><br>Regn på det: '+kr(12)+' til '+kr(KAFFE)+' er '+
-    pst2(Math.pow(KAFFE/12,1/55)-1)+' i året over '+
-    nf0.format(Math.log(KAFFE/12)/Math.log(1+SATSER.kpi))+' år, altså omtrent '+
-    pst2(SATSER.kpi)+', altså inflasjon og ingenting annet. '+
+    pst2(Math.pow(KAFFE/12,1/aar)-1)+' i året over '+aar+' år. Prisveksten nå er '+
+    pst2(SATSER.kpi)+'. Det er inflasjon og ingenting annet. '+
     'Med dagens KPI tar en firedobling av prisen '+
     nf0.format(Math.log(4)/Math.log(1+SATSER.kpi))+' år.'));
   v.appendChild(U.kort('KAFFEPRISEN OVER TID',U.tab(['År','Pris på én kaffe'],
@@ -4441,7 +4649,8 @@ HUS.butikk=(v)=>{
 
 HUS.bank=(v)=>{
   v.appendChild(U.hode('SPAREBANKEN','Buffer, sparekonto og trappa i kjelleren',
-    'Innskuddsrenten er <b>'+pst2(SATSER.innskuddsrente)+'</b>. Etter '+pst2(SATSER.alminnelig)+
+    'Innskuddsrenten er <b>'+pst2(SATSER.innskuddsrente)+'</b>, snittet for alle konti i norske husholdninger, også '+
+    'brukskonti. En god sparekonto gir mer, og forskjellen mellom bankene er stor: Finansportalen sammenligner dem gratis. Etter '+pst2(SATSER.alminnelig)+
     ' skatt på renteinntekt blir det '+pst2(SATSER.innskuddsrente*(1-SATSER.alminnelig))+
     ', og med '+pst2(SATSER.kpi)+' inflasjon er realrenten '+
     (F.realrente(SATSER.innskuddsrente*(1-SATSER.alminnelig),SATSER.kpi)<0?'−':'')+
@@ -4458,7 +4667,7 @@ HUS.bank=(v)=>{
     'et godt mål på om du kommer noen vei.')));
   v.appendChild(pengeflytt(v,'SETT INN I BUFFEREN','kontanter','buffer',kontanter,
     b=>{kontanter-=b;buffer+=b;},
-    'Bufferen ligger på høyrentekonto og er tilgjengelig i morgen. '+
+    'Bufferen står på sparekonto, får renten over og er tilgjengelig i morgen. '+
     'Den skal dekke tre måneders faste utgifter, for deg '+kr(utgiftSum()*3)+'.'));
   if (buffer>0) v.appendChild(pengeflytt(v,'TA UT AV BUFFEREN','buffer','kontanter',buffer,
     b=>{buffer-=b;kontanter+=b;},'Bufferen er til for uhell. Ta den ut når et uhell kommer.'));
@@ -4522,7 +4731,7 @@ HUS.kvikklaan=(v)=>{
 };
 
 HUS.bsu=(v)=>{
-  const spart=bsuSaldo;
+  const spart=bsuSaldo, bsuIgjen=Math.min(igjenIAar('bsu',SATSER.bsuMaks),Math.max(0,SATSER.bsuTotal-bsuSaldo));
   v.appendChild(U.hode('BSU-LUKA','Boligsparing for ungdom',
     'Du kan spare inntil <b>'+kr(SATSER.bsuMaks)+'</b> i året og få <b>'+
     pst2(SATSER.bsuFradrag)+'</b> av det som fradrag i skatten, maks '+
@@ -4530,20 +4739,23 @@ HUS.bsu=(v)=>{
     ', og ordningen gjelder t.o.m. året du fyller '+SATSER.bsuAlder+'.'));
   v.appendChild(U.kort('DIN BSU',U.tab(['Post','Beløp'],[
     ['Spart i BSU',kr(spart)],
-    ['Igjen i år',kr(Math.max(0,SATSER.bsuMaks-Math.min(spart,SATSER.bsuMaks)))],
+    ['Igjen i år',kr(bsuIgjen)],
     ['Skattefradrag ved fullt innskudd',kr(SATSER.bsuMaksFradrag)],
     ['Tak samlet',kr(SATSER.bsuTotal)]
   ]),U.tips('<b>Viktig om vilkårene:</b> pengene må brukes på bolig: kjøp, '+
     'nedbetaling av boliglån, oppussing, eller ladepunkt, varmepumpe og solceller på '+
     'egen primærbolig. Bryter du vilkårene, blir <b>alle tidligere års fradrag</b> lagt '+
-    'til som tillegg i skatt det året bruddet skjer. Det er ikke en liten straff.')));
+    'til som tillegg i skatt det året bruddet skjer. Det er ikke en liten straff.<br><br>'+
+    '<b>Når får du ikke fradraget?</b> Hvis du eier bolig 31. desember det året. Og fradraget kan ikke bli større '+
+    'enn skatten din, så det er lite verdt i et år med bare frikort.')));
   if (kontanter>=1000) v.appendChild(pengeflytt(v,'SPAR I BSU','kontanter','BSU',
-    Math.min(kontanter,Math.max(0,SATSER.bsuMaks-bsuSaldo)),
-    b=>{kontanter-=b; bsuSaldo+=b;
+    Math.min(kontanter,bsuIgjen),
+    b=>{foerInn('bsu',SATSER.bsuMaks,b); kontanter-=b; bsuSaldo+=b;
         girPenger(Math.round(b*SATSER.bsuFradrag),'skattefradrag'); girXp(30,true);},
     'Fradraget kommer i skatteoppgjøret. Her får du det med en gang, for enkelhets skyld. '+
     'Pengene er <b>bundet</b>: de teller i formuen din, men de kan ikke brukes til '+
-    'noe annet enn bolig, og uhell kan ikke spise dem.'));
+    'noe annet enn bolig, og uhell kan ikke spise dem.',
+    bsuIgjen<500 ? (spart>=SATSER.bsuTotal-500 ? 'BSU-kontoen er full. Taket er '+kr(SATSER.bsuTotal)+' til sammen.' : AARET_ER_FULLT) : ''));
 };
 
 HUS.forsikring=(v)=>{
@@ -4559,12 +4771,17 @@ HUS.forsikring=(v)=>{
     kr(89*12*5)+' over fem år, omtrent en ny telefon. Bufferen gjør samme jobb, gratis.<br><br>'+
     'Høyere egenandel gir lavere premie. Har du buffer, kan du velge egenandel du faktisk tåler, '+
     'og betale mindre hvert år for å slippe det du likevel kunne dekket.')));
-  v.appendChild(U.kort('INNBO OG ANSVAR — '+kr(320)+'/mnd',
-    U.tips('Dekker brann, vann, tyveri og ansvar. Dette er den ene forsikringen nesten alle bør ha.'),
+  const snitt=(INNBO.min+INNBO.maks)/2;
+  v.appendChild(U.kort('INNBO OG ANSVAR — '+kr(INNBO.premie)+'/mnd',
+    U.tips('Dekker brann, vann, tyveri og ansvar. Dette er den ene forsikringen nesten alle bør ha.<br><br>'+
+      '<b>I denne byen</b> får du en vannskade med '+pst1(INNBO.sjanse)+' sjanse hver måned (spillets anslag). Den koster '+
+      kr(INNBO.min)+' til '+kr(INNBO.maks)+' uten forsikring, og '+kr(INNBO.egenandel)+' i egenandel med. '+
+      'I snitt dekker forsikringen <b>'+kr(INNBO.sjanse*(snitt-INNBO.egenandel))+' i måneden</b>, og du betaler '+
+      kr(INNBO.premie)+'. Forskjellen er prisen for å slippe det dyreste uhellet. Tannlege og mobil dekker den ikke.'),
     U.fot(har?U.el('span','pill g','Du har innboforsikring')
       :U.knapp('Kjøp innboforsikring',()=>{
         livsstil.forsikring=true; lagre(); lukkMinispill(); girXp(40);
-        banner('FORSIKRET','Uhell koster nå mindre');
+        banner('FORSIKRET','Faste utgifter: '+kr(utgiftSum())+' i måneden');
       }))));
 };
 
@@ -4593,7 +4810,10 @@ HUS.megler=(v)=>{
 };
 
 HUS.visning=(v)=>{
-  const PRIS=3800000, FELLES=3900, VEDLIKEHOLD=0.0135;   // BYGG & BO-komponentene summerer hit
+  const PRIS=3800000, FELLES=3900;
+  // Bad, kjøkken og bereder fra BYGG & BO. Tak, vinduer og fasade er alt betalt gjennom felleskostnadene;
+  // med hele summen (1,35 %) ble de regnet to ganger.
+  const VEDLIKEHOLD=(350000/22+180000/22+28000/15)/PRIS;
   const laan=PRIS*0.9, plan=F.laaneplan(laan,SATSER.boliglaansrente,30);
   const leie=14500;
   v.appendChild(U.hode('VISNINGSBOLIGEN','Eie eller leie?',
@@ -4606,7 +4826,7 @@ HUS.visning=(v)=>{
     ['Renter etter '+pst2(SATSER.rentefradrag)+' rentefradrag',kr(netteRente/12)],
     ['Avdrag (ikke en kostnad, det blir din formue)',kr((plan.termin-renteAar1/12))],
     ['Felleskostnader',kr(FELLES)],
-    ['Vedlikehold ('+pst2(VEDLIKEHOLD)+' av verdi per år)',kr(PRIS*VEDLIKEHOLD/12)],
+    ['Vedlikehold inne: bad, kjøkken, bereder ('+pst2(VEDLIKEHOLD)+' av verdi per år)',kr(PRIS*VEDLIKEHOLD/12)],
     ['Kommunale avgifter og forsikring',kr(1350)],
     ['<b>Ren kostnad (uten avdrag)</b>','<b>'+kr(netteRente/12+FELLES+PRIS*VEDLIKEHOLD/12+1350)+'</b>'],
     ['<b>Faktisk ut av lomma (med avdrag)</b>','<b>'+kr(plan.termin+FELLES+PRIS*VEDLIKEHOLD/12+1350)+'</b>'],
@@ -4631,19 +4851,27 @@ HUS.visning=(v)=>{
     const renKostnad=netteRente/12+FELLES+PRIS*VEDLIKEHOLD/12+1350;
     const ek=PRIS*SATSER.egenkapital+F.dokumentavgift(PRIS,false);
     const alternativ=ek*SATSER.realAksjer/12;
-    v.appendChild(U.kort('DET ÆRLIGE SVARET',U.tab(['Post','Per måned'],[
-      ['Ren kostnad ved å eie (uten avdrag)',kr(renKostnad)],
-      ['Alternativkostnad på egenkapitalen ('+pst2(SATSER.realAksjer)+' realt)',kr(alternativ)],
-      ['<b>Sum reell kostnad</b>','<b>'+kr(renKostnad+alternativ)+'</b>'],
-      ['Leie av tilsvarende',kr(leie)],
-      ['Differanse',(renKostnad+alternativ>leie ? 'eie er '+kr(renKostnad+alternativ-leie)+
-        ' dyrere' : 'eie er '+kr(leie-renKostnad-alternativ)+' billigere')]
-    ]),U.tips('Med disse tallene er det <b>dyrere</b> å eie målt på ren månedskostnad, og '+
-      'det er verdt å si høyt, fordi «leie er å kaste penger ut av vinduet» er noe folk '+
-      'gjentar uten å regne på det.<br><br>'+
-      'Tre ting taler likevel for å eie, og de står ikke i tabellen: <b>avdraget</b> er '+
+    // Renta er nominell og alternativkostnaden reell. Inflasjonen som spiser av lånet, må derfor med, og
+    // hvor mye den spiser, er en antakelse. Den vises to ganger, for det er den som avgjør svaret.
+    const spist=i=>laan*i/12, diff=i=>renKostnad+alternativ-spist(i)-leie;
+    const lav=SATSER.inflasjonsmaal, hoy=SATSER.kpi;
+    const dom=i=>{ const d=diff(i); return Math.abs(d)<1000 ? 'omtrent like dyrt å eie som å leie'
+      : kr(Math.abs(d))+(d>0?' dyrere':' billigere')+' i måneden å eie'; };
+    const to=(navn,f)=>[navn,f(lav),f(hoy)];
+    v.appendChild(U.kort('DET ÆRLIGE SVARET',U.tab(['Per måned, med prisvekst på',pst2(lav),pst2(hoy)],[
+      to('Ren kostnad ved å eie (uten avdrag)',()=>kr(renKostnad)),
+      to('Alternativkostnad på egenkapitalen ('+pst2(SATSER.realAksjer)+' realt)',()=>kr(alternativ)),
+      to('Inflasjonen spiser av lånet',i=>'−'+kr(spist(i))),
+      to('<b>Sum reell kostnad</b>',i=>'<b>'+kr(renKostnad+alternativ-spist(i))+'</b>'),
+      to('Leie av tilsvarende',()=>kr(leie)),
+      to('Å eie er',i=>(diff(i)>0?'+':'−')+kr(Math.abs(diff(i))))
+    ]),U.tips('Med Norges Banks mål på '+pst2(lav)+' prisvekst er det <b>'+dom(lav)+'</b>. Holder prisveksten seg på dagens '+
+      pst2(hoy)+', er det <b>'+dom(hoy)+'</b>. Regnestykket antar at boligen stiger i takt med prisene, verken mer eller mindre.<br><br>'+
+      'Svaret henger altså på noe ingen vet. Det er verdt å si høyt, fordi både «leie er å kaste penger ut av vinduet» og '+
+      '«bolig er alltid lurt» er noe folk gjentar uten å regne på det.<br><br>'+
+      'Tre ting taler for å eie, og de står ikke i tabellen: <b>avdraget</b> er '+
       'ikke en kostnad, det flytter penger fra konto til vegg; boligprisene har historisk '+
-      'fulgt lønnsveksten, så gjelden krymper målt i kjøpekraft; og du får en boutgift som '+
+      'fulgt lønnsveksten, som er høyere enn prisveksten; og du får en boutgift som '+
       'ikke stiger med leiemarkedet.<br><br>'+
       'Og tre ting taler mot: du binder kapital og geografi, du tar prisrisiko med lånte '+
       'penger, og vedlikeholdet er ditt. Spørsmålet avgjøres ikke av månedskostnaden. '+
@@ -4783,7 +5011,8 @@ HUS.ips=(v)=>{
     pst2(SATSER.alminnelig)+' skatt ut.'));
   v.appendChild(U.kort('REGNESTYKKET',U.tab(['Post','Beløp'],[
     ['Spart i IPS',kr(spart)],
-    ['Maks i år',kr(SATSER.ipsMaks)],
+    ['Maks i året',kr(SATSER.ipsMaks)],
+    ['Igjen i år',kr(igjenIAar('ips',SATSER.ipsMaks))],
     ['Skattefradrag ved fullt innskudd',kr(SATSER.ipsMaks*SATSER.alminnelig)],
     ['Bundet til alder',String(SATSER.ipsAlder)+' år'],
     ['Utbetalingstid','minst 10 år, og minst til fylte 80']
@@ -4795,12 +5024,13 @@ HUS.ips=(v)=>{
     '<b>Den reelle ulempen:</b> pengene er låst til '+SATSER.ipsAlder+
     '. Er du 30 år, er det tretti år uten tilgang, også hvis livet skulle trenge dem.')));
   if (kontanter>=1000) v.appendChild(pengeflytt(v,'SPAR I IPS','kontanter','IPS',
-    Math.min(kontanter,Math.max(0,SATSER.ipsMaks-ipsSaldo)),
-    b=>{kontanter-=b; ipsSaldo+=b;
+    Math.min(kontanter,igjenIAar('ips',SATSER.ipsMaks)),
+    b=>{foerInn('ips',SATSER.ipsMaks,b); kontanter-=b; ipsSaldo+=b;
         girPenger(Math.round(b*SATSER.alminnelig),'skattefradrag'); girXp(30,true);},
     'Fradraget kommer i skatteoppgjøret. Her får du det med en gang. '+
     'Pengene er <b>låst til '+SATSER.ipsAlder+' år</b>, men de teller i formuen din, '+
-    'men du kan ikke selge dem i Fondsbutikken, og det er hele avveiningen.'));
+    'men du kan ikke selge dem i Fondsbutikken, og det er hele avveiningen.',
+    igjenIAar('ips',SATSER.ipsMaks)<500 ? AARET_ER_FULLT : ''));
 };
 
 HUS.nav=(v)=>{
@@ -4832,7 +5062,7 @@ HUS.bors=(v)=>{
     U.tips('Nivå nå: <b>'+nf1.format(indeks)+'</b> (start = 100). Stemning: '+
       (markedStemning>0.3?'<span class="pill g">oppgang</span>'
        :markedStemning<-0.3?'<span class="pill r">nedgang</span>'
-       :'<span class="pill y">rolig</span>'))));
+       :'<span class="pill poeng">rolig</span>'))));
   linjegraf(c,[{n:'Indeks',d:indeksHist,f:'#2fbf7a',fyll:'rgba(47,191,122,.10)'}],
     {fyll:true,x0:0,xmerke:'måneder'});
   v.appendChild(U.kort('HVA HISTORIEN SIER',U.tab(['Aktiva','Realavkastning p.a.','Kilde'],[
@@ -4997,7 +5227,7 @@ HUS.pyramide=(v)=>{
     U.tips('På nivå 10 må det finnes <b>'+nf0.format(n)+'</b> deltakere, nesten '+
       nf1.format(n/5500000)+' ganger Norges befolkning. Strukturen bryter sammen '+
       'lenge før det, og de som kommer inn sist taper alt de betalte.<br><br>'+
-      'Dette er ikke en gråsone. Etter lotteriloven er det <b>ulovlig</b> å drive et system '+
+      'Dette er ikke en gråsone. Etter markedsføringsloven er det <b>ulovlig</b> å drive et system '+
       'der inntekten hovedsakelig kommer fra rekruttering framfor salg av varer til '+
       'kunder utenfor nettverket. Testen er enkel: <i>ville produktet blitt solgt til '+
       'noen som ikke ville bli med i nettverket?</i>')));
@@ -5110,9 +5340,21 @@ const PRAT={
     '«Det er ingen historie her,» sier vokteren. «Det er poenget. '+
     'Det som virker, er kjedelig nok til at ingen lager film av det.»']
 };
+// Gro og Bente har to oppdrag hver (C og D, L og P). Er det første løst, tilbyr de det andre.
+// Før tilbød de det gamle om igjen mens oppdragsboksen viste dit for å hente det nye.
+const PRAT_NESTE={
+  D:['«Bufferen er på plass. Da kan vi snakke om resten av pengene.»',
+    '«Kom, jeg skal vise deg rentetrappa. Den er bratt, men du går den bare én gang.»'],
+  P:['«Jeg har en til deg! I borettslaget. Prisantydningen er så lav at du ikke tror det.»',
+    'Hun nevner ikke fellesgjelden før du spør. «Å, den. Den er det borettslaget som tar seg av.»']
+};
+function oppdragFor(p){
+  return OPPDRAG.find(o=>o.figur===p.id && !gjort(o.id) && laastOpp(o)) ||
+    (p.oppdrag?oppdrag(p.oppdrag):null);
+}
 function pratMed(p){
-  const linjer=(PRAT[p.id]||['«...»']).slice();
-  const o=p.oppdrag?oppdrag(p.oppdrag):null;
+  const o=oppdragFor(p);
+  const linjer=((o && o.id!==p.oppdrag && PRAT_NESTE[o.id]) || PRAT[p.id] || ['«...»']).slice();
   let valg=null;
   if (o && !gjort(o.id)){
     if (laastOpp(o)) valg=[
@@ -5285,6 +5527,7 @@ function klokkeTekst(){
 // --- tegn hele verden ---
 let spilltid=0;
 function tegnVerden(){
+  const skilt=[];                       // tegnes etter nattlaget
   const natt=nattMengde();
   const L=lys();
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -5407,18 +5650,19 @@ function tegnVerden(){
     else rr(ctx,p.x+w-2*kam.z,dp.y-dw/2,dh+3*kam.z,dw,2*kam.z);
     ctx.fill();
     // navneskilt: bredden regnes ut fra teksten, ikke satt fast
-    if (kam.z>0.42){
-      ctx.font='800 '+(11*kam.z).toFixed(1)+'px -apple-system,system-ui,sans-serif';
+    if (kam.z>0.42) skilt.push(()=>{
+      const z=Math.max(kam.z,10/11);        // aldri under 10 px, heller ikke på telefon
+      ctx.font='800 '+(11*z).toFixed(1)+'px -apple-system,system-ui,sans-serif';
       const tw=ctx.measureText(b.navn).width;
-      const sw=tw+16*kam.z, sh=17*kam.z;
-      const sx=p.x+w/2-sw/2, sy=p.y-sh-5*kam.z;
-      ctx.fillStyle='rgba(8,11,15,.90)'; rr(ctx,sx,sy,sw,sh,4*kam.z); ctx.fill();
+      const sw=tw+16*z, sh=17*z;
+      const sx=p.x+w/2-sw/2, sy=p.y-sh-5*z;
+      ctx.fillStyle='rgba(8,11,15,.90)'; rr(ctx,sx,sy,sw,sh,4*z); ctx.fill();
       ctx.strokeStyle=gjortHer(b)?'rgba(47,191,122,.55)':'rgba(255,255,255,.16)';
       ctx.lineWidth=1; ctx.stroke();
       ctx.fillStyle=gjortHer(b)?'#5fe0a4':'#ffffff';
       ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(b.navn,p.x+w/2,sy+sh/2+0.5);
-    }
+    });
   });
 
   // rekvisitter
@@ -5676,20 +5920,22 @@ function tegnVerden(){
     if (p.skjul) return;
     const s=tilSkjerm(p.x,p.y), z=kam.z;
     if (s.x<-50||s.y<-50||s.x>W+50||s.y>H+50) return;
-    tegnPerson(s.x,s.y,z,p.f,Math.sin(spilltid*1.6+p.fase)*2, p.oppdrag && !gjort(p.oppdrag) && laastOpp(oppdrag(p.oppdrag)));
-    if (z>0.45){
+    const po=oppdragFor(p);
+    tegnPerson(s.x,s.y,z,p.f,Math.sin(spilltid*1.6+p.fase)*2);
+    if (po && !gjort(po.id) && laastOpp(po)) skilt.push(()=>tegnUtrop(s.x,s.y,z));
+    if (z>0.45) skilt.push(()=>{
       ctx.font='800 '+(10*z).toFixed(1)+'px -apple-system,system-ui,sans-serif';
       ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillStyle='rgba(10,14,19,.7)';
       const tw=ctx.measureText(p.navn).width+12*z;
       rr(ctx,s.x-tw/2,s.y-46*z,tw,14*z,3*z); ctx.fill();
-      ctx.fillStyle='#c3ceda'; ctx.fillText(p.navn,s.x,s.y-39*z);
-    }
+      ctx.fillStyle='#e6eaf0'; ctx.fillText(p.navn,s.x,s.y-39*z);
+    });
   });
 
   // spilleren
   const ps=tilSkjerm(sp.x,sp.y);
-  tegnPerson(ps.x,ps.y,kam.z,'#2fbf7a',Math.sin(sp.steg)*3.2,false,true);
+  tegnPerson(ps.x,ps.y,kam.z,'#2fbf7a',Math.sin(sp.steg)*3.2,true);
 
   // flytende tekst
   floats.forEach(f=>{
@@ -5718,11 +5964,13 @@ function tegnVerden(){
       ctx.globalCompositeOperation='source-over';
     }
   }
+  // Skilt, navn og utropstegn til slutt. Under nattlaget falt de fra 18:1 til 3:1 i kontrast.
+  skilt.forEach(f=>f());
   if (!vignett) byggVignett();
   if (vignett && !REDUSERT) ctx.drawImage(vignett,0,0);
 }
 
-function tegnPerson(x,y,z,farge,gang,merk,erSpiller){
+function tegnPerson(x,y,z,farge,gang,erSpiller){
   const L=lys();
   ctx.save(); ctx.translate(x,y); ctx.scale(z,z);
   // Figurskyggen strekker seg og snur med sola, som alt annet.
@@ -5742,15 +5990,16 @@ function tegnPerson(x,y,z,farge,gang,merk,erSpiller){
   if (erSpiller){ ctx.fillStyle='rgba(255,255,255,.85)';
     ctx.beginPath(); ctx.arc(-2.2,-21.5,1.05,0,TAU); ctx.arc(2.2,-21.5,1.05,0,TAU); ctx.fill(); }
   ctx.restore();
-  if (merk){
-    const b=Math.sin(spilltid*3.4)*3;
-    ctx.save(); ctx.translate(x,y-50*z+b); ctx.scale(z,z);
-    ctx.fillStyle='#f0b429';
-    ctx.beginPath(); ctx.moveTo(0,7); ctx.lineTo(-6,-2); ctx.lineTo(6,-2); ctx.closePath(); ctx.fill();
-    ctx.font='900 15px -apple-system,system-ui,sans-serif'; ctx.textAlign='center';
-    ctx.textBaseline='alphabetic'; ctx.fillText('!',0,-4);
-    ctx.restore();
-  }
+}
+// Utropstegnet over den som har neste oppdrag
+function tegnUtrop(x,y,z){
+  const b=Math.sin(spilltid*3.4)*3;
+  ctx.save(); ctx.translate(x,y-50*z+b); ctx.scale(z,z);
+  ctx.fillStyle='#f0b429';
+  ctx.beginPath(); ctx.moveTo(0,7); ctx.lineTo(-6,-2); ctx.lineTo(6,-2); ctx.closePath(); ctx.fill();
+  ctx.font='900 15px -apple-system,system-ui,sans-serif'; ctx.textAlign='center';
+  ctx.textBaseline='alphabetic'; ctx.fillText('!',0,-4);
+  ctx.restore();
 }
 function gjortHer(b){
   const o=OPPDRAG.find(o=>o.bygg===b.id);
@@ -5772,6 +6021,10 @@ function tegnMinikart(){
     mmCtx.fillStyle = o ? (gjort(o.id)?'#2fbf7a':(laastOpp(o)?'#f0b429':'#59626d')) : '#8b93a0';
     mmCtx.fillRect(b.x*sx,b.y*sy,Math.max(3,b.w*sx),Math.max(3,b.h*sy));
   });
+  // Målet får en hvit ramme: form, ikke bare farge.
+  const mal=aktivt?oppdrag(aktivt):neste();
+  if (mal){ const b=bygg(mal.bygg); mmCtx.strokeStyle='#fff'; mmCtx.lineWidth=3;
+    mmCtx.strokeRect(b.x*sx-3,b.y*sy-3,Math.max(3,b.w*sx)+6,Math.max(3,b.h*sy)+6); }
   KORT.forEach(kt=>{ if (funnetKort.has('k'+kt.n)) return;
     mmCtx.fillStyle='rgba(240,180,41,.55)';
     mmCtx.fillRect(kt.x*sx-1,kt.y*sy-1,2.5,2.5); });
@@ -5792,16 +6045,23 @@ function iTekstfelt(e){
   return t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
 }
 addEventListener('keydown',e=>{
+  if (e.key==='Escape' && iTekstfelt(e)){ e.preventDefault(); vekslePause(); return; }
   if (iTekstfelt(e)) return;
   const k=e.key.toLowerCase();
   tast[k]=true;
-  if (k===' '||k==='enter'){ e.preventDefault(); handle(); }
+  if (k===' '||k==='enter'){
+    // A focused button or link owns the key. A held key counts once: no repeats, neither on the button nor in the town.
+    const knapp=e.target.closest && e.target.closest('button,a[href]');
+    if (!knapp||e.repeat) e.preventDefault();
+    if (!knapp&&!e.repeat) handle();
+  }
   if (k==='escape'){ e.preventDefault(); vekslePause(); }
   if (k==='m'){ dempet=!dempet; settVol(); store.set('rr-mute',dempet);
     banner(dempet?'LYD AV':'LYD PÅ',''); }
   if (k==='w'||k==='a'||k==='s'||k==='d'||k.indexOf('arrow')===0) e.preventDefault();
 },{passive:false});
-addEventListener('keyup',e=>{ if (iTekstfelt(e)) return; tast[e.key.toLowerCase()]=false; });
+// Slipp teller alltid, også fra en skyver. Ellers går figuren videre med tasten oppe.
+addEventListener('keyup',e=>{ tast[e.key.toLowerCase()]=false; });
 addEventListener('blur',()=>{ for (const k in tast) tast[k]=false; });
 
 // touch
@@ -5816,10 +6076,12 @@ document.querySelectorAll('#ctl .pad button[data-k]').forEach(b=>{
 document.querySelectorAll('#ctl .hoy button[data-t]').forEach(b=>{
   b.addEventListener('pointerdown',e=>{ e.preventDefault();
     if (b.dataset.t==='ok') handle(); else vekslePause(); });
+  b.addEventListener('touchend',e=>e.preventDefault());   // no ghost click on what just opened under the finger
 });
 document.getElementById('pauseknapp').onclick=()=>vekslePause();
 // Trykk hvor som helst på lerretet lukker/framfører dialog på mobil
-cv.addEventListener('pointerdown',()=>{ if (dAapen) handle(); });
+cv.addEventListener('click',()=>{ if (dAapen) handle(); });
+dEl.addEventListener('click',e=>{ if (!e.target.closest('.valg button')) handle(); });   // også knappen «→»
 
 // --- hva er nærmest? ---
 function naermeste(){
@@ -5839,7 +6101,11 @@ function naermeste(){
 function handle(){
   if (mAapen) return;
   if (pauseEl.style.display==='block') return;
-  if (dAapen){ visNesteLinje(); return; }
+  if (dAapen){
+    const valg=dEl.querySelector('.valg button');
+    if (valg) valg.focus(); else visNesteLinje();   // a choice is only closed by choosing
+    return;
+  }
   const n=naermeste();
   if (!n) return;
   if (n.type==='folk'){ sfx('klikk'); pratMed(n.p); return; }
@@ -5897,9 +6163,11 @@ function vekslePause(){
   if (mAapen){ lukkMinispill(); return; }
   if (dAapen){ lukkDialog(); return; }
   const aap=pauseEl.style.display==='block';
+  // Slipp menyknappen. Beholder den fokus, åpner neste mellomrom i byen menyen igjen.
+  if (document.activeElement) document.activeElement.blur();
   pauseEl.style.display=aap?'none':'block';
   dempMusikk(!aap);
-  if (!aap) tegnPause();
+  if (!aap) tegnPause(); else sikreTilbake();
 }
 function tegnPause(){
   pauseInner.innerHTML='';
@@ -5998,17 +6266,25 @@ function tegnPause(){
     k.appendChild(U.kort('NULLSTILL',
       U.tips('Sletter all fremgang: oppdrag, kort, krønike, formue og statistikk. '+
         'Kan ikke angres.'),
-      U.fot(U.knapp('Nullstill all fremgang',()=>{
+      U.fot(U.knapp('Nullstill all fremgang',(b)=>{
+        // To trinn. Knappen står rett over «Tilbake til byen», og ett trykk tok alt.
+        if (!b.dataset.sikker){
+          b.dataset.sikker='1';
+          b.textContent='Trykk igjen for å slette '+lostGjort.size+' oppdrag og '+funnetKort.size+' kort';
+          setTimeout(()=>{ delete b.dataset.sikker; b.textContent='Nullstill all fremgang'; },6000);
+          return;
+        }
         // Lærdom fra cars: både lagringen OG tilstanden i minnet må nullstilles,
         // ellers skriver spillet den gamle tilstanden tilbake noen sekunder senere.
         ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp','rr-gjort',
          'rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
          'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-aar'].forEach(kk=>store.del(kk));
+        sistSett=avtrykk();
         kontanter=0; buffer=0; portefolje=0; gjeld=0; innskutt=0; xp=0;
         bsuSaldo=0; ipsSaldo=0;
         lostGjort=new Set(); funnetKort=new Set(); kronikk=[]; livsstil={};
         stat={skritt:0,mnd:0,kaffe:0,tapt:0,tjent:0,forsok:0,riktig:0};
-        mnd=0; startAar=SATSER.aar; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
+        mnd=0; startAar=SATSER.aar; mndKlokke=0; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
         indeks=100; indeksHist=[100]; aktivt=null;
         sp.x=START_POS.x; sp.y=START_POS.y;
         pauseEl.style.display='none'; dempMusikk(false);
@@ -6017,7 +6293,7 @@ function tegnPause(){
   }
   if (pauseFane==='satser'){
     k.appendChild(U.kort('SATSER BRUKT I SPILLET — '+SATSER.aar,
-      U.tips('Skattesatsene er lest i Stortingets vedtak '+SATSER.sjekket+'. Resten kommer fra '+
+      U.tips(gamleSatser()+'Skattesatsene er lest i Stortingets vedtak '+SATSER.sjekket+'. Resten kommer fra '+
         'Skatteetaten, Finanstilsynet, Norges Bank, SSB, NAV og Kartverket, og ble sjekket '+
         'mellom juli og november 2026. '+
         'Alt regelverk endres. Sjekk alltid mot kilden før du gjør noe med egne penger.'),
@@ -6046,6 +6322,7 @@ function tegnPause(){
       ['Boliglånsrente (snitt utestående, '+isoMaaned(SATSER.boliglaansrenteMaaned)+')',pst2(SATSER.boliglaansrente)],
       ['Innskuddsrente (snitt husholdninger, '+isoMaaned(SATSER.innskuddsrenteMaaned)+')',pst2(SATSER.innskuddsrente)],
       ['Forbrukslånsrente (SSB, '+SATSER.forbrukslaansrenteKvartal+')',pst2(SATSER.forbrukslaansrente)],
+      ['Studielånsrente, flytende ('+isoMaaned(SATSER.studielaansrenteMaaned)+')',nf2.format(SATSER.studielaansrente*100)+' %'],
       ['KPI, tolvmåneders ('+isoMaaned(SATSER.kpiMaaned)+')',pst2(SATSER.kpi)],
       ['Realavkastning aksjer (DMS 1900–2024)',pst2(SATSER.realAksjer)],
       ['Oljefondet, netto realt siden 1998',pst2(SATSER.spuReal)]
@@ -6067,7 +6344,8 @@ function tegnPause(){
       'stortingsperiode til stortingsperiode, med Finansdepartementets egne tall.'+
       '<br><br><b>Uten nett:</b> Spillet kan installeres som en app og spilles uten nett når det '+
       'først er lastet. I Chrome, Edge og på Android: «Installer» i adressefeltet eller menyen. '+
-      'På iPhone og iPad: Del, så «Legg til på Hjem-skjerm».')));
+      'På iPhone og iPad: Del, så «Legg til på Hjem-skjerm», og start spillet derfra. Safari kan slette '+
+      'fremgangen hvis du ikke er innom på en uke, og det som er spilt i Safari, følger ikke med over.')));
   }
   const av=U.knapp('Tilbake til byen',()=>vekslePause());
   pauseInner.appendChild(U.fot(av));
@@ -6120,9 +6398,10 @@ function oppdater(dt){
   KORT.forEach(kt=>{
     if (funnetKort.has('k'+kt.n)) return;
     if (dist(sp.x,sp.y,kt.x,kt.y)<26){
+      const foer=nivaaAv(xp);
       funnetKort.add('k'+kt.n); sfx('kort'); girXp(60,true);
       flyt(kt.x,kt.y,'KORT '+kt.n,'#f0b429');
-      banner('KUNNSKAPSKORT '+kt.n+' AV '+KORT.length, kt.t);
+      banner('KUNNSKAPSKORT '+kt.n+' AV '+KORT.length, kt.t+nyttNivaa(foer));
       krønikeLinje('Kort '+kt.n+': '+kt.t+' — '+kt.s);
       lagre();
       if (funnetKort.size===KORT.length){
@@ -6210,6 +6489,18 @@ function ramme(t){
 }
 requestAnimationFrame(ramme);
 
+// Tilbakeknappen lukker det som er åpent, i stedet for å forlate spillet midt i et oppdrag. Ett ekstra
+// historikksteg ligger klart så lenge man spiller. Fra byen åpner tilbake menyen; en gang til går ut.
+let tilbakesteg=false;
+function sikreTilbake(){ if (tilbakesteg || !kjorer) return;
+  try{ history.pushState({rr:1},''); tilbakesteg=true; }catch(e){} }
+addEventListener('popstate',()=>{
+  if (!kjorer) return;
+  const noeAapent=mAapen || dAapen || pauseEl.style.display==='block';
+  tilbakesteg=false; vekslePause();
+  if (noeAapent) sikreTilbake();
+});
+
 // auto-pause når fanen forlates
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden && kjorer && pauseEl.style.display!=='block' && !mAapen) vekslePause();
@@ -6233,7 +6524,8 @@ function start(){
     if (best){ sp.x=best[0]; sp.y=best[1]; kam.x=sp.x; kam.y=sp.y;
       console.warn('START_POS lå inne i en vegg — flyttet til',Math.round(sp.x),Math.round(sp.y)); }
   }
-  kjorer=true;
+  if (erForeldet()) return;          // en annen fane har spilt videre siden denne ble lastet
+  kjorer=true; sikreTilbake();
   lydInit();
   // Var (95, .30) og lyste omtrent ingenting. Natta er nå dypere, så lyktene
   // må gjøre jobben sin — ellers er Bakgata ikke bare mørk, men ufremkommelig.
@@ -6249,18 +6541,20 @@ function start(){
     // merkelapp der havnet oppå oppdragsboksen på 360 px (målt i test-laerer.js).
     // På mobil står bare ordet; at ingenting lagres, har velkomsten sagt.
     if (!document.getElementById('laererchip')){
-      const c=U.el('span','chip',ER_TOUCH?'<b>LÆRERMODUS</b>':'<b>LÆRERMODUS</b> · lagres ikke');
+      const navn=oppdrag(RETT)?'ØVING':'LÆRERMODUS';
+      const c=U.el('span','chip',ER_TOUCH?'<b>'+navn+'</b>':'<b>'+navn+'</b> · lagres ikke');
       c.id='laererchip';
       if (ER_TOUCH) document.querySelector('#ctl .hoy').prepend(c);
       else document.getElementById('hud').appendChild(c);
     }
-    setTimeout(()=>{
+    if (oppdrag(RETT)){ aktivt=RETT; oppdaterHud(); rettVelkomst=true; aapneMinispill(RETT,MINI[RETT]); }
+    else setTimeout(()=>{
       snakk('LÆRERMODUS','#f0b429',[
         'Alle seksten oppdrag er åpne, og ingenting lagres: lukker du fanen, er alt borte. '+
         'Fremgangen som ligger lagret på denne maskinen, er ikke rørt.',
         'Raskeste vei til et oppdrag: åpne menyen (<b>'+(ER_TOUCH?'MENY':'Esc')+'</b>), '+
         'og trykk <b>Åpne</b> ved oppdraget. Figurene med utropstegn over hodet gir deg det også.',
-        'Gå med <b>WASD</b> eller piltastene. Trykk <b>'+OKORD+'</b> når noe står i stripa nederst.'
+        GAATEKST+' Trykk <b>'+OKORD+'</b> når noe står i stripa nederst.'
       ]);
     },500);
   } else if (!harJobb && !lostGjort.size){
@@ -6270,12 +6564,15 @@ function start(){
         'seksten oppdrag og førti kunnskapskort gjemt rundt om.',
         'Begynn med <em>Solveig på Jobbsenteret</em>. Hun er den med utropstegn over hodet. '+
         'Alt annet følger derfra.',
-        'Gå med <b>WASD</b> eller piltastene. Trykk <b>'+OKORD+'</b> når noe står i stripa nederst.'
+        GAATEKST+' Trykk <b>'+OKORD+'</b> når noe står i stripa nederst.'
       ]);
     },500);
   } else banner('VELKOMMEN TILBAKE', tittel()+' · '+lostGjort.size+' av '+OPPDRAG.length+' oppdrag løst');
+  lagre();                         // med en gang, så blokkert lagring sies før noen har spilt noe
 }
 document.getElementById('startknapp').onclick=start;
+if (BARE_FINGER) document.querySelector('#tittel .tast').innerHTML=
+  '<b>Pilene</b> — gå &nbsp;·&nbsp; <b>HANDLE</b> — snakk / gå inn<br><b>MENY</b> — oppdrag, kunnskapskort og lyd';
 addEventListener('keydown',e=>{
   if (!kjorer && (e.key===' '||e.key==='Enter')){ e.preventDefault(); start(); }
 });
@@ -6329,7 +6626,8 @@ window.RR={
     lagre(); oppdaterHud(); },
   nullstill(){ ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp',
     'rr-gjort','rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
-    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-aar'].forEach(k=>store.del(k)); },
+    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-aar'].forEach(k=>store.del(k));
+    sistSett=avtrykk(); },
   hintTekst(){ return hEl.style.display==='none'?'':hEl.textContent; },
   // Testkroker for døgnet: uten dem kan ingen sjekk se på byen om natta uten
   // å vente seksten minutter.

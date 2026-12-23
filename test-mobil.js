@@ -136,10 +136,51 @@ for (const [navn,w,h] of [['iPhone-format 390×844',390,844],['liten Android 360
   if (!vegg.overflyt.length) console.log('    ('+vegg.antall+' kortruter målt, alle innenfor)');
   await p.evaluate(()=>RR.lukkAlt());
 
+  // --- ekte fingertrykk: klikket som kommer ETTER pointerdown ------------------
+  // Testene over sender bare pointerdown. På 7 av 9 skjermer landet klikket fra det samme
+  // trykket på «Åpne» i menyen som nettopp dukket opp, så MENY startet et tilfeldig oppdrag.
+  {
+    const url=process.env.RR_URL||('file://'+__dirname+'/index.html');
+    await p.goto(url+(url.includes('?')?'&':'?')+'laerer');
+    sant('tittelsiden nevner ikke taster telefonen ikke har', !/WASD|Shift|Esc|mellomrom/.test(await p.innerText('#tittel')));
+    await p.tap('#startknapp');
+    await p.waitForFunction(()=>RR.tilstand.dAapen,null,{timeout:3000}).catch(()=>{});
+    let sagt='';
+    for (let i=0;i<8 && await p.evaluate(()=>RR.tilstand.dAapen);i++){
+      sagt+=await p.evaluate(()=>RR.dialogTekst()); await p.tap('#dialog .txt'); await p.waitForTimeout(90); }
+    sant('trykk på snakkebobla blar i den', !(await p.evaluate(()=>RR.tilstand.dAapen)));
+    sant('velkomsten nevner ikke WASD', !/WASD/.test(sagt) && /pilene/.test(sagt));
+    await p.tap('#ctl [data-t=meny]'); await p.waitForTimeout(350);
+    const m=await p.evaluate(()=>RR.tilstand);
+    sant('MENY åpner menyen i lærermodus, ikke et oppdrag', m.pause && !m.mAapen);
+    await p.evaluate(()=>{ RR.lukkAlt(); RR.aapneMinispill('P',RR.MINI.P); });
+    const bud=()=>p.evaluate(()=>+document.querySelector('#spillinner input[type=range]').value);
+    const b0=await bud(); await p.tap('#spillinner .fin[aria-label^="Ett trinn ned"]'); const b1=await bud();
+    await p.tap('#spillinner .fin[aria-label^="Ett trinn opp"]'); const b2=await bud();
+    sant('− og + flytter budet ett trinn', b1<b0 && b2===b0);
+    const fin=await p.evaluate(()=>{ const r=document.querySelector('#spillinner .fin').getBoundingClientRect(); return Math.min(r.width,r.height); });
+    sant('knappene ved skyveren er minst 44 px', fin>=44);
+  }
+
   sant('ingen JavaScript-feil på '+navn, sideFeil.length===0);
   sideFeil.slice(0,5).forEach(f=>console.log('      '+f));
   await p.close();
 }
+// PC og Chromebook med berøringsskjerm har taster OG fingre. De skal fortsatt få vite om tastene.
+{
+  // hasTouch i Playwright gjør fingeren til hovedpeker. Her skal musa være det, så bare berøringspunktene settes.
+  const k=await b.newContext({viewport:{width:1366,height:768}}); const p=await k.newPage();
+  await p.addInitScript(()=>Object.defineProperty(Navigator.prototype,'maxTouchPoints',{get:()=>10}));
+  await p.goto(process.env.RR_URL||('file://'+__dirname+'/index.html'));
+  sant('oppsettet er en PC med berøringsskjerm', await p.evaluate(()=>document.body.classList.contains('touch') && matchMedia('(pointer:fine)').matches));
+  sant('PC med berøringsskjerm får tastene på tittelsiden', /mellomrom/.test(await p.innerText('#tittel')));
+  await p.evaluate(()=>RR.start());
+  await p.waitForFunction(()=>RR.tilstand.dAapen,null,{timeout:3000}).catch(()=>{});
+  const sagt=await p.evaluate(()=>{ RR.handle(); RR.handle(); return RR.dialogTekst(); });
+  sant('og velkomsten nevner både WASD og pilene på skjermen', /WASD/.test(sagt) && /pilene på skjermen/.test(sagt));
+  await k.close();
+}
+
 await b.close();
 console.log('\n'+'='.repeat(58));
 console.log(feil? ('✗ '+feil+' feil av '+(ok+feil)) : ('✓ alle '+ok+' sjekker OK'));
