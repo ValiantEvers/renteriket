@@ -179,10 +179,11 @@ Kartverket. Makrotallene (styringsrente, boliglåns- og innskuddsrente, KPI og
 lønnsvekst) er oppdatert **15. oktober 2026** mot Norges Bank og SSB, og
 boliglåns- og innskuddsrenten på nytt **29. oktober 2026** (septembertall) og
 **27. november 2026** (oktobertall), KPI **10. november 2026** (oktobertall) og
-forbrukslånsrenten samme dag (2026K3). Med oktoberrenten (5,31 %, som i juli,
-august og september) binder **betjeningsevnen**, ikke
-gjeldsgraden, ved startlønna i oppdrag L. Vippepunktet er 5,18 %. Fasiten i
-oppdraget følger den
+forbrukslånsrenten samme dag (2026K3). Skattesatsene er for **2027**: vedtatt av
+Stortinget 14. desember 2026 og lest i vedtaksteksten **15. desember 2026**. Med
+2027-satsene og oktoberrenten (5,31 %) binder **gjeldsgraden** så vidt ved
+startlønna i oppdrag L. Vippepunktet er 5,35 % (5,18 % med 2026-satsene, og da
+bandt betjeningsevnen). Fasiten i oppdraget følger den
 skranken som faktisk binder, så den tåler neste renteendring.
 Tinglysingsgebyrene (545 kr for skjøte og 545 kr for pantedokument) er lest i
 Kartverkets prisliste for 2026 den **17. november 2026**. Budreglene i oppdrag O
@@ -193,15 +194,15 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 |---|---|---|
 | Alminnelig inntekt | 22 % | |
 | Aksjeinntekt | 37,84 % | 22 % × oppjusteringsfaktor 1,72 |
-| Trygdeavgift, lønn | 7,6 % | ned fra 7,7 % i 2025 |
+| Trygdeavgift, lønn | 7,5 % | ned fra 7,6 % i 2026 |
 | Frikortgrense | 100 000 kr | 100 000 f.o.m. 2025; 70 000 i 2024 |
-| Personfradrag | 114 540 kr | |
-| Minstefradrag, maks | 95 700 kr | 46 % av lønn |
-| Trinnskatt | fem trinn fra 226 100 kr | 1,7 % → 17,8 % |
+| Personfradrag | 121 155 kr | |
+| Minstefradrag, maks | 99 550 kr | 46 % av lønn |
+| Trinnskatt | fem trinn fra 235 150 kr | 1,7 % → 17,9 % |
 | Skjermingsrente | 3,6 % | **gjelder 2025.** 2026-satsen fastsettes i januar 2027 |
 | IPS, maks per år | 25 000 kr | 15 000 i 2025, hevet til 25 000 f.o.m. 2026 |
 | BSU | 10 % av inntil 27 500 kr, tak 300 000 kr | t.o.m. året du fyller 33 |
-| Formuesskatt | bunnfradrag 1 900 000 kr, 1,0 % | omlagt mellom stat og kommune i 2026, samlet sats uendret |
+| Formuesskatt | bunnfradrag 1 990 000 kr, 1,0 % | omlagt mellom stat og kommune i 2026, samlet sats uendret |
 | Primærbolig, formuesverdi | 25 % opp til 14 mill., 70 % over | grensen hevet fra 10 mill. f.o.m. 2026 |
 | Egenkapitalkrav bolig | 10 % | ned fra 15 % ved årsskiftet 2024/25 |
 | Maks gjeldsgrad | 5 × brutto årsinntekt | uendret, og det er ofte denne som binder |
@@ -212,7 +213,7 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 | OTP, minimum | 2 % fra første krone | |
 | Styringsrente | 4,50 % | hevet 24. september 2026 |
 | Boliglånsrente | 5,31 % | snitt utestående, oktober 2026 (SSB) |
-| Studielånsrente, flytende | 4,71 % | november og desember 2026 (Lånekassen). **4,784 % fra 1. januar 2027** |
+| Studielånsrente, flytende | 4,784 % | januar og februar 2027 (Lånekassen) |
 | Skattetrekk | 10,5 måneder | ingenting i feriemåneden, halvt i desember |
 | Feriepenger | minst 10,2 % | ferieloven § 10 |
 | Dagpenger, krav til inntekt | 1,5 G siste 12 måneder | folketrygdloven § 4-4 (eller 3 G siste 36) |
@@ -428,7 +429,7 @@ om dette under «Personvern». Lærersiden, julekalenderen, øvingsrommet og Han
 
 ## Testing
 
-Femten filer, 1869 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Femten filer, 1892 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.

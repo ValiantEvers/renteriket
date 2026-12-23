@@ -373,7 +373,7 @@ body:not(.touch) #pauseknapp{display:block}
   <span class="chip" id="kontant"><span class="ikon">💰</span><b>0 kr</b></span>
   <span class="chip" id="gjeld" style="display:none"><span class="ikon">⛓</span>Gjeld <b>0 kr</b></span>
   <span class="chip" id="trivsel" title="Trivsel"><span class="ikon">♥</span><span class="sr">Trivsel </span><b>50</b></span>
-  <span class="chip" id="dato"><b>jan 2026</b></span>
+  <span class="chip" id="dato"><b>jan 2027</b></span>
 </div>
 <canvas id="minimap" width="236" height="196"></canvas>
 <div id="oppdragsboks"><div class="tit" id="obtit">Oppdrag</div><div class="mal" id="obmal"></div></div>
@@ -438,26 +438,26 @@ body:not(.touch) #pauseknapp{display:block}
 //  Sjekk på nytt hvert år i januar — se README, avsnittet «Årlig ettersyn».
 // =====================================================================
 const SATSER = {
-  aar: 2026,
-  sjekket: '2026-08-17',
+  aar: 2027,
+  sjekket: '2026-12-15',             // skattesatsene: Stortingets skattevedtak for 2027 (2026-12-14)
 
   // --- inntektsskatt ---
-  alminnelig: 0.22,                  // sats på alminnelig inntekt (2026)
-  oppjustering: 1.72,                // oppjusteringsfaktor aksjeinntekt (2026)
+  alminnelig: 0.22,                  // sats på alminnelig inntekt (2027)
+  oppjustering: 1.72,                // oppjusteringsfaktor aksjeinntekt (2027)
   get aksjeskatt(){ return this.alminnelig*this.oppjustering; },   // 0,3784 = 37,84 %
-  trygdeavgift: 0.076,               // lønn, 17–69 år (2026; var 7,7 % i 2025)
-  trygdNedre: 99650,                 // nedre grense trygdeavgift (2026)
+  trygdeavgift: 0.075,               // lønn, 17–69 år (2027; var 7,6 % i 2026)
+  trygdNedre: 99650,                 // nedre grense trygdeavgift (2027, uendret)
   trygdOpptrapping: 0.25,            // sats i opptrappingssonen
   frikort: 100000,                   // frikortgrense (100 000 f.o.m. 2025; 70 000 i 2024)
-  personfradrag: 114540,             // (2026)
-  minstefradragSats: 0.46,           // lønn (2026)
-  minstefradragMaks: 95700,          // lønn (2026)
-  trinn: [                           // trinnskatt 2026: innslagspunkt + sats
-    {fra:226100,  sats:0.017},
-    {fra:318300,  sats:0.040},
-    {fra:725050,  sats:0.137},
-    {fra:980100,  sats:0.168},
-    {fra:1467200, sats:0.178}
+  personfradrag: 121155,             // (2027)
+  minstefradragSats: 0.46,           // lønn (2027)
+  minstefradragMaks: 99550,          // lønn (2027)
+  trinn: [                           // trinnskatt 2027: innslagspunkt + sats
+    {fra:235150,  sats:0.017},
+    {fra:331050,  sats:0.040},
+    {fra:754050,  sats:0.137},
+    {fra:1019300, sats:0.169},
+    {fra:1525900, sats:0.179}
   ],
 
   trekkmaaneder: 10.5,               // skattetrekket tas over 10,5 måneder: ingenting i feriemåneden, halvt i desember
@@ -469,16 +469,16 @@ const SATSER = {
   skjermingsrenteAar: 2025,
   askAksjeandel: 0.80,               // fond må ha MER enn 80 % aksjeandel for å kunne ligge på ASK
   fondRenteGrense: 0.20,             // under 20 % aksjeandel: alt skattlegges som renteinntekt
-  ipsMaks: 25000,                    // maks årlig innskudd IPS (2026; hevet fra 15 000 i 2025)
+  ipsMaks: 25000,                    // maks årlig innskudd IPS (2027; 15 000 t.o.m. 2025)
   ipsAlder: 62,                      // tidligste uttaksalder
-  bsuMaks: 27500,                    // maks årlig sparing BSU (2026)
+  bsuMaks: 27500,                    // maks årlig sparing BSU (2027)
   bsuTotal: 300000,                  // maks samlet BSU-sparing
   bsuFradrag: 0.10,                  // skattefradragets sats
   bsuAlder: 33,                      // t.o.m. året du fyller 33
   get bsuMaksFradrag(){ return this.bsuMaks*this.bsuFradrag; },   // 2 750 kr
 
-  // --- formuesskatt (2026) ---
-  formueBunn: 1900000,
+  // --- formuesskatt (2027) ---
+  formueBunn: 1990000,
   formueSats1: 0.010,                // 0,35 % kommune + 0,65 % stat
   formueTrinn2: 21500000,
   formueSats2: 0.011,
@@ -529,8 +529,9 @@ const SATSER = {
                                      // 2 prosent i 2029» (KPI-JAE). Kort 30. Følger neste PPR.
   boliglaansrente: 0.0531,           // snitt utestående, oktober 2026 (SSB tab. 10745,
                                      // publ. 27.11.2026; også 5,31 i juli, august og september).
-                                     // Over 5,18 % binder betjeningsevnen, ikke gjeldsgraden,
-                                     // ved startlønna i oppdrag L. Fasiten der følger skranken.
+                                     // Over 5,35 % binder betjeningsevnen, ikke gjeldsgraden,
+                                     // ved startlønna i oppdrag L (5,18 % med 2026-satsene).
+                                     // Fasiten der følger skranken.
   boliglaansrenteMaaned: '2026-10',  // måneden `boliglaansrente` gjelder (satser-tabellen)
   innskuddsrente: 0.0319,            // snitt husholdninger, oktober 2026 (SSB tab. 11018,
                                      // publ. 27.11.2026; 3,16 i september, 3,14 i august)
@@ -547,10 +548,8 @@ const SATSER = {
                                      // rente, 2026K3 (publ. 29.10.2026; 22,6 i 2026K2 og
                                      // 23,0 i 2025K3). Dette er den riktige av SSBs to
                                      // serier for det spillet viser.
-  studielaansrente: 0.04707,         // Lånekassens flytende rente, november og desember 2026. Regnet ut fra
-                                     // «økning på 0,077 prosentpoeng» til 4,784 % fra 01.01.2027
-                                     // (lanekassen.no 10.11.2026)
-  studielaansrenteMaaned: '2026-12', // måneden `studielaansrente` gjelder
+  studielaansrente: 0.04784,         // Lånekassens flytende rente i januar og februar 2027 (lanekassen.no 10.11.2026)
+  studielaansrenteMaaned: '2027-01', // måneden `studielaansrente` gjelder
   forbrukslaansrenteKvartal: '2026K3', // kvartalet `forbrukslaansrente` gjelder (satser-tabellen)
   lonnsvekst: 0.043,                 // nominell årslønnsvekst 2026 (SSB Konjunkturtendensene
                                      // 15.09.2026; 4,4 % i juni-utgaven, = frontfagsrammen
@@ -1576,7 +1575,10 @@ let kronikk   = (()=>{ const v=store.get('rr-kronikk');
 let livsstil  = lesObj('rr-livsstil');          // kjøpte kosmetiske ting
 let stat      = Object.assign({skritt:0,mnd:0,kaffe:0,tapt:0,tjent:0,forsok:0,riktig:0},
                               lesObj('rr-stat'));
-let mnd       = lesTall('rr-mnd',0);            // antall måneder spilt (januar i SATSER.aar = 0)
+let mnd       = lesTall('rr-mnd',0);            // antall måneder spilt (januar i startAar = 0)
+// Året spillet begynte. Uten det hopper lagrede spill ett år fram når SATSER.aar økes.
+// Lagringer fra før 2027-satsene mangler nøkkelen, og de begynte alle i 2026.
+let startAar  = mnd===0 ? SATSER.aar : Math.min(SATSER.aar,Math.max(2026,Math.floor(lesTall('rr-aar',2026))));
 let besokt    = lesSett('rr-besokt');           // bygninger du har vært inni
 // BSU og IPS er BUNDET kapital. Lå de i buffer og portefølje, brukte spillet
 // BSU-pengene til å betale tannlegen og lot deg selge IPS i Fondsbutikken —
@@ -1612,7 +1614,7 @@ function lagre(){
   store.set('rr-innskutt',innskutt); store.set('rr-xp',xp);
   store.set('rr-gjort',[...lostGjort]); store.set('rr-kort',[...funnetKort]);
   store.set('rr-kronikk',kronikk); store.set('rr-livsstil',livsstil);
-  store.set('rr-stat',stat); store.set('rr-mnd',mnd);
+  store.set('rr-stat',stat); store.set('rr-mnd',mnd); store.set('rr-aar',startAar);
   store.set('rr-besokt',[...besokt]); store.set('rr-lonn',bruttoAar);
   store.set('rr-jobb',harJobb);
   store.set('rr-bsu',bsuSaldo); store.set('rr-ips',ipsSaldo);
@@ -1736,9 +1738,10 @@ function gamleSatser(){ const naa=new Date().getFullYear();
 // Kalenderen. Én måned går på 75 sekunder spilt tid.
 const SEK_PER_MND=75;
 let mndKlokke=Number.isFinite(stat.klokke) ? clamp(stat.klokke,0,SEK_PER_MND) : 0;   // lagres i rr-stat
-// Byen starter i januar i satsåret, så lønnsslippen og satsene alltid gjelder samme år.
-function datoTekst(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MND[m]+' '+a; }
-function datoLang(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MNDLANG[m]+' '+a; }
+// Et nytt spill starter i januar i satsåret. Et lagret spill beholder kalenderen sin, også når satsene byttes.
+function kalenderAar(){ return (mnd===0?SATSER.aar:startAar)+Math.floor(mnd/12); }
+function datoTekst(){ return MND[mnd%12]+' '+kalenderAar(); }
+function datoLang(){ return MNDLANG[mnd%12]+' '+kalenderAar(); }
 
 function nyMaaned(){
   if (harJobb) naboer();              // en eldre lagring får naboene regnet fram til i går, ikke til i morgen
@@ -3650,8 +3653,8 @@ MINI.L=(v)=>{
         const navn={gjeldsgrad:'gjeldsgraden',egenkapital:'egenkapitalkravet',
                     betjeningsevne:'betjeningsevnen'};
         // Fasiten følger skranken som FAKTISK binder. Den var skrevet for
-        // gjeldsgraden alene, og ble feil da augustrenta (5,31 %) passerte
-        // vippepunktet 5,18 % ved startlønna, og for alle med lønn over ~540 000,
+        // gjeldsgraden alene, og ble feil da augustrenta 2026 (5,31 %) passerte
+        // vippepunktet (5,18 % da, 5,35 % med 2027-satsene) ved startlønna, og for alle med lønn over ~540 000,
         // der egenkapitalen binder. Alle tre grenene testes i test-oppdrag.js.
         const stressAndel=nf0.format(ram.stresstermin/ram.nettoPerMnd*100)+' % av netto lønn';
         const forklaring={
@@ -6696,13 +6699,13 @@ function tegnPause(){
         // ellers skriver spillet den gamle tilstanden tilbake noen sekunder senere.
         ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp','rr-gjort',
          'rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
-         'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips'].forEach(kk=>store.del(kk));
+         'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-aar'].forEach(kk=>store.del(kk));
         sistSett=avtrykk();
         kontanter=0; buffer=0; portefolje=0; gjeld=0; innskutt=0; xp=0;
         bsuSaldo=0; ipsSaldo=0;
         lostGjort=new Set(); funnetKort=new Set(); kronikk=[]; livsstil={};
         stat={skritt:0,mnd:0,kaffe:0,tapt:0,tjent:0,forsok:0,riktig:0};
-        mnd=0; mndKlokke=0; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
+        mnd=0; startAar=SATSER.aar; mndKlokke=0; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
         indeks=100; indeksHist=[100]; aktivt=null;
         sp.x=START_POS.x; sp.y=START_POS.y;
         pauseEl.style.display='none'; dempMusikk(false);
@@ -6711,8 +6714,9 @@ function tegnPause(){
   }
   if (pauseFane==='satser'){
     k.appendChild(U.kort('SATSER BRUKT I SPILLET — '+SATSER.aar,
-      U.tips(gamleSatser()+'Verifisert '+SATSER.sjekket+' mot Skatteetaten, Finansdepartementet, '+
-        'Finanstilsynet, Norges Bank, SSB, NAV og Kartverket. '+
+      U.tips(gamleSatser()+'Skattesatsene er lest i Stortingets vedtak '+SATSER.sjekket+'. Resten kommer fra '+
+        'Skatteetaten, Finanstilsynet, Norges Bank, SSB, NAV og Kartverket, og ble sjekket '+
+        'mellom juli og november 2026. '+
         'Alt regelverk endres. Sjekk alltid mot kilden før du gjør noe med egne penger.'),
       U.tab(['Post','Verdi'],[
       ['Alminnelig inntekt',pst2(SATSER.alminnelig)],
@@ -7059,7 +7063,7 @@ window.RR={
     lagre(); oppdaterHud(); },
   nullstill(){ ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp',
     'rr-gjort','rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
-    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips'].forEach(k=>store.del(k));
+    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-aar'].forEach(k=>store.del(k));
     sistSett=avtrykk(); },
   hintTekst(){ return hEl.style.display==='none'?'':hEl.textContent; },
   // Testkroker for døgnet: uten dem kan ingen sjekk se på byen om natta uten

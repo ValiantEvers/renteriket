@@ -8,7 +8,7 @@ let ok=0, feil=0;
 function sant(n,x){ if (x) ok++; else { feil++; console.log('  ✗ '+n); } }
 const NØKLER=['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp',
   'rr-gjort','rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt',
-  'rr-lonn','rr-jobb','rr-indeks','rr-indekshist','rr-vol','rr-mute','rr-bsu','rr-ips'];
+  'rr-lonn','rr-jobb','rr-indeks','rr-indekshist','rr-vol','rr-mute','rr-bsu','rr-ips','rr-aar'];
 
 (async()=>{
 const b=await chromium.launch({executablePath:CHROMIUM,args:['--no-sandbox']});
@@ -38,6 +38,27 @@ sant('løste oppdrag huskes', f2.gjort.length===f1.gjort.length && f2.gjort.incl
 sant('XP huskes', f2.xp===f1.xp);
 sant('at du har jobb huskes', f2.harJobb===true);
 sant('markedsindeksen huskes', Math.abs(f2.indeks-f1.indeks)<1e-6);
+
+console.log('\n=== NYE SATSER FLYTTER IKKE KALENDEREN I ET LAGRET SPILL ===');
+{
+  const aar=await p.evaluate(()=>RR.SATSER.aar);
+  const dato=async lagret=>{
+    await p.evaluate(()=>RR.nullstill());
+    await p.evaluate(l=>Object.entries(l).forEach(([k,v])=>localStorage.setItem(k,String(v))),lagret);
+    await p.reload();
+    await p.evaluate(()=>RR.start());
+    await p.waitForTimeout(300);
+    return p.evaluate(()=>document.querySelector('#dato b').textContent);
+  };
+  const har=(t,a)=>new RegExp('\\b'+a+'\\b').test(t);
+  sant('lagring uten startår begynte i 2026', har(await dato({'rr-mnd':2}),2026));
+  sant('fjorten måneder ut i den er det 2027', har(await dato({'rr-mnd':14}),2027));
+  sant('lagret startår gjelder', har(await dato({'rr-mnd':2,'rr-aar':2026}),2026));
+  sant('et spill fra satsåret står i satsåret', har(await dato({'rr-mnd':2,'rr-aar':aar}),aar));
+  sant('nytt spill starter i satsåret', har(await dato({}),aar));
+  sant('uspilt lagring følger satsåret', har(await dato({'rr-mnd':0,'rr-aar':2026}),aar));
+  sant('et umulig startår gir ikke en umulig dato', har(await dato({'rr-mnd':2,'rr-aar':42}),2026));
+}
 
 console.log('\n=== ØDELAGT LAGRING TAR IKKE NED SPILLET ===');
 // Hver nøkkel settes til noe som IKKE er den typen spillet forventer, én om
