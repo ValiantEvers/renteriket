@@ -126,9 +126,10 @@ du finner. Til slutt er den en lesbar oppsummering av alt spillet har lært deg.
 ## Kontroller
 
 - **WASD / piltaster**: gå · **Shift**: løp
-- **Mellomrom / Enter**: snakk, gå inn, handle
-- **Esc**: meny · **M**: lyd av/på
-- **Mobil:** styrekors nede til venstre, HANDLE og MENY nede til høyre. Formue,
+- **Mellomrom / Enter**: snakk, gå inn, handle, og trykk på knappen som har fokus (Tab flytter den)
+- **Esc**: meny, eller lukk det som er åpent · **M**: lyd av/på
+- **Mobil:** styrekors nede til venstre, HANDLE og MENY nede til høyre. Et trykk på
+  snakkebobla blar i den, og − og + ved hver skyver flytter ett trinn. Formue,
   kontanter og klokke oppe til venstre, klar av minikartet; XP og hintstripe over
   knappene.
 
@@ -382,7 +383,7 @@ om dette under «Personvern». Lærersiden, julekalenderen, øvingsrommet og Han
 
 ## Testing
 
-Tretten filer, 1542 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Tretten filer, 1644 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.
@@ -691,6 +692,31 @@ omkostninger», en ny rad viser høyeste bud fra `F.maksBud`, og «Du mangler» 
 regner med omkostningene. Funnet ble oppdrag O, og oppdrag P tar det samme regnestykket
 med fellesgjeld. Visningsboligen brukte i tillegg
 1 000 kr skrevet inn for «tinglysing og gebyrer»; den leser nå `SATSER`.
+
+### Ni funnet av å spille uten snarveier (2026-12-23)
+
+Tretten agenter spilte spillet med ekte taster, mus og fingre i stedet for `window.RR`.
+Alle 1542 sjekker var grønne mens dette var galt:
+
+1. **Verken mellomrom eller Enter virket på en eneste knapp.** «Ja — la oss ta oppdraget» sto
+   markert, og neste mellomrom lukket samtalen uten at oppdraget startet. Testen for dette
+   sendte en kunstig tast og kalte så `b.click()` selv. Nå trykker den på ekte taster, og ett
+   oppdrag løses fra START bare med tastatur.
+2. **«Lukk», Esc og MENY kastet et løst oppdrag.** Bare «Ferdig» lagret seieren.
+3. **Fasiten lå utenfor skjermen** i 27 av 63 seire, fordi `seier()` rullet feil element.
+   `visNytt()` er nå den ene regelen for rulling, og `test-oppdrag.js` måler alle seksten.
+4. **Oppdrag A gjorde deg ikke ansatt**, så den som ikke fant «Ta jobben», hadde 0 kr resten av spillet.
+5. **Oppdragsboksen dekket halve minikartet på PC**, og menyknappen var usynlig der.
+6. **Gro og Bente tilbød det gamle oppdraget** når boksen sa at de hadde det neste (D og P).
+7. **MENY startet et tilfeldig oppdrag i lærermodus** på 7 av 9 telefonstørrelser: klikket etter
+   trykket landet på menyen som nettopp åpnet seg.
+8. **Forklaringen på et galt svar forsvant etter 5–7 sekunder**, midt i lesingen.
+9. **To faner skrev over hverandre.** Undersidene åpnes i ny fane og lenker tilbake til spillet.
+   Før hver lagring sammenligner spillet med det fanen selv leste eller skrev sist (`avtrykk()`).
+   Er det endret, skriver ikke fanen mer, men laster på nytt.
+
+Lærdommen er den samme som for startposisjonen: en test som handler gjennom `RR`, beviser at
+regnestykket er riktig, ikke at en spiller kommer fram til det.
 
 ## Om universet
 

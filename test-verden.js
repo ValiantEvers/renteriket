@@ -703,8 +703,8 @@ console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
 }
 
 console.log('\n=== LØST OPPDRAG A, MEN IKKE ANSATT (playtest F1) ===');
-// Løser du A gjennom Solveigs DIALOG, blir oppdraget merket gjort mens ansettelsen
-// fortsatt ligger bak «Ta jobben» inne i BYGNINGEN. Da står harJobb=false, og før
+// Fra 2026-12-23 gjør oppdrag A deg ansatt (test-oppdrag.js). Hintet er til for eldre lagringer,
+// der A er løst mens ansettelsen lå bak «Ta jobben» inne i BYGNINGEN. Da står harJobb=false, og før
 // 2026-08-17 var hintstripa da helt tom: målt 12 månedsskift med kontanter, gjeld
 // og formue 0 → 0. Denne sjekken dekker BEGGE tilstander, for et hint som alltid
 // vises er like ubrukelig som et som aldri vises.
@@ -743,6 +743,38 @@ console.log('\n=== LØST OPPDRAG A, MEN IKKE ANSATT (playtest F1) ===');
   const vedBygg=await p.evaluate(()=>RR.hintTekst());
   sant('står du ved en bygning vinner bygningshintet', !/Ta jobben/i.test(vedBygg));
   await p.evaluate(()=>{ RR.nullstill(); RR.sett({harJobb:true}); });
+}
+
+console.log('\n=== VEIVISEREN: KARTET, MENYEN OG FIGURENE SIER DET SAMME ===');
+{
+  await p.evaluate(()=>{ RR.lukkAlt(); RR.nullstill(); });
+  await p.reload();
+  await p.evaluate(()=>RR.start());
+  await p.waitForFunction(()=>RR.tilstand.dAapen,null,{timeout:3000}).catch(()=>{});
+  await p.evaluate(()=>RR.lukkAlt());
+  const f=await p.evaluate(()=>{ const r=i=>document.getElementById(i).getBoundingClientRect();
+    return {kart:r('minimap').bottom, boks:r('oppdragsboks').top, meny:r('pauseknapp').width}; });
+  sant('oppdragsboksen dekker ikke minikartet på PC ('+f.kart+' / '+f.boks+')', f.boks>=f.kart);
+  sant('menyknappen er synlig på PC', f.meny>0);
+  await p.click('#pauseknapp');
+  sant('den åpner menyen', await p.evaluate(()=>RR.tilstand.pause));
+  await p.keyboard.press('Escape'); await p.keyboard.press('Space'); await p.waitForTimeout(80);
+  sant('mellomrom etterpå åpner den ikke igjen', !(await p.evaluate(()=>RR.tilstand.pause)));
+  // Gro og Bente har to oppdrag hver. De tilbød det gamle om igjen mens boksen viste til det nye.
+  await p.evaluate(()=>RR.lukkAlt());
+  for (const id of await p.evaluate(()=>RR.OPPDRAG.map(o=>o.id))){
+    const fig=await p.evaluate(i=>{ const o=RR.OPPDRAG.find(x=>x.id===i); RR.lukkAlt();
+      return RR.FOLK.find(x=>x.id===o.figur).skjul ? null : o.figur; },id);
+    if (fig){
+      const tilbud=await p.evaluate(g=>{ RR.tilFigur(g); RR.handle();
+        for (let i=0;i<9 && !RR.dialogValg().length;i++) RR.handle(); return RR.dialogValg()[0]||''; },fig);
+      sant(fig+' tilbyr oppdrag '+id+' når det er neste («'+tilbud.slice(0,40)+'»)', tilbud.indexOf('('+id+':')>=0);
+    }
+    await p.evaluate(i=>{ RR.lukkAlt(); RR.loesOppdrag(i); },id);
+  }
+  await p.evaluate(()=>RR.sett({xp:400}));
+  await p.waitForTimeout(600);                   // bredden er animert (0,4 s)
+  sant('XP-stolpen synes', await p.evaluate(()=>document.getElementById('xpfill').getBoundingClientRect().width>1));
 }
 
 await b.close();
