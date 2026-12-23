@@ -149,22 +149,34 @@ console.log('\n=== ENTER OG MELLOMROM AKTIVERER, OG FOKUS ER SYNLIG ===');
 {
   await p.evaluate(()=>{ RR.lukkAlt(); RR.aapneMinispill('B',RR.MINI.B); });
   await p.waitForTimeout(300);
-  // finn første brikke, gi den fokus, og sjekk at Enter faktisk veksler den
-  const veksler=await p.evaluate(async ()=>{
-    const b=document.querySelector('#spillinner .brikke');
-    b.focus();
-    const fokusert=document.activeElement===b;
-    const for1=b.classList.contains('valgt');
-    b.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-    b.click();                                   // det Enter gjør på en <button>
-    await new Promise(r=>setTimeout(r,80));
-    const etter=b.classList.contains('valgt');
-    const s=getComputedStyle(b);
-    return {fokusert, endret:for1!==etter, tag:b.tagName};
-  });
-  sant('brikkene er ekte knapper', veksler.tag==='BUTTON');
-  sant('en brikke kan få tastaturfokus', veksler.fokusert);
-  sant('aktivering veksler brikken', veksler.endret);
+  // EKTE tastetrykk. Før sendte denne testen en kunstig keydown og kalte så b.click() selv, så
+  // den var grønn i fem måneder mens verken Enter eller mellomrom virket på en eneste knapp.
+  const brikke=()=>p.evaluate(()=>{ const b=document.querySelector('#spillinner .brikke');
+    return {tag:b.tagName, valgt:b.classList.contains('valgt'), fokus:document.activeElement===b}; });
+  await p.evaluate(()=>document.querySelector('#spillinner .brikke').focus());
+  const v0=await brikke();
+  await p.keyboard.press('Enter'); const v1=await brikke();
+  await p.keyboard.press('Space'); const v2=await brikke();
+  sant('brikkene er ekte knapper', v0.tag==='BUTTON');
+  sant('en brikke kan få tastaturfokus', v0.fokus);
+  sant('Enter veksler brikken', v0.valgt!==v1.valgt);
+  sant('mellomrom veksler den tilbake', v1.valgt!==v2.valgt);
+  await p.evaluate(()=>{ RR.lukkAlt(); RR.vekslePause(); });
+  await p.evaluate(()=>[...document.querySelectorAll('#pause .fane button')].find(b=>/Statistikk/.test(b.textContent)).focus());
+  await p.keyboard.press('Enter');
+  sant('Enter bytter fane i menyen', /MÅNEDER SPILT/i.test(await p.evaluate(()=>document.getElementById('pauseinner').textContent)));
+  await p.evaluate(()=>{ RR.lukkAlt(); RR.aapneMinispill('D',RR.MINI.D); });
+  await p.evaluate(()=>document.querySelector('#spillinner input[type=range]').focus());
+  await p.keyboard.press('Escape');
+  sant('Esc lukker oppdraget også når en skyver har fokus', !(await p.evaluate(()=>RR.tilstand.mAapen)));
+  const navnlos=[];
+  for (const id of ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'])
+    navnlos.push(...await p.evaluate(i=>{ RR.lukkAlt(); RR.aapneMinispill(i,RR.MINI[i]);
+      return [...document.querySelectorAll('#spillinner input[type=range]')]
+        .filter(x=>!(x.labels&&x.labels.length&&x.labels[0].textContent.trim())||!x.getAttribute('aria-valuetext')).map(x=>i+':'+x.id); },id));
+  sant('alle skyvere har navn og verdi for skjermlesere', navnlos.length===0);
+  if (navnlos.length) console.log('      uten: '+navnlos.join(', '));
+  await p.evaluate(()=>{ RR.lukkAlt(); RR.aapneMinispill('B',RR.MINI.B); });
   const ring=await p.evaluate(()=>{
     const b=document.querySelector('#spillinner .knapp');
     b.focus();
@@ -179,6 +191,35 @@ console.log('\n=== ENTER OG MELLOMROM AKTIVERER, OG FOKUS ER SYNLIG ===');
     return regel;
   });
   sant('det finnes en :focus-visible-regel som gir synlig omriss', ring);
+}
+
+console.log('\n=== FRA START TIL LØST OPPDRAG, BARE MED TASTATUR ===');
+// Slik en spiller gjør det. «Ja — la oss ta oppdraget» sto markert, og neste mellomrom lukket
+// samtalen uten at noe startet. RR leses her, men brukes aldri til å handle.
+{
+  const q=await b.newPage({viewport:{width:1366,height:700}});
+  await q.goto(process.env.RR_URL||('file://'+__dirname+'/index.html'));
+  await q.evaluate(()=>localStorage.clear()); await q.reload();
+  await q.keyboard.press('Enter');
+  await q.waitForFunction(()=>RR.tilstand.dAapen,null,{timeout:3000}).catch(()=>{});
+  for (let i=0;i<8 && await q.evaluate(()=>RR.tilstand.dAapen);i++){ await q.keyboard.press('Space'); await q.waitForTimeout(60); }
+  // Startposisjonen er noen skritt unna Solveig. Gå til stripa nederst sier at hun er i nærheten.
+  await q.keyboard.down('w');
+  await q.waitForFunction(()=>/SOLVEIG/.test(RR.hintTekst()),null,{timeout:3000}).catch(()=>{});
+  await q.keyboard.up('w'); await q.waitForTimeout(250);
+  for (let i=0;i<8 && !(await q.evaluate(()=>RR.dialogValg().length));i++){ await q.keyboard.press('Space'); await q.waitForTimeout(80); }
+  sant('Solveig tilbyr oppdraget', (await q.evaluate(()=>RR.dialogValg().length))===2);
+  await q.waitForFunction(()=>document.activeElement.tagName==='BUTTON',null,{timeout:2000}).catch(()=>{});
+  await q.keyboard.press('Space'); await q.waitForTimeout(120);
+  sant('mellomrom på «Ja» starter oppdrag A', (await q.evaluate(()=>RR.tilstand.mAapen))==='A');
+  const til=async re=>{ for (let i=0;i<40;i++){ await q.keyboard.press('Tab');
+    if (re.test(await q.evaluate(()=>document.activeElement.tagName==='BUTTON'?document.activeElement.textContent:''))) return true; } return false; };
+  sant('Tab når «Åpne slippen»', await til(/Åpne slippen/)); await q.keyboard.press('Enter'); await q.waitForTimeout(100);
+  const svar=await q.evaluate(()=>String(Math.round((1-RR.F.marginalskatt(RR.tilstand.bruttoAar))*1000)));
+  sant('Tab når riktig svar', await til(new RegExp('^\\D*'+svar+'\\D'))); await q.keyboard.press('Enter'); await q.waitForTimeout(100);
+  sant('Tab når «Ferdig»', await til(/Ferdig/)); await q.keyboard.press('Space'); await q.waitForTimeout(150);
+  sant('oppdrag A er løst uten mus', (await q.evaluate(()=>RR.tilstand.gjort.join()))==='A');
+  await q.close();
 }
 
 console.log('\n=== BETYDNING LIGGER IKKE I FARGE ALENE ===');

@@ -24,6 +24,20 @@ async function skyv(p,id,verdi){
     e.value=String(v); e.dispatchEvent(new Event('input',{bubbles:true})); return true;
   },[id,verdi]);
 }
+// Fasiten er poenget med oppdraget. I 27 av 63 seire lå den utenfor skjermen (målt 2026-12-23),
+// fordi seier() rullet feil element. Sjekkes derfor før hvert eneste «Ferdig»-trykk.
+let vunnet=0;
+async function ferdig(p){
+  vunnet++;
+  await p.waitForTimeout(60);
+  const r=await p.evaluate(()=>{
+    const f=[...document.querySelectorAll('#spillinner .fasit')].pop(), k=document.querySelector('#spillinner .mfot.ferdig button');
+    return {topp:f?Math.round(f.getBoundingClientRect().top):null, bunn:k?Math.round(k.getBoundingClientRect().bottom):null, h:innerHeight}; });
+  const id=await p.evaluate(()=>RR.tilstand.mAapen);
+  sant(id+': fasitens første linje og «Ferdig» er på skjermen ('+r.topp+' / '+r.bunn+' av '+r.h+')',
+    r.topp!==null && r.topp>=0 && r.topp<r.h-60 && r.bunn!==null && r.bunn<=r.h);
+  return await klikkTekst(p,'Ferdig');
+}
 async function harSeier(p){ return await p.evaluate(()=>RR.harSeier()); }
 async function tekst(p){ return await p.evaluate(()=>RR.minispillTekst()); }
 async function apne(p,id){
@@ -34,7 +48,7 @@ async function apne(p,id){
 
 (async()=>{
 const b=await chromium.launch({executablePath:CHROMIUM,args:['--no-sandbox']});
-const p=await b.newPage({viewport:{width:1280,height:900}});
+const p=await b.newPage({viewport:{width:1280,height:680}});
 const sideFeil=[];
 p.on('pageerror',e=>sideFeil.push(e.message));
 await p.goto(process.env.RR_URL||('file://'+__dirname+'/index.html'));
@@ -76,7 +90,7 @@ console.log('\n=== A — Den første lønnsslippen ===');
   sant('fant og klikket riktig marginalskatt-alternativ ('+riktig+' kr)', klikket===true);
   await p.waitForTimeout(140);
   sant('A gir seier', await harSeier(p));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('A er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('A'));
   // og feil svar skal ikke gi seier
   await apne(p,'A');
@@ -122,7 +136,7 @@ console.log('\n=== B — Budsjettet som holder ===');
     await p.waitForTimeout(150);
     sant('B gir seier med den optimale kombinasjonen', await harSeier(p));
     sant('fasiten nevner regelen om fast trekk', /fast trekk til sparing/.test(await tekst(p)));
-    await klikkTekst(p,'Ferdig');
+    await ferdig(p);
     sant('B er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('B'));
   }
   // «kutt alt» skal IKKE holde — da faller livskvaliteten under kravet
@@ -158,7 +172,7 @@ console.log('\n=== C — Bufferstormen ===');
   sant('tre måneders buffer gir seier', await harSeier(p));
   const t2=await tekst(p);
   sant('regnskapet viser tapt realavkastning', /Tapt realavkastning/.test(t2));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('C er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('C'));
 }
 
@@ -182,7 +196,7 @@ console.log('\n=== D — Rentetrappa ===');
   sant('fasiten sammenligner innbetalte beløp, ikke månedsbeløp', /ganger så mye/.test(t));
   sant('fasiten viser også «samme beløp, ti år senere»-regnestykket',
     /Snu det andre veien/.test(t));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('D er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('D'));
 }
 
@@ -226,7 +240,7 @@ console.log('\n=== E — Gjeldsraset ===');
   sant('snøballmetoden koster faktisk noe her (ikke 0 kr)',
     !/snøballmetoden gir[\s\S]{0,40}0 kr/.test(t) && /koster/.test(t));
   sant('fasiten sier at gjeld kommer før sparing', /garantert/.test(t));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('E er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('E'));
 }
 
@@ -251,7 +265,7 @@ console.log('\n=== F — Inflasjonstyven ===');
   await p.waitForTimeout(160);
   sant('globalt indeksfond gir seier', await harSeier(p));
   sant('fasiten gir Fisher-formelen', /\(1\+r\)\/\(1\+i\)/.test(await tekst(p)));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('F er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('F'));
 }
 
@@ -303,7 +317,7 @@ console.log('\n=== G — Kurven som lurer ===');
   await p.waitForTimeout(200);
   sant('G gir seier når alle tre står trygt', await harSeier(p));
   sant('fasiten sier at horisonten bestemmer', /Horisonten bestemmer/.test(await tekst(p)));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('G er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('G'));
 }
 
@@ -332,7 +346,7 @@ console.log('\n=== H — Ikke alt i én kurv ===');
   sant('H viser skyggeporteføljene', /Alt i teknologi/.test(t)&&/Alt i globalt indeksfond/.test(t));
   sant('H gir seier med en spredt portefølje', await harSeier(p));
   sant('fasiten viser at risikoen flater ut, ikke går til null', /uendelig mange/.test(t));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('H er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('H'));
 }
 
@@ -359,7 +373,7 @@ console.log('\n=== I — Gebyrlekkasjen ===');
   const t=await tekst(p);
   sant('fasiten sammenligner med Oljefondets kostnad', /Oljefondet/.test(t));
   sant('fasiten sier at gebyret er det eneste man vet sikkert', /eneste størrelsen/.test(t));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('I er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('I'));
 }
 
@@ -406,7 +420,7 @@ console.log('\n=== J — Panikkprøven ===');
   sant('å sitte gjennom alle fire gir seier', await harSeier(p));
   const t=await tekst(p);
   sant('fasiten skiller kunnskap fra atferd', /kunnskap og atferd/.test(t));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('J er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('J'));
 }
 
@@ -437,7 +451,7 @@ console.log('\n=== K — Kontoen som sparer skatt ===');
   sant('K gir rekkefølgen for hvor pengene bør gå', /Nedbetal dyr gjeld/.test(t));
   sant('K sier hva som IKKE får ligge på ASK', /rentefond/.test(t));
   sant('K gir seier', await harSeier(p));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('K er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('K'));
 }
 
@@ -472,7 +486,7 @@ console.log('\n=== L — Nøkkelen til boligen ===');
   sant('L nevner fleksibilitetskvoten', /fleksibilitetskvote/i.test(t));
   sant('L-fasiten forklarer skranken som binder ('+bindende+')', lForklarer(t,bindende));
   sant('L gir seier', await harSeier(p));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('L er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('L'));
 }
 
@@ -517,7 +531,7 @@ console.log('\n=== M — Svindelsjekken ===');
   sant('M gir de fem kontrollspørsmålene', /DE FEM SPØRSMÅLENE/.test(t));
   sant('M oppgir svindeltall med kilde', /Finanstilsynets svindelstatistikk/.test(t));
   sant('M sier at det ikke er et tegn på dumhet', /ikke et tegn på dumhet/.test(t));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('M er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('M'));
 }
 
@@ -550,7 +564,7 @@ console.log('\n=== N — Tidsmaskinen ===');
   sant('N gir seier med 20 % sparerate og 90 % aksjer', await harSeier(p));
   sant('N oppsummerer alle tretten lærdommene', /tretten setninger/.test(t));
   sant('N har en fjortende lærdom om gjentakelse', /fjortende/.test(t));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('N er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('N'));
 }
 
@@ -634,7 +648,7 @@ console.log('\n=== O — Budrunden ===');
   sant('O viser hva vinnerbudet ville krevd av deg', /DET BJARNE BETALTE/.test(t) && /Du ville manglet/.test(t));
   sant('O nevner avtaleloven og eiendomsmeglingsforskriften',
     /avtaleloven § 7/.test(t) && /§ 6-3 tredje ledd/.test(t) && /§ 6-4 annet ledd/.test(t));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('O er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('O'));
 }
 
@@ -684,11 +698,13 @@ console.log('\n=== P — Fellesgjelden ===');
   sant('riktig valgkort viser felleskostnaden fra F.felleskost', Math.abs(tall(vist)-Math.round(fakta.etter))<=1);
   sant('P sier at renta er en antakelse', /antakelse/.test(t));
   sant('P sier at borettslaget slipper dokumentavgift', /ingen dokumentavgift/.test(t));
-  await klikkTekst(p,'Ferdig');
+  await ferdig(p);
   sant('P er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('P'));
 }
 
 // ---------------------------------------------------------------- til slutt
+sant('fasiten er målt for alle seksten', vunnet===16);
+
 console.log('\n=== ETTER ALLE SEKSTEN ===');
 {
   const t=await p.evaluate(()=>RR.tilstand);
@@ -1108,6 +1124,51 @@ console.log('\n=== L: FASITEN FØLGER SKRANKEN SOM BINDER, ALLE TRE ===');
     await p.evaluate(()=>RR.lukkAlt());
   }
   await p.evaluate(x=>{ RR.sett({bruttoAar:x}); },start);
+}
+
+console.log('\n=== EN SEIER ER EN SEIER, UANSETT HVORDAN RUTA LUKKES ===');
+// Bare «Ferdig» lagret seieren før. «Lukk» rett under, Esc og MENY kastet hele oppdraget.
+for (const maate of ['Ferdig','Lukk','Esc']){
+  await p.evaluate(()=>{ RR.lukkAlt(); RR.nullstill(); });
+  await p.reload();
+  await p.evaluate(()=>RR.start());
+  await p.waitForFunction(()=>RR.tilstand.dAapen,null,{timeout:3000}).catch(()=>{});
+  await apne(p,'A');
+  await klikkTekst(p,'Åpne slippen');
+  const nf=new Intl.NumberFormat('nb-NO',{maximumFractionDigits:0});
+  const riktig=nf.format(await p.evaluate(()=>Math.round((1-RR.F.marginalskatt(RR.tilstand.bruttoAar))*1000)));
+  if (maate==='Ferdig'){
+    // Og et galt svar først: forklaringen skal stå til du svarer på nytt, ikke i fem sekunder.
+    await p.evaluate(r=>[...document.querySelectorAll('#spillinner .valgkort')]
+      .find(k=>k.textContent.replace(/\u00a0/g,' ').indexOf(r.replace(/\u00a0/g,' '))<0).click(),riktig);
+    await p.waitForTimeout(7500);
+    sant('forklaringen på et galt svar står fortsatt etter 7,5 s', /Ikke helt/.test(await tekst(p)));
+  }
+  await p.evaluate(r=>[...document.querySelectorAll('#spillinner .valgkort')]
+    .find(k=>k.textContent.replace(/\u00a0/g,' ').indexOf(r.replace(/\u00a0/g,' '))===0||
+             k.querySelector('.vt').textContent.replace(/\u00a0/g,' ').startsWith(r.replace(/\u00a0/g,' '))).click(),riktig);
+  await p.waitForTimeout(80);
+  sant(maate+': riktig svar gir fasit', await harSeier(p));
+  sant(maate+': forklaringen på det gale svaret er borte', !/Ikke helt/.test(await tekst(p)));
+  if (maate==='Esc') await p.keyboard.press('Escape'); else await klikkTekst(p,maate);
+  await p.waitForTimeout(120);
+  const s=await p.evaluate(()=>RR.tilstand);
+  sant(maate+': oppdraget er løst', s.gjort.join()==='A' && !s.mAapen);
+  sant(maate+': XP gis én gang (250 + 100 for jobben)', s.xp===350);
+  sant(maate+': oppdrag A gjør deg ansatt', s.harJobb);
+}
+await p.waitForFunction(()=>RR.tilstand.kontanter>0,null,{timeout:8000}).catch(()=>{});
+sant('den første lønna kommer få sekunder etter oppdrag A', await p.evaluate(()=>RR.tilstand.kontanter>0));
+{
+  // Tjue ekstravakter på rad ga 53 000 kr og to nivåer uten at tiden gikk.
+  const foer=await p.evaluate(()=>{ RR.lukkAlt(); return RR.tilstand.kontanter; });
+  await p.evaluate(()=>RR.aapneMinispill('hus-jobb',RR.HUS.jobb));
+  sant('den ansatte ser hva arbeidsgiver sparer til pensjon', /HVA ARBEIDSGIVER SPARER/i.test(await tekst(p)));
+  for (let i=0;i<5;i++) await p.evaluate(()=>{ const k=[...document.querySelectorAll('#spillinner button')]
+    .find(x=>/ekstravakt|Vakta er tatt/.test(x.textContent)); k.click(); });
+  const s=await p.evaluate(()=>({k:RR.tilstand.kontanter,netto:4000*(1-RR.F.marginalskatt(RR.tilstand.bruttoAar))}));
+  sant('én ekstravakt i måneden, uansett hvor mange ganger du trykker', Math.abs(s.k-foer-s.netto)<2);
+  await p.evaluate(()=>RR.lukkAlt());
 }
 
 console.log('\n=== INGEN SIDEFEIL UNDERVEIS ===');

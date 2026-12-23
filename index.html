@@ -55,7 +55,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--ink);
   font-family:var(--sans);color:var(--tekst)}
-canvas#cv{display:block;position:fixed;inset:0;touch-action:none}
+canvas#cv{display:block;position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none}
 
 /* ------------------------------------------------------------------ HUD */
 #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:146px;
@@ -76,13 +76,14 @@ body.touch #hud{right:112px}
 #xptitle{font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;
   color:var(--gull);margin-bottom:4px;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #xpbar{height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
-#xpfill{height:100%;width:0;background:linear-gradient(90deg,var(--gro),var(--gull));
+#xpfill{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gro),var(--gull));
   border-radius:99px;transition:width .4s ease}
 #minimap{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;
   width:118px;height:98px;border-radius:10px;border:1px solid rgba(255,255,255,.14);
   background:rgba(13,17,23,.6);pointer-events:none}
 
-#oppdragsboks{position:fixed;top:calc(58px + env(safe-area-inset-top));right:12px;z-index:5;
+/* 118 px: under minikartet (10 + 98), ikke oppå nederste halvdel av det. */
+#oppdragsboks{position:fixed;top:calc(118px + env(safe-area-inset-top));right:12px;z-index:5;
   max-width:min(300px,52vw);background:rgba(13,17,23,.78);border:1px solid rgba(255,255,255,.12);
   border-left:3px solid var(--gull);border-radius:9px;padding:9px 13px;display:none;
   backdrop-filter:blur(6px);pointer-events:none}
@@ -90,7 +91,7 @@ body.touch #hud{right:112px}
   text-transform:uppercase;margin-bottom:3px}
 #oppdragsboks .mal{font-size:12.5px;line-height:1.42;color:var(--tekst)}
 
-#banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.9);z-index:9;
+#banner{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.9);z-index:45;
   text-align:center;opacity:0;transition:all .4s cubic-bezier(.2,1.4,.4,1);pointer-events:none;
   max-width:min(560px,86vw)}
 #banner{background:radial-gradient(ellipse at center,rgba(9,12,16,.82) 0%,
@@ -121,7 +122,8 @@ body.touch #hud{right:112px}
 #dialog .txt em{font-style:normal;font-weight:800;color:var(--gro2)}
 #dialog .txt b{color:#0f1720}
 #dialog .neste{padding:0 18px 13px;font-size:11.5px;color:#7b8898;font-weight:700;
-  display:flex;justify-content:space-between;align-items:center;gap:12px}
+  display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer}
+#dialog .n2{padding:12px 0 12px 28px;margin:-8px 0}
 #dialog .valg{padding:0 18px 14px;display:flex;flex-direction:column;gap:7px}
 #dialog .valg button{text-align:left;background:#fff;border:1.5px solid #d5cfbf;
   border-radius:9px;padding:10px 14px;font-size:14.5px;font-weight:650;cursor:pointer;
@@ -178,8 +180,16 @@ input[type=range]:focus-visible{outline:3px solid #7cc7ff;outline-offset:4px;bor
 .knapp.sek:hover{border-color:var(--dim);filter:none}
 .knapp.fare{background:var(--fare-bg);color:#fff}
 .knapp.rad2{margin:3px 7px 3px 0}
+/* På berøringsskjerm: navn og verdi øverst, skyveren i full bredde under. */
+.rad.fingre .verd{order:1} .rad.fingre .skyv{order:2;flex:1 0 100%;display:flex;align-items:center;gap:10px}
+.skyv input[type=range]{min-width:0;height:44px}
+.fin{flex:none;width:44px;height:44px;border-radius:999px;background:transparent;color:var(--tekst);
+  border:1.5px solid var(--line);font-size:20px;font-weight:800;line-height:1;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;font-family:var(--sans)}
 .mfot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .mfot .fyll{flex:1}
+.mfot.ferdig{position:sticky;bottom:0;z-index:2;padding:16px 0 calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(rgba(6,9,13,0),rgba(6,9,13,.96) 16px)}
 .fasit{border-radius:11px;padding:14px 16px;margin:14px 0;font-size:14.5px;line-height:1.6;
   display:none;border-left:4px solid}
 .fasit.ja{background:var(--ok-flate);border-color:var(--ok);color:var(--ok-tekst)}
@@ -211,7 +221,7 @@ canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0
 /* dra-og-slipp (budsjett, kurv, konto) */
 .brikker{display:flex;flex-wrap:wrap;gap:7px;min-height:46px}
 .brikke{background:#20303f;border:1.5px solid var(--line);border-radius:8px;
-  padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;user-select:none;
+  padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;-webkit-user-select:none;user-select:none;
   display:flex;align-items:center;gap:8px;transition:transform .1s;
   font-family:var(--sans);color:var(--tekst);text-align:left}
 .brikke:active{cursor:grabbing;transform:scale(.96)}
@@ -295,13 +305,13 @@ body.touch #ctl{display:flex}
   gap:4px;pointer-events:auto}
 #ctl .pad button{background:rgba(20,28,38,.80);border:1px solid rgba(255,255,255,.17);
   border-radius:13px;color:#fff;font-size:19px;font-weight:800;touch-action:none;
-  user-select:none;font-family:var(--sans)}
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--sans)}
 #ctl .pad button:active{background:rgba(47,191,122,.5)}
 #ctl .pad .sp{visibility:hidden}
 #ctl .hoy{display:flex;flex-direction:column;gap:8px;pointer-events:auto;align-items:flex-end}
 #ctl .hoy button{background:rgba(20,28,38,.80);border:1px solid rgba(255,255,255,.17);
   border-radius:999px;color:#fff;font-size:13px;font-weight:850;padding:14px 20px;
-  touch-action:none;user-select:none;letter-spacing:.4px;font-family:var(--sans);min-width:82px}
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;letter-spacing:.4px;font-family:var(--sans);min-width:82px}
 #ctl .hoy button:active{background:rgba(47,191,122,.5)}
 /* HUD-en flyttes klar av kontrollene på touch. Målt på 390×844 av test-mobil.js. */
 body.touch #xpwrap{bottom:calc(178px + env(safe-area-inset-bottom));width:170px}
@@ -319,8 +329,8 @@ body.touch .chip{font-size:11.5px;padding:5px 11px;margin:0 5px 5px 0}
 #pauseknapp{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:7;
   background:rgba(20,28,38,.8);border:1px solid rgba(255,255,255,.17);border-radius:999px;
   color:#fff;font-size:12px;font-weight:800;padding:9px 15px;cursor:pointer;display:none;
-  font-family:var(--sans)}
-body.touch #pauseknapp{display:none}
+  font-family:var(--sans)}      /* på berøringsskjerm står MENY i #ctl */
+body:not(.touch) #pauseknapp{display:block}
 </style>
 </head>
 <body>
@@ -341,7 +351,7 @@ body.touch #pauseknapp{display:none}
 <div id="banner" role="status" aria-live="polite"><div class="b1"></div><div class="b2"></div></div>
 <div id="hint" role="status" aria-live="polite"></div>
 
-<div id="dialog">
+<div id="dialog" role="dialog" aria-label="Samtale" aria-live="polite">
   <div class="who"><span class="dot"></span><span class="navn"></span></div>
   <div class="txt"></div>
   <div class="valg"></div>
@@ -362,7 +372,7 @@ body.touch #pauseknapp{display:none}
     <button data-t="ok">HANDLE</button>
   </div>
 </div>
-<button id="pauseknapp">ESC — meny</button>
+<button id="pauseknapp">Meny (Esc)</button>
 
 <div id="tittel">
   <h1>RENTERIKET</h1>
@@ -549,6 +559,10 @@ const ER_TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints||0)>0;
 if (ER_TOUCH) document.body.classList.add('touch');
 // På telefon finnes ingen mellomromstast — knappen heter HANDLE.
 const OKORD = ER_TOUCH ? 'HANDLE' : 'mellomrom';
+// En PC eller Chromebook med berøringsskjerm har både taster og skjermknapper, så den får begge deler.
+const BARE_FINGER = ER_TOUCH && matchMedia('(pointer:coarse)').matches;
+const GAATEKST = BARE_FINGER ? 'Gå med <b>pilene</b> nede til venstre.' :
+  'Gå med <b>WASD</b> eller piltastene'+(ER_TOUCH?', eller pilene på skjermen':'')+'.';
 
 // Lærermodus (?laerer i adressen, lenket fra laerer.html): alle oppdrag er åpne, og
 // spillet verken leser fra eller skriver til nettleserens lagring. Lagringen bor i
@@ -556,6 +570,8 @@ const OKORD = ER_TOUCH ? 'HANDLE' : 'mellomrom';
 // oppdrag N på en elev-PC, skal ikke overskrive elevens fremgang, og skal heller
 // ikke starte midt i den.
 const LAERER = new URLSearchParams(location.search).has('laerer');
+let foreldet=false;                // en nyere fane har tatt over lagringen (se OEKT)
+let lagringFeil=false;             // nettleseren nekter å lagre
 const store = LAERER ? (()=>{
   const m=new Map();
   return {
@@ -565,7 +581,8 @@ const store = LAERER ? (()=>{
   };
 })() : {
   get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
-  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} },
+  set(k,v){ if (foreldet) return;
+    try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ lagringFeil=true; } },
   del(k){ try{ localStorage.removeItem(k); }catch(e){} }
 };
 // Lagring som tåler søppel: feil type gir standardverdien, ikke krasj.
@@ -1527,6 +1544,18 @@ const LONN_START=38000;                          // brutto månedslønn ved star
 let bruttoAar = lesTall('rr-lonn', LONN_START*12);
 let harJobb   = lesBool('rr-jobb',false);
 
+// To faner. Undersidene åpnes i ny fane og har lenke tilbake hit, så spillet står fort oppe
+// to ganger. Den fanen som sist startet spillet, eier lagringen. En eldre fane slutter å
+// skrive og laster på nytt når den er synlig, ellers la den sin gamle fremgang over den nye.
+const OEKT=Math.random().toString(36).slice(2);
+addEventListener('storage',e=>{
+  if (LAERER || foreldet || !e.newValue) return;
+  if (kjorer ? e.key!=='rr-oekt' : e.key!=='rr-xp' && e.key!=='rr-oekt') return;
+  foreldet=true;
+  if (kjorer && !document.hidden) location.reload();
+});
+document.addEventListener('visibilitychange',()=>{ if (foreldet && !document.hidden) location.reload(); });
+
 function formue(){ return kontanter+buffer+portefolje+bsuSaldo+ipsSaldo-gjeld; }
 function lagre(){
   store.set('rr-kontant',kontanter); store.set('rr-buffer',buffer);
@@ -1538,11 +1567,21 @@ function lagre(){
   store.set('rr-besokt',[...besokt]); store.set('rr-lonn',bruttoAar);
   store.set('rr-jobb',harJobb);
   store.set('rr-bsu',bsuSaldo); store.set('rr-ips',ipsSaldo);
+  varsleLagring();
 }
 // Lagring skjer på timer, ikke i løkka. Ellers skriver vi til localStorage
 // mange ganger i sekundet mens spilleren bare går rundt.
 let lagreTeller=0;
 function lagreSnart(dt){ lagreTeller+=dt; if (lagreTeller>6){ lagreTeller=0; lagre(); } }
+
+// Blokkert eller full lagring var stille: alt var borte neste gang, uten et ord.
+function varsleLagring(){
+  if (!lagringFeil || !kjorer || document.getElementById('lagrechip')) return;
+  const c=U.el('span','chip','<b>⚠ Lagres ikke</b>'); c.id='lagrechip';
+  if (ER_TOUCH) document.querySelector('#ctl .hoy').prepend(c);
+  else document.getElementById('hud').appendChild(c);
+  banner('FREMGANGEN LAGRES IKKE','Nettleseren nekter spillet å lagre. Lukker du fanen, er alt borte.');
+}
 
 // --- nivåer ---
 const NIVAA=['BLAKK','LOMMERUSK','SPAREGRIS','BUDSJETTMESTER','BUFFERBYGGER',
@@ -1555,6 +1594,10 @@ function nivaaFremgang(){ let n=1,rest=xp;
   while (n<NIVAA.length && rest>=xpBehov(n)){ rest-=xpBehov(n); n++; }
   return n>=NIVAA.length ? 1 : rest/xpBehov(n); }
 function tittel(){ return NIVAA[nivaaAv(xp)-1]; }
+// Et nytt nivå får sitt eget banner i girXp(). Der noe annet skal stå i banneret, må nivået
+// bli med i teksten, ellers skrives det over i samme øyeblikk.
+function nyttNivaa(foer){ return nivaaAv(xp)>foer ? ' · nytt nivå: '+tittel() : ''; }
+const XP_ANSATT=100;
 
 function girXp(n,stille){
   const f=nivaaAv(xp); xp+=n;
@@ -1782,10 +1825,16 @@ function alleGjort(){ return OPPDRAG.every(o=>gjort(o.id)); }
 let aktivt=null;                 // id-en på oppdraget som er i gang
 function fullfor(id,ekstra){
   const o=oppdrag(id); if (!o||gjort(id)) return;
+  const nivaaFoer=nivaaAv(xp);
+  let tillegg=ekstra||0;
   lostGjort.add(id); aktivt=null;
-  girXp(o.xp+(ekstra||0));
+  // Oppdrag A sier «du er ansatt», så da er du det. Før måtte du i tillegg inn i Jobbsenteret
+  // og trykke «Ta jobben», og den som ikke gjorde det, hadde 0 kr resten av spillet. Samme XP
+  // som knappen gir, og den første lønna kommer få sekunder etter at du er ute i byen igjen.
+  if (id==='A' && !harJobb){ harJobb=true; tillegg+=XP_ANSATT; mndKlokke=SEK_PER_MND-4; }
+  girXp(o.xp+tillegg);
   krønikeLinje(o.kron);
-  banner('OPPDRAG LØST', o.navn);
+  banner('OPPDRAG LØST', o.navn+nyttNivaa(nivaaFoer));
   sfx('riktig');
   lagre();
   if (alleGjort()){ setTimeout(()=>{ hymne();
@@ -1969,13 +2018,26 @@ const U={                         // små byggeklosser
   },
   skyv(id,merke,min,maks,steg,verdi,formater,ved){
     const r=U.el('div','rad');
-    r.appendChild(U.el('label',null,merke));
+    const l=U.el('label',null,merke); l.htmlFor=id; r.appendChild(l);
     const i=U.el('input'); i.type='range'; i.id=id;
     i.min=min; i.max=maks; i.step=steg; i.value=verdi;
     const v=U.el('span','verd',formater(verdi));
-    i.addEventListener('input',()=>{ v.textContent=formater(+i.value); if (ved) ved(+i.value); });
-    r.appendChild(i); r.appendChild(v);
-    r.oppdater=()=>{ v.textContent=formater(+i.value); };
+    const les=()=>{ v.textContent=formater(+i.value); i.setAttribute('aria-valuetext',v.textContent); };
+    les();
+    i.addEventListener('input',()=>{ les(); if (ved) ved(+i.value); });
+    i.addEventListener('change',()=>i.focus({preventScroll:true}));   // Safari does not focus a slider on drag
+    // Budet i oppdrag P har 250 trinn på 196 px: riktig beløp lå mellom to piksler. På
+    // berøringsskjerm får hver skyver derfor en knapp i hver ende som flytter ett trinn.
+    const fin=(tegn,ord,f)=>{ const b=U.el('button','fin',tegn); b.setAttribute('aria-label',ord+': '+merke);
+      b.onclick=()=>{ if (i.disabled) return; f(); i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); };
+      return b; };
+    if (ER_TOUCH){
+      const g=U.el('div','skyv');
+      g.append(fin('−','Ett trinn ned',()=>i.stepDown()),i,fin('+','Ett trinn opp',()=>i.stepUp()));
+      r.classList.add('fingre'); r.appendChild(g);
+    } else r.appendChild(i);
+    r.appendChild(v);
+    r.oppdater=les;
     return r;
   },
   knapp(txt,fn,cls){
@@ -2001,6 +2063,13 @@ const U={                         // små byggeklosser
   tips(html){ return U.el('div','tips',html); }
 };
 
+// Forklaringen på et galt svar står til du svarer på nytt. Før forsvant den etter 5–7 sekunder,
+// midt i lesingen, og knappen var sperret så den ikke kunne hentes fram igjen.
+function visFeilsvar(etter,f){ fjernFeilsvar(etter); f.classList.add('feilsvar'); f.setAttribute('role','status');
+  etter.after(f); visNytt(f); }
+function fjernFeilsvar(etter){ const n=etter.nextElementSibling;
+  if (n && n.classList.contains('feilsvar')) n.remove(); }
+
 // Fasit-boksen: den viktigste ruta i hele spillet. Her forklares HVORFOR.
 function fasit(ok,tekst,laer){
   const f=U.el('div','fasit '+(ok?'ja':'nei'));
@@ -2011,7 +2080,7 @@ function fasit(ok,tekst,laer){
   return f;
 }
 function aapneMinispill(id,bygg){
-  mAapen=id; innerEl.innerHTML='';
+  mAapen=id; vunnet=null; innerEl.innerHTML='';
   bygg(innerEl);
   const av=U.knapp('Lukk',()=>lukkMinispill(),'sek');
   av.style.marginTop='8px';
@@ -2019,19 +2088,39 @@ function aapneMinispill(id,bygg){
   spillEl.style.display='block'; spillEl.scrollTop=0;
   dempMusikk(true);
 }
+// Et riktig svar er et løst oppdrag, uansett om ruta lukkes med «Ferdig», «Lukk», Esc eller
+// MENY. Før var det bare «Ferdig» som lagret seieren, og «Lukk» sto rett under.
+let vunnet=null;                  // {id,xp} fra seier() til ruta lukkes
+function taUtSeier(){ if (vunnet){ const s=vunnet; vunnet=null; fullfor(s.id,s.xp); } }
 function lukkMinispill(){ mAapen=null; spillEl.style.display='none'; innerEl.innerHTML='';
-  dempMusikk(false); oppdaterHud(); lagre(); }
+  dempMusikk(false); oppdaterHud(); lagre(); taUtSeier(); }
+addEventListener('pagehide',taUtSeier);     // fanen lukkes mens fasiten står: seieren blir med
 
 // Hjelper for «du klarte det»-avslutningen i et minispill
 function seier(vert,id,tekst,laer,ekstraXp){
   // Tom tekst betyr at minispillet alt har vist sin egen fasit — ikke lag en tom rute.
   if (tekst) vert.appendChild(fasit(true,tekst,laer));
   const f=U.el('div','mfot');
-  f.appendChild(U.knapp('Ferdig — tilbake til byen',()=>{
-    lukkMinispill(); fullfor(id,ekstraXp||0);
-  }));
-  vert.appendChild(f);
-  vert.parentElement.scrollTop=vert.parentElement.scrollHeight;
+  f.appendChild(U.knapp('Ferdig — tilbake til byen',()=>lukkMinispill()));
+  vunnet={id,xp:ekstraXp||0};
+  f.classList.add('ferdig'); vert.appendChild(f);
+  visNytt(vert);
+}
+// One scroll rule for all missions: the latest answer box (or else the new part) must be readable.
+// Already visible: stand still. Fits: scroll just enough. Too tall: its FIRST line wins, and the
+// done button stays on screen because .mfot.ferdig is sticky.
+let drar=null;
+spillEl.addEventListener('pointerdown',e=>{ if (e.target.type==='range') drar=e.target; });
+['pointerup','pointercancel','change'].forEach(n=>addEventListener(n,()=>{ if (drar){ drar=null; if (venter){ const v=venter; venter=null; visNytt(v); } } }));
+let venter=null;
+function visNytt(el){
+  if (drar){ venter=el; return; }              // never move the page under a finger on a slider
+  const m=[...el.querySelectorAll('.fasit')].pop()||el, r=m.getBoundingClientRect();
+  if (!r.height) return;
+  const fot=spillEl.querySelector('.mfot.ferdig'), topp=12;
+  const bunn=spillEl.clientHeight-(fot?fot.offsetHeight+4:56);
+  if (r.top>=topp && r.bottom<=bunn) return;
+  spillEl.scrollTop+= (r.height>bunn-topp || r.top<topp) ? r.top-topp : r.bottom-bunn;
 }
 
 // =====================================================================
@@ -2098,20 +2187,19 @@ MINI.A=(v)=>{
       b.innerHTML='<div class="vt">'+a.t+'</div><div class="vd">av 1 000 kr</div>';
       b.onclick=()=>{
         if (a.r){
-          b.classList.add('valgt');
+          b.classList.add('valgt'); fjernFeilsvar(g);
           seier(svar,'A','Riktig. Marginalskatten din er <b>'+pst2(marg)+'</b>, '+
             'ikke gjennomsnittssatsen på '+pst2(s.snittsats)+'.',
             'Marginalskatten er 22 % alminnelig skatt + trinnskatt i ditt trinn + '+
             pst2(SATSER.trygdeavgift)+' trygdeavgift. Den bestemmer hva en ekstravakt er verdt, '+
             'hva et fradrag er verdt, og hvor mye du sparer på pensjonssparing med fradrag.');
         } else { b.classList.add('feil'); sfx('feil');
-          const f=U.el('div','tips','<b>Ikke helt.</b> '+a.f); b.parentElement.after(f);
-          setTimeout(()=>f.remove(),5200); }
+          visFeilsvar(g,U.el('div','tips','<b>Ikke helt.</b> '+a.f)); }
       };
       g.appendChild(b);
     });
     k2.appendChild(g); svar.appendChild(k2);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   }),U.el('div','fyll')));
 };
 
@@ -2143,7 +2231,6 @@ MINI.B=(v)=>{
 
   const maaK=U.kort('LÅST — MÅ BETALES',
     U.tab(['Post','Per måned'],MAA.map(m=>[m.n,kr(m.kr)]).concat([['SUM',kr(maaSum)]])));
-  v.appendChild(maaK);
 
   const status=U.el('div','kort');
   const brikker=U.el('div','brikker');
@@ -2157,9 +2244,11 @@ MINI.B=(v)=>{
     brikker.appendChild(b);
   });
   const kanK=U.kort('VELG DET DU VIL HA — klikk for å legge til',brikker);
-  v.appendChild(kanK);
+  // Målerne først: de var under skjermkanten på en vanlig PC mens man klikket på brikkene.
   v.appendChild(status);
+  v.appendChild(kanK);
   const svar=U.el('div'); v.appendChild(svar);
+  v.appendChild(maaK);
 
   function tegn(){
     let kanSum=0,q=0;
@@ -2343,7 +2432,7 @@ MINI.C=(v)=>{
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'C',
       'Tolv måneder, tre uten jobb, ingen lån.','Nå kan du gå videre, men kom gjerne '+
       'tilbake og prøv en buffer på null, bare for å se hva som skjer.'); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   });
   v.appendChild(U.fot(kjor));
   v.appendChild(loggK); v.appendChild(svar);
@@ -2573,7 +2662,7 @@ MINI.E=(v)=>{
       'hvert år, uten å bomme. Derfor kommer dyr gjeld før sparing, helt ned til renta er '+
       'lavere enn det du realistisk kan forvente å tjene.'));
     if (ok && !res.dataset.lost){ res.dataset.lost='1'; seier(res,'E','','',0); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(res);
   }),U.el('div','fyll')));
 };
 
@@ -2847,7 +2936,7 @@ MINI.H=(v)=>{
         kr(l.kons),kr(l.ind)])));
     tegnSum();
     if (runde>=5) avslutt();
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(runde>=5?svar:loggT);
   });
   // Fem år er støy. Å kreve «over startverdien» etter fem år er å kreve flaks:
   // målt over 20 000 femårsperioder ender 20 % i hver sektor over start i bare
@@ -2990,7 +3079,7 @@ MINI.I=(v)=>{
       '<b>Det viktige poenget:</b> gebyret er den eneste størrelsen i hele regnestykket '+
       'du kjenner sikkert på forhånd. Avkastningen er et anslag. Kostnaden er et faktum.'));
     if (traff && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'I','','',0); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   })));
   v.appendChild(opg); v.appendChild(svar);
 
@@ -3183,7 +3272,7 @@ MINI.J=(v)=>{
       g.appendChild(b);
     });
     kk.appendChild(g); valgK.appendChild(kk);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(valgK);
   }
   function avslutt(){
     valgK.innerHTML='';
@@ -3221,7 +3310,7 @@ MINI.J=(v)=>{
       'Løsningen er ikke å bli modigere. Den er å skrive ned regelen før krakket: '+
       '«jeg selger ikke fond jeg har kjøpt til pensjon, uansett hva som står i avisa.»'));
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'J','','',0); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   }
   v.appendChild(U.fot(U.knapp('Start de tretti årene',()=>kjor())));
   tegn();
@@ -3291,13 +3380,13 @@ MINI.K=(v)=>{
           b.classList.add('feil'); sfx('feil'); b.disabled=true;
           const f=U.el('div','tips');
           f.innerHTML='<b>Nei.</b> '+(s.galt[kt.id]||'Ikke riktig for denne saken.');
-          k.appendChild(f); setTimeout(()=>f.remove(),7000);
+          k.appendChild(f); visNytt(f);
         }
       };
       g.appendChild(b);
     });
     k.appendChild(g); sakK.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(sakK);
   }
   function ferdig(){
     sakK.innerHTML='';
@@ -3384,7 +3473,7 @@ MINI.L=(v)=>{
       const ram=F.laaneramme(bruttoAar,300000,undefined,gjeld);
       const riktig=ram.bindende;
       if (x.v===riktig){
-        b.classList.add('valgt'); [...g.children].forEach(y=>y.disabled=true);
+        b.classList.add('valgt'); fjernFeilsvar(g); [...g.children].forEach(y=>y.disabled=true);
         // Med dokumentavgift og tinglysing: lånet er gitt, så det er egenkapitalen som
         // må dekke omkostningene (samme regnestykke som oppdrag O).
         const mangler=F.laanebehov(BOLIG,300000,true)-ram.laan;
@@ -3465,7 +3554,7 @@ MINI.L=(v)=>{
         const f=U.el('div','tips');
         f.innerHTML = '<b>Nei.</b> Se på de tre tallene i tabellen over og finn det laveste. '+
           'Det er det som binder. De andre er ikke gale krav, de er bare ikke de strengeste her.';
-        g.after(f); setTimeout(()=>f.remove(),6500); }
+        visFeilsvar(g,f); }
     };
     g.appendChild(b);
   });
@@ -3566,7 +3655,7 @@ MINI.M=(v)=>{
         k.appendChild(U.fot(U.knapp(i<MELD.length-1?'Neste melding':'Se resultatet',
           ()=>{ i++; tegn(); })));
         oppdaterTeller();
-        spillEl.scrollTop=spillEl.scrollHeight;
+        visNytt(meldK);
       };
       g.appendChild(btn);
     });
@@ -3623,7 +3712,7 @@ MINI.M=(v)=>{
       'og det er derfor de virker på folk som «vet bedre».'+
       (ok?'':'<br><br>Trykk «Lukk» og snakk med Odd på nytt for å ta prøven om igjen.')));
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'M','','',0); }
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(svar);
   }
   tegn();
 };
@@ -3926,7 +4015,7 @@ MINI.O=(v)=>{
         'som går opp, ikke et trygt sted godt under det. Ligger den for lavt, taper du '+
         'budrunder om boliger du hadde råd til.';
     } else {
-      laast=true; s1.querySelector('input').disabled=true; laasKnapp.disabled=true;
+      laast=true; s1.querySelector('input').disabled=true; laasKnapp.disabled=true; fjernFeilsvar(laasKnapp);
       sfx('riktig');
       svar1.innerHTML='';
       svar1.appendChild(U.tips('<span class="pill g">Smertegrensen er låst: '+kr(bud1)+'</span><br><br>'+
@@ -3936,7 +4025,7 @@ MINI.O=(v)=>{
       startRunde();
       return;
     }
-    laasKnapp.after(f); setTimeout(()=>f.remove(),6500);
+    visFeilsvar(laasKnapp,f);
   }
   tegn1();
 
@@ -3980,7 +4069,7 @@ MINI.O=(v)=>{
       U.knapp('Høyne til '+kr(siste+STEG),()=>duByr()),
       U.knapp('Gå ut av budrunden',()=>gaaUt(),'sek')));
     k2.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(k2);
   }
   function avslutt2(boks,igjen){
     ferdig2=true;
@@ -3988,7 +4077,7 @@ MINI.O=(v)=>{
     const k=U.kort('STEG 2 — BUDRUNDEN'); k.appendChild(journal()); k.appendChild(boks);
     if (igjen) k.appendChild(U.fot(U.knapp('Ta budrunden på nytt',()=>startRunde())));
     k2.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(k2);
   }
   function over(x){
     const behov=F.laanebehov(x,EK,true);
@@ -4065,7 +4154,7 @@ MINI.O=(v)=>{
       rad.appendChild(g); k.appendChild(rad);
     });
     k3.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(k3);
   }
   function ferdig3(riktige){
     svar.innerHTML='';
@@ -4073,7 +4162,7 @@ MINI.O=(v)=>{
       svar.appendChild(fasit(false,'<b>'+riktige+' av '+PAASTAND.length+' riktige.</b>',
         'Les forklaringene over og ta påstandene på nytt.'));
       svar.appendChild(U.fot(U.knapp('Ta påstandene på nytt',()=>steg3())));
-      spillEl.scrollTop=spillEl.scrollHeight;
+      visNytt(svar);
       return;
     }
     const x=vinner.bud, behov=F.laanebehov(x,EK,true);
@@ -4189,7 +4278,7 @@ MINI.P=(v)=>{
       sfx('feil');
       f.innerHTML='<b>Det går opp, men du kan by mer.</b> Finn det høyeste budet som går opp.';
     } else {
-      laast=true; s1.querySelector('input').disabled=true; laasKnapp.disabled=true;
+      laast=true; s1.querySelector('input').disabled=true; laasKnapp.disabled=true; fjernFeilsvar(laasKnapp);
       sfx('riktig');
       svar1.innerHTML='';
       svar1.appendChild(U.tips('<span class="pill g">Høyeste bud: '+kr(bud1)+'</span><br><br>'+
@@ -4204,7 +4293,7 @@ MINI.P=(v)=>{
       steg2();
       return;
     }
-    laasKnapp.after(f); setTimeout(()=>f.remove(),6500);
+    visFeilsvar(laasKnapp,f);
   }
   tegn1();
 
@@ -4236,18 +4325,18 @@ MINI.P=(v)=>{
       b.innerHTML='<div class="vt">'+kr(x.belop)+' i måneden</div>';
       b.onclick=()=>{
         if (x.v==='riktig'){
-          b.classList.add('valgt'); [...g.children].forEach(y=>y.disabled=true);
+          b.classList.add('valgt'); [...g.children].forEach(y=>y.disabled=true); fjernFeilsvar(g);
           ferdig(renterMnd,termin);
         } else {
           b.classList.add('feil'); b.disabled=true; sfx('feil');
-          const f=U.tips('<b>Nei.</b> '+x.hvorfor); g.after(f); setTimeout(()=>f.remove(),6500);
+          visFeilsvar(g,U.tips('<b>Nei.</b> '+x.hvorfor));
         }
       };
       g.appendChild(b);
     });
     k.appendChild(g);
     k2.appendChild(k);
-    spillEl.scrollTop=spillEl.scrollHeight;
+    visNytt(k2);
   }
   function ferdig(renterMnd,termin){
     svar.innerHTML='';
@@ -4325,6 +4414,15 @@ HUS.jobb=(v)=>{
   v.appendChild(U.hode('JOBBSENTERET','Lønn og skattekort',
     harJobb ? 'Du er ansatt med <b>'+kr(bruttoAar)+'</b> i året.'
             : 'Solveig har en jobb til deg: <b>'+kr(LONN_START*12)+'</b> i året.'));
+  // Også for den som er ansatt: oppdrag A gir jobben, og da er dette eneste sted kortet står.
+  const lonn=harJobb?bruttoAar:LONN_START*12;
+  const arbeidsgiver=()=>U.kort('HVA ARBEIDSGIVER SPARER FOR DEG',U.tab(['Post','Per år'],[
+      ['Folketrygd: '+pst2(SATSER.folketrygdSats)+' av lønna inn i pensjonsbeholdningen',
+       kr(F.folketrygdOpptjening(lonn))],
+      ['Obligatorisk tjenestepensjon, minimum '+pst2(SATSER.otpMin),kr(F.otp(lonn))]
+    ]),U.tips('Dette skjer uten at du gjør noe, og det står ikke på lønnsslippen. '+
+      'Men det er en reell del av det du tjener, så spør alltid hva arbeidsgiver faktisk sparer, '+
+      'for minimum og vanlig praksis er to helt ulike tall.'));
   if (!harJobb){
     const s0=F.lonnsskatt(LONN_START*12);
     v.appendChild(U.kort('HVA STILLINGEN GIR',U.tab(['Post','Per måned','Per år'],[
@@ -4338,16 +4436,11 @@ HUS.jobb=(v)=>{
       'Marginalskatten, altså det den neste tusenlappen koster, er '+
       pst2(F.marginalskatt(LONN_START*12))+'. '+
       'De to tallene brukes til helt ulike spørsmål, og det er verdt å holde dem fra hverandre.')));
-    v.appendChild(U.kort('HVA ARBEIDSGIVER SPARER FOR DEG',U.tab(['Post','Per år'],[
-      ['Folketrygd: '+pst2(SATSER.folketrygdSats)+' av lønna inn i pensjonsbeholdningen',
-       kr(F.folketrygdOpptjening(LONN_START*12))],
-      ['Obligatorisk tjenestepensjon, minimum '+pst2(SATSER.otpMin),kr(F.otp(LONN_START*12))]
-    ]),U.tips('Dette skjer uten at du gjør noe, og det står ikke på lønnsslippen. '+
-      'Men det er en reell del av det du tjener, så spør alltid hva arbeidsgiver faktisk sparer, '+
-      'for minimum og vanlig praksis er to helt ulike tall.')));
+    v.appendChild(arbeidsgiver());
     v.appendChild(U.fot(U.knapp('Ta jobben',()=>{
       harJobb=true; bruttoAar=LONN_START*12; lagre(); lukkMinispill();
-      banner('ANSATT',kr(LONN_START)+' brutto i måneden'); girXp(100);
+      const foer=nivaaAv(xp); girXp(XP_ANSATT);
+      banner('ANSATT',kr(LONN_START)+' brutto i måneden'+nyttNivaa(foer));
     })));
     return;
   }
@@ -4359,14 +4452,20 @@ HUS.jobb=(v)=>{
     ['Gjennomsnittsskatt',pst2(s.snittsats),''],
     ['Marginalskatt',pst2(F.marginalskatt(bruttoAar)),'']
   ])));
+  v.appendChild(arbeidsgiver());
+  // Én vakt i måneden. Uten grensen ga tjue trykk 53 000 kr og to nivåer uten at tiden gikk.
+  const VAKT_TATT='Vakta er tatt denne måneden';
+  const vakt=U.knapp('Ta en ekstravakt',(b)=>{
+    const netto=4000*(1-F.marginalskatt(bruttoAar));
+    stat.vakt=mnd; b.disabled=true; b.textContent=VAKT_TATT;
+    girPenger(Math.round(netto),'ekstravakt'); girXp(25,true); lagre();
+  });
+  if (stat.vakt===mnd){ vakt.disabled=true; vakt.textContent=VAKT_TATT; }
   v.appendChild(U.kort('EKSTRAVAKT',
     U.tips('En ekstravakt gir <b>'+kr(4000)+'</b> brutto. Etter marginalskatt på '+
       pst2(F.marginalskatt(bruttoAar))+' sitter du igjen med <b>'+
       kr(4000*(1-F.marginalskatt(bruttoAar)))+'</b>.'),
-    U.fot(U.knapp('Ta en ekstravakt',()=>{
-      const netto=4000*(1-F.marginalskatt(bruttoAar));
-      girPenger(Math.round(netto),'ekstravakt'); girXp(25,true); lagre();
-    }))));
+    U.fot(vakt)));
   if (!gjort('A'))
     v.appendChild(U.fot(U.knapp('Snakk med Solveig om slippen (oppdrag A)',
       ()=>aapneMinispill('A',MINI.A))));
@@ -5105,9 +5204,21 @@ const PRAT={
     '«Det er ingen historie her,» sier vokteren. «Det er poenget. '+
     'Det som virker, er kjedelig nok til at ingen lager film av det.»']
 };
+// Gro og Bente har to oppdrag hver (C og D, L og P). Er det første løst, tilbyr de det andre.
+// Før tilbød de det gamle om igjen mens oppdragsboksen viste dit for å hente det nye.
+const PRAT_NESTE={
+  D:['«Bufferen er på plass. Da kan vi snakke om resten av pengene.»',
+    '«Kom, jeg skal vise deg rentetrappa. Den er bratt, men du går den bare én gang.»'],
+  P:['«Jeg har en til deg! I borettslaget. Prisantydningen er så lav at du ikke tror det.»',
+    'Hun nevner ikke fellesgjelden før du spør. «Å, den. Den er det borettslaget som tar seg av.»']
+};
+function oppdragFor(p){
+  return OPPDRAG.find(o=>o.figur===p.id && !gjort(o.id) && laastOpp(o)) ||
+    (p.oppdrag?oppdrag(p.oppdrag):null);
+}
 function pratMed(p){
-  const linjer=(PRAT[p.id]||['«...»']).slice();
-  const o=p.oppdrag?oppdrag(p.oppdrag):null;
+  const o=oppdragFor(p);
+  const linjer=((o && o.id!==p.oppdrag && PRAT_NESTE[o.id]) || PRAT[p.id] || ['«...»']).slice();
   let valg=null;
   if (o && !gjort(o.id)){
     if (laastOpp(o)) valg=[
@@ -5671,7 +5782,8 @@ function tegnVerden(){
     if (p.skjul) return;
     const s=tilSkjerm(p.x,p.y), z=kam.z;
     if (s.x<-50||s.y<-50||s.x>W+50||s.y>H+50) return;
-    tegnPerson(s.x,s.y,z,p.f,Math.sin(spilltid*1.6+p.fase)*2, p.oppdrag && !gjort(p.oppdrag) && laastOpp(oppdrag(p.oppdrag)));
+    const po=oppdragFor(p);
+    tegnPerson(s.x,s.y,z,p.f,Math.sin(spilltid*1.6+p.fase)*2, po && !gjort(po.id) && laastOpp(po));
     if (z>0.45){
       ctx.font='800 '+(10*z).toFixed(1)+'px -apple-system,system-ui,sans-serif';
       ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -5767,6 +5879,10 @@ function tegnMinikart(){
     mmCtx.fillStyle = o ? (gjort(o.id)?'#2fbf7a':(laastOpp(o)?'#f0b429':'#59626d')) : '#8b93a0';
     mmCtx.fillRect(b.x*sx,b.y*sy,Math.max(3,b.w*sx),Math.max(3,b.h*sy));
   });
+  // Målet får en hvit ramme: form, ikke bare farge.
+  const mal=aktivt?oppdrag(aktivt):neste();
+  if (mal){ const b=bygg(mal.bygg); mmCtx.strokeStyle='#fff'; mmCtx.lineWidth=3;
+    mmCtx.strokeRect(b.x*sx-3,b.y*sy-3,Math.max(3,b.w*sx)+6,Math.max(3,b.h*sy)+6); }
   KORT.forEach(kt=>{ if (funnetKort.has('k'+kt.n)) return;
     mmCtx.fillStyle='rgba(240,180,41,.55)';
     mmCtx.fillRect(kt.x*sx-1,kt.y*sy-1,2.5,2.5); });
@@ -5787,16 +5903,23 @@ function iTekstfelt(e){
   return t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
 }
 addEventListener('keydown',e=>{
+  if (e.key==='Escape' && iTekstfelt(e)){ e.preventDefault(); vekslePause(); return; }
   if (iTekstfelt(e)) return;
   const k=e.key.toLowerCase();
   tast[k]=true;
-  if (k===' '||k==='enter'){ e.preventDefault(); handle(); }
+  if (k===' '||k==='enter'){
+    // A focused button or link owns the key. A held key counts once: no repeats, neither on the button nor in the town.
+    const knapp=e.target.closest && e.target.closest('button,a[href]');
+    if (!knapp||e.repeat) e.preventDefault();
+    if (!knapp&&!e.repeat) handle();
+  }
   if (k==='escape'){ e.preventDefault(); vekslePause(); }
   if (k==='m'){ dempet=!dempet; settVol(); store.set('rr-mute',dempet);
     banner(dempet?'LYD AV':'LYD PÅ',''); }
   if (k==='w'||k==='a'||k==='s'||k==='d'||k.indexOf('arrow')===0) e.preventDefault();
 },{passive:false});
-addEventListener('keyup',e=>{ if (iTekstfelt(e)) return; tast[e.key.toLowerCase()]=false; });
+// Slipp teller alltid, også fra en skyver. Ellers går figuren videre med tasten oppe.
+addEventListener('keyup',e=>{ tast[e.key.toLowerCase()]=false; });
 addEventListener('blur',()=>{ for (const k in tast) tast[k]=false; });
 
 // touch
@@ -5811,10 +5934,12 @@ document.querySelectorAll('#ctl .pad button[data-k]').forEach(b=>{
 document.querySelectorAll('#ctl .hoy button[data-t]').forEach(b=>{
   b.addEventListener('pointerdown',e=>{ e.preventDefault();
     if (b.dataset.t==='ok') handle(); else vekslePause(); });
+  b.addEventListener('touchend',e=>e.preventDefault());   // no ghost click on what just opened under the finger
 });
 document.getElementById('pauseknapp').onclick=()=>vekslePause();
 // Trykk hvor som helst på lerretet lukker/framfører dialog på mobil
-cv.addEventListener('pointerdown',()=>{ if (dAapen) handle(); });
+cv.addEventListener('click',()=>{ if (dAapen) handle(); });
+dEl.addEventListener('click',e=>{ if (!e.target.closest('button')) handle(); });
 
 // --- hva er nærmest? ---
 function naermeste(){
@@ -5834,7 +5959,11 @@ function naermeste(){
 function handle(){
   if (mAapen) return;
   if (pauseEl.style.display==='block') return;
-  if (dAapen){ visNesteLinje(); return; }
+  if (dAapen){
+    const valg=dEl.querySelector('.valg button');
+    if (valg) valg.focus(); else visNesteLinje();   // a choice is only closed by choosing
+    return;
+  }
   const n=naermeste();
   if (!n) return;
   if (n.type==='folk'){ sfx('klikk'); pratMed(n.p); return; }
@@ -5892,6 +6021,8 @@ function vekslePause(){
   if (mAapen){ lukkMinispill(); return; }
   if (dAapen){ lukkDialog(); return; }
   const aap=pauseEl.style.display==='block';
+  // Slipp menyknappen. Beholder den fokus, åpner neste mellomrom i byen menyen igjen.
+  if (document.activeElement) document.activeElement.blur();
   pauseEl.style.display=aap?'none':'block';
   dempMusikk(!aap);
   if (!aap) tegnPause();
@@ -5993,12 +6124,19 @@ function tegnPause(){
     k.appendChild(U.kort('NULLSTILL',
       U.tips('Sletter all fremgang: oppdrag, kort, krønike, formue og statistikk. '+
         'Kan ikke angres.'),
-      U.fot(U.knapp('Nullstill all fremgang',()=>{
+      U.fot(U.knapp('Nullstill all fremgang',(b)=>{
+        // To trinn. Knappen står rett over «Tilbake til byen», og ett trykk tok alt.
+        if (!b.dataset.sikker){
+          b.dataset.sikker='1';
+          b.textContent='Trykk igjen for å slette '+lostGjort.size+' oppdrag og '+funnetKort.size+' kort';
+          setTimeout(()=>{ delete b.dataset.sikker; b.textContent='Nullstill all fremgang'; },6000);
+          return;
+        }
         // Lærdom fra cars: både lagringen OG tilstanden i minnet må nullstilles,
         // ellers skriver spillet den gamle tilstanden tilbake noen sekunder senere.
         ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp','rr-gjort',
          'rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
-         'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips'].forEach(kk=>store.del(kk));
+         'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-oekt'].forEach(kk=>store.del(kk));
         kontanter=0; buffer=0; portefolje=0; gjeld=0; innskutt=0; xp=0;
         bsuSaldo=0; ipsSaldo=0;
         lostGjort=new Set(); funnetKort=new Set(); kronikk=[]; livsstil={};
@@ -6114,9 +6252,10 @@ function oppdater(dt){
   KORT.forEach(kt=>{
     if (funnetKort.has('k'+kt.n)) return;
     if (dist(sp.x,sp.y,kt.x,kt.y)<26){
+      const foer=nivaaAv(xp);
       funnetKort.add('k'+kt.n); sfx('kort'); girXp(60,true);
       flyt(kt.x,kt.y,'KORT '+kt.n,'#f0b429');
-      banner('KUNNSKAPSKORT '+kt.n+' AV '+KORT.length, kt.t);
+      banner('KUNNSKAPSKORT '+kt.n+' AV '+KORT.length, kt.t+nyttNivaa(foer));
       krønikeLinje('Kort '+kt.n+': '+kt.t+' — '+kt.s);
       lagre();
       if (funnetKort.size===KORT.length){
@@ -6227,7 +6366,9 @@ function start(){
     if (best){ sp.x=best[0]; sp.y=best[1]; kam.x=sp.x; kam.y=sp.y;
       console.warn('START_POS lå inne i en vegg — flyttet til',Math.round(sp.x),Math.round(sp.y)); }
   }
+  if (foreldet){ location.reload(); return; }   // en annen fane har spilt videre siden denne ble lastet
   kjorer=true;
+  store.set('rr-oekt',OEKT);
   lydInit();
   // Var (95, .30) og lyste omtrent ingenting. Natta er nå dypere, så lyktene
   // må gjøre jobben sin — ellers er Bakgata ikke bare mørk, men ufremkommelig.
@@ -6254,7 +6395,7 @@ function start(){
         'Fremgangen som ligger lagret på denne maskinen, er ikke rørt.',
         'Raskeste vei til et oppdrag: åpne menyen (<b>'+(ER_TOUCH?'MENY':'Esc')+'</b>), '+
         'og trykk <b>Åpne</b> ved oppdraget. Figurene med utropstegn over hodet gir deg det også.',
-        'Gå med <b>WASD</b> eller piltastene. Trykk <b>'+OKORD+'</b> når noe står i stripa nederst.'
+        GAATEKST+' Trykk <b>'+OKORD+'</b> når noe står i stripa nederst.'
       ]);
     },500);
   } else if (!harJobb && !lostGjort.size){
@@ -6264,12 +6405,15 @@ function start(){
         'seksten oppdrag og førti kunnskapskort gjemt rundt om.',
         'Begynn med <em>Solveig på Jobbsenteret</em>. Hun er den med utropstegn over hodet. '+
         'Alt annet følger derfra.',
-        'Gå med <b>WASD</b> eller piltastene. Trykk <b>'+OKORD+'</b> når noe står i stripa nederst.'
+        GAATEKST+' Trykk <b>'+OKORD+'</b> når noe står i stripa nederst.'
       ]);
     },500);
   } else banner('VELKOMMEN TILBAKE', tittel()+' · '+lostGjort.size+' av '+OPPDRAG.length+' oppdrag løst');
+  varsleLagring();
 }
 document.getElementById('startknapp').onclick=start;
+if (BARE_FINGER) document.querySelector('#tittel .tast').innerHTML=
+  '<b>Pilene</b> — gå &nbsp;·&nbsp; <b>HANDLE</b> — snakk / gå inn<br><b>MENY</b> — oppdrag, kunnskapskort og lyd';
 addEventListener('keydown',e=>{
   if (!kjorer && (e.key===' '||e.key==='Enter')){ e.preventDefault(); start(); }
 });
@@ -6323,7 +6467,7 @@ window.RR={
     lagre(); oppdaterHud(); },
   nullstill(){ ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp',
     'rr-gjort','rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
-    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips'].forEach(k=>store.del(k)); },
+    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-oekt'].forEach(k=>store.del(k)); },
   hintTekst(){ return hEl.style.display==='none'?'':hEl.textContent; },
   // Testkroker for døgnet: uten dem kan ingen sjekk se på byen om natta uten
   // å vente seksten minutter.

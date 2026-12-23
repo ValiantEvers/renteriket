@@ -94,6 +94,12 @@ await p.evaluate(()=>{
 await p.waitForTimeout(120);
 await p.evaluate(()=>[...document.querySelectorAll('#pauseinner button')]
   .find(b=>/Nullstill all fremgang/.test(b.textContent)).click());
+await p.waitForTimeout(100);
+sant('ett trykk på «Nullstill» sletter ingenting', await p.evaluate(()=>RR.tilstand.gjort.length===RR.OPPDRAG.length));
+sant('knappen sier hva som blir borte', await p.evaluate(()=>[...document.querySelectorAll('#pauseinner button')]
+  .some(b=>b.textContent==='Trykk igjen for å slette '+RR.OPPDRAG.length+' oppdrag og '+RR.KORT.length+' kort')));
+await p.evaluate(()=>[...document.querySelectorAll('#pauseinner button')]
+  .find(b=>/Trykk igjen/.test(b.textContent)).click());
 await p.waitForTimeout(200);
 const e1=await p.evaluate(()=>RR.tilstand);
 sant('oppdrag nullstilt i minnet', e1.gjort.length===0);
@@ -154,6 +160,38 @@ await p.evaluate(()=>RR.start());
 await p.waitForTimeout(200);
 sant('lyden er fortsatt dempet etter omlasting',
   await p.evaluate(()=>localStorage.getItem('rr-mute')==='true'));
+
+console.log('\n=== TO FANER: DEN SISTE EIER LAGRINGEN ===');
+// Øvingsrommet og Handlingsregelen åpnes i ny fane og lenker tilbake hit. Da sto spillet oppe to
+// ganger, og den gamle fanen skrev sin gamle fremgang over den nye innen seks sekunder.
+{
+  const k=await b.newContext(); const url=process.env.RR_URL||('file://'+__dirname+'/index.html');
+  const gml=await k.newPage(); await gml.goto(url);
+  await gml.evaluate(()=>{ RR.start(); RR.loesOppdrag('A'); });
+  const ny=await k.newPage(); await ny.goto(url);
+  await ny.evaluate(()=>{ RR.start(); RR.loesOppdrag('B'); RR.loesOppdrag('C'); });
+  await ny.waitForTimeout(400);
+  await gml.evaluate(()=>{ if (window.RR && RR.tilstand.kjorer) RR.lukkMinispill(); }).catch(()=>{});   // kaller lagre()
+  await ny.waitForTimeout(300);
+  const lagt=await ny.evaluate(()=>JSON.parse(localStorage.getItem('rr-gjort')).sort().join());
+  sant('den gamle fanen skriver ikke over den nye ('+lagt+')', lagt==='A,B,C');
+  await gml.waitForFunction(()=>window.RR && !RR.tilstand.kjorer,null,{timeout:5000}).catch(()=>{});
+  sant('den gamle fanen har lastet på nytt og viser den nye fremgangen',
+    (await gml.evaluate(()=>RR.tilstand.gjort.slice().sort().join()))==='A,B,C');
+  await k.close();
+}
+
+console.log('\n=== BLOKKERT LAGRING SIES HØYT ===');
+{
+  const k=await b.newContext(); const q=await k.newPage(); const feilQ=[]; q.on('pageerror',e=>feilQ.push(e.message));
+  await q.addInitScript(()=>{ Storage.prototype.setItem=function(){ throw new DOMException('full','QuotaExceededError'); }; });
+  await q.goto(process.env.RR_URL||('file://'+__dirname+'/index.html'));
+  await q.evaluate(()=>RR.start()); await q.waitForTimeout(300);
+  sant('spilleren får vite at ingenting lagres', await q.evaluate(()=>/Lagres ikke/.test((document.getElementById('lagrechip')||{}).textContent||'')));
+  sant('og spillet går likevel', !feilQ.length && await q.evaluate(()=>RR.tilstand.kjorer));
+  await k.close();
+  sant('med vanlig lagring vises ingen advarsel', await p.evaluate(()=>!document.getElementById('lagrechip')));
+}
 
 await b.close();
 console.log('\n'+'='.repeat(58));
