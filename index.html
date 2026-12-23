@@ -71,6 +71,7 @@ body.touch #hud{right:112px}
 #kontant b{color:var(--gull)}
 #gjeld b{color:var(--fare)}
 #dato{color:var(--dim)}
+#trivsel .ikon{color:var(--gull)}
 #xpwrap{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;
   width:206px;pointer-events:none}
 #xptitle{font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;
@@ -174,7 +175,7 @@ input:focus{outline:none;border-color:var(--gro)}
    må se hvor man står. :focus-visible, så musebrukere ikke får ringen. */
 .knapp:focus-visible,.valgkort:focus-visible,.brikke:focus-visible,
 .fane button:focus-visible,#ctl button:focus-visible,#pauseknapp:focus-visible,
-#startknapp:focus-visible,.tips a:focus-visible,.fasit a:focus-visible{outline:3px solid #7cc7ff;outline-offset:2px}
+#startknapp:focus-visible,#tittel a:focus-visible,.tips a:focus-visible,.fasit a:focus-visible{outline:3px solid #7cc7ff;outline-offset:2px}
 input[type=range]:focus-visible{outline:3px solid #7cc7ff;outline-offset:4px;border-radius:99px}
 .knapp:disabled{opacity:.4;cursor:not-allowed}
 .knapp.sek{background:transparent;color:var(--tekst);border:1.5px solid var(--line)}
@@ -245,6 +246,32 @@ canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0
 .maaler{height:9px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;margin:5px 0}
 .maaler i{display:block;height:100%;border-radius:99px;transition:width .35s ease}
 
+/* livet i byen */
+.prikk{display:inline-block;width:12px;height:12px;border-radius:99px;flex:none}
+.snakker{display:flex;align-items:center;gap:9px;font-size:13px;letter-spacing:.4px;margin-bottom:2px}
+.snakker + .mlead{font-size:16.5px;line-height:1.5;color:#fff;margin:8px 0 14px}
+.regnlinje{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--dim);margin:-6px 0 14px}
+.regnlinje b{font-family:var(--tall);color:var(--tekst)}
+.livsvar{font-size:14.5px;color:var(--tekst);margin-top:14px;line-height:1.6}
+.livsvar>div:first-child{margin-bottom:7px}
+.pill.opp{background:rgba(90,176,239,.19);color:#a9d7f8;font-size:13px} .pill.ned{background:rgba(240,128,80,.19);color:#ffc3a6;font-size:13px}
+.byliste{list-style:none;margin:0;padding:0}
+.byliste li{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:9px;border:1.5px solid transparent}
+.byliste li.deg{border-color:var(--gull);background:rgba(240,180,41,.08)}
+.byliste .pl{font-family:var(--tall);font-size:19px;font-weight:800;width:1.2em;text-align:center}
+.byliste .hv{flex:1;min-width:0} .byliste small{display:block;color:var(--dim);font-size:12px;line-height:1.35;font-weight:500}
+.byliste .fo{font-family:var(--tall);font-weight:700;text-align:right;white-space:nowrap}
+.stjerner{color:var(--gull);font-weight:800;letter-spacing:1px;font-size:14px}
+.type{text-align:center;padding:10px 6px} .type small{letter-spacing:2px;color:var(--dim);font-weight:800}
+.type b{display:block;font-size:clamp(34px,9vw,60px);font-weight:900;letter-spacing:-1.5px;line-height:1.05;margin:6px 0 10px;color:var(--gull)}
+.type p{margin:0 auto;max-width:46ch;line-height:1.6;color:#c3ceda}
+.merkevegg{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px}
+.merkevegg>div{border:1.5px dashed var(--line);border-radius:12px;padding:12px 10px;text-align:center;color:var(--dim)}
+.merkevegg>div.har{border:1.5px solid var(--gull);background:rgba(240,180,41,.08);color:var(--tekst)}
+.merkevegg .ms{display:block;font-size:26px;line-height:1.2} .merkevegg .har .ms{color:var(--gull)}
+.merkevegg b{display:block;font-size:13.5px;margin:3px 0} .merkevegg small{font-size:11.5px;line-height:1.35;display:block}
+.deling{width:100%;height:110px;background:#0a0e13;color:var(--tekst);border:1.5px solid var(--line);border-radius:8px;padding:9px;font-size:13px}
+
 /* ------------------------------------------------------------- overlays */
 .ark{position:fixed;inset:0;z-index:40;display:none;background:rgba(6,9,13,.94);
   overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -276,7 +303,7 @@ canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0
 .lst li .laas{color:#54626f;flex:none;width:17px}
 .lst li s{color:#6b7785}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:11px}
-.stat div{background:var(--ink2);border:1px solid var(--line);border-radius:9px;padding:12px}
+.stat>div{background:var(--ink2);border:1px solid var(--line);border-radius:9px;padding:12px}
 .stat .sl{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);
   font-weight:800;margin-bottom:5px}
 .stat .sv{font-family:var(--tall);font-size:19px;font-weight:700}
@@ -284,15 +311,16 @@ canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0
 /* ----------------------------------------------------------- tittelside */
 #tittel{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
   align-items:center;justify-content:center;text-align:center;padding:26px;
-  background:radial-gradient(ellipse at 50% 118%,#173a2a 0%,#0d1117 58%)}
+  background:radial-gradient(ellipse at 50% 50%,rgba(9,12,16,.92) 0%,rgba(9,12,16,.84) 42%,rgba(9,12,16,.26) 100%)}
+body:not(.spiller) :is(#hud,#minimap,#oppdragsboks,#xpwrap,#hint,#ctl,#pauseknapp){visibility:hidden}
 #tittel h1{font-size:clamp(38px,10.5vw,88px);font-weight:900;letter-spacing:-2.6px;margin:0;
-  line-height:.94;background:linear-gradient(178deg,#fff 30%,var(--gro) 130%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  line-height:.94;color:var(--paper);text-shadow:0 4px 34px rgba(0,0,0,.6)}
 #tittel .und{font-size:clamp(13px,3vw,18px);color:var(--dim);margin:14px 0 4px;
   font-weight:600;max-width:44ch;line-height:1.55}
 /* #5f6d7c ga 3,57:1 mot #0d1117 — for lite for 12px. #707e8d gir 4,56:1. */
-#tittel .liten{font-size:12px;color:#707e8d;margin-top:26px;line-height:1.7}
+#tittel .liten{font-size:12px;color:#9aa8b8;margin-top:26px;line-height:1.7}
 #tittel .knapp{margin-top:26px;padding:15px 40px;font-size:16px}
+#tittel .daglig{margin-top:20px;color:var(--paper);font-size:14.5px;font-weight:700;text-underline-offset:3px}
 #tittel .tast{font-size:12.5px;color:var(--dim);margin-top:18px;line-height:1.9}
 #tittel .tast kbd{font-family:var(--tall);background:rgba(255,255,255,.11);border-radius:4px;
   padding:2px 7px;font-size:11.5px;margin:0 1px}
@@ -344,6 +372,7 @@ body:not(.touch) #pauseknapp{display:block}
   <span class="chip" id="formue"><span class="ikon">🌳</span>Formue <b>0 kr</b></span>
   <span class="chip" id="kontant"><span class="ikon">💰</span><b>0 kr</b></span>
   <span class="chip" id="gjeld" style="display:none"><span class="ikon">⛓</span>Gjeld <b>0 kr</b></span>
+  <span class="chip" id="trivsel" title="Trivsel"><span class="ikon">♥</span><span class="sr">Trivsel </span><b>50</b></span>
   <span class="chip" id="dato"><b>jan 2026</b></span>
 </div>
 <canvas id="minimap" width="236" height="196"></canvas>
@@ -380,6 +409,7 @@ body:not(.touch) #pauseknapp{display:block}
   <div class="und">Du kommer til byen med tom lommebok og ingen aning.
     Seksten oppdrag senere vet du hvordan penger faktisk virker.</div>
   <button class="knapp" id="startknapp">BEGYNN PÅ NULL</button>
+  <a class="daglig" href="dagens.html">Dagens rentegåte: ett regnestykke, seks forsøk →</a>
   <div class="tast">
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> eller piltaster — gå &nbsp;·&nbsp;
     <kbd>Shift</kbd> — løp<br>
@@ -1049,17 +1079,18 @@ function stoy(t,dur,vol,filt){
   s.connect(g); g.connect(filt||fSlag);
   s.start(t); s.stop(t+dur+0.02);
 }
-function kick(t,vol){
+function kick(t,vol,ut){
   if (!AC) return;
   const o=AC.createOscillator(), g=AC.createGain();
   o.type='sine'; o.frequency.setValueAtTime(132,t);
   o.frequency.exponentialRampToValueAtTime(42,t+0.13);
   g.gain.setValueAtTime(vol||.5,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
-  o.connect(g); g.connect(musikkGain); o.start(t); o.stop(t+0.24);
+  o.connect(g); g.connect(ut||musikkGain); o.start(t); o.stop(t+0.24);
 }
 
 // --- lydeffekter ---
 function sfx(navn){
+  if (navn==='feil' && mAapen && MINI[mAapen]) feilNaa++;        // teller for stjernene, også uten lyd
   lydInit(); if (!AC) return;
   const t=AC.currentTime, g=AC.createGain(); g.connect(master); g.gain.value=.5;
   const p=(hz,d,ty,v,at)=>tone((at||0)+t,hz,d,ty||'square',v||.16,g);
@@ -1152,18 +1183,19 @@ function settBrus(niv){
 // Seiershymne — spilles når alle seksten oppdrag er løst. 100 BPM, D-dur.
 function hymne(){
   lydInit(); if (!AC) return;
-  stoppMusikk();
+  dempMusikk(true); setTimeout(()=>{ if (!mAapen && pauseEl.style.display!=='block') dempMusikk(false); },9500);
+  const ut=AC.createGain(); ut.gain.value=.5; ut.connect(master);
   const t0=AC.currentTime+.1, b=60/100;
   const linje=[[2,1],[6,1],[9,1],[14,2],[12,1],[9,1],[11,2],[9,.5],[7,.5],[6,1],[2,1],[9,3]];
   let t=t0;
   linje.forEach(([n,d])=>{
-    tone(t,hz(n+12),b*d*.94,'triangle',.11,fLys,.02);
-    tone(t,hz(n),b*d*.94,'sine',.07,fMid,.03);
+    tone(t,hz(n+12),b*d*.94,'triangle',.11,ut,.02);
+    tone(t,hz(n),b*d*.94,'sine',.07,ut,.03);
     t+=b*d;
   });
-  for (let i=0;i<14;i++) kick(t0+b*i,.20);
+  for (let i=0;i<14;i++) kick(t0+b*i,.20,ut);
   [[2,7,11],[-1,4,7],[0,4,9],[2,6,9]].forEach((a,i)=>
-    a.forEach(n=>tone(t0+b*3*i,hz(n-12),b*3,'triangle',.05,fMid,.15)));
+    a.forEach(n=>tone(t0+b*3*i,hz(n-12),b*3,'triangle',.05,ut,.15)));
 }
 
 // =====================================================================
@@ -1641,7 +1673,10 @@ function krønikeLinje(s){ if (!kronikk.includes(s)){ kronikk.push(s); }     // 
 //  samme deterministiske PRNG som resten. Testene setter seed og får
 //  identisk marked hver gang.
 // =====================================================================
-const markedRnd=lagRnd(773311+mnd);        // +mnd: ellers kom de samme månedene om igjen ved hver omlasting
+// Frøet er valgt, ikke trukket: de fire første årene i et nytt spill gir 1,26 ganger pengene, og medianen av 4 000
+// frø er 1,27. Ett tydelig fall kommer på veien. Banen er altså et vanlig marked, ikke et flaks- eller uflaksmarked.
+// +mnd: ellers kom de samme månedene om igjen ved hver omlasting.
+const markedRnd=lagRnd(773641+mnd);
 let indeks = lesTall('rr-indeks',100);
 let indeksHist=(()=>{ const v=store.get('rr-indekshist');
   return (Array.isArray(v)&&v.every(n=>typeof n==='number'))?v.slice(-180):[100]; })();
@@ -1706,6 +1741,7 @@ function datoTekst(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MN
 function datoLang(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MNDLANG[m]+' '+a; }
 
 function nyMaaned(){
+  if (harJobb) naboer();              // en eldre lagring får naboene regnet fram til i går, ikke til i morgen
   mnd++; stat.mnd++;
   const hendelser=[];
   // Lønna vokser nominelt, som i virkeligheten. bruttoAar er alltid DAGENS lønn,
@@ -1778,6 +1814,10 @@ function nyMaaned(){
   // 6) hvis kontantene er negative, går det på kredittkort. Det er dyrt.
   if (kontanter<0){ gjeld+=-kontanter*1.02; kontanter=0;
     hendelser.push({t:'Trukket over på kreditt',v:0}); }
+  // 7) fast trekk, og naboene lever den samme måneden
+  gjorTrekk();
+  const felles=uhell.reduce((a,h)=>a+(/^Vannskade/.test(h.t)?0:h.belop),0);
+  stat.naboer=naboer(); stat.naboer.forEach(n=>naboMaaned(n,mnd,netto,grunnutgift(),r,felles));
   oppdaterHud(); lagre();
   return hendelser;
 }
@@ -1876,12 +1916,12 @@ let aktivt=null;                 // id-en på oppdraget som er i gang
 // løst oppdrag løst uansett om ruta lukkes med «Ferdig», «Lukk» eller Esc, eller hele fanen lukkes.
 function bokfor(id,ekstra){
   const o=oppdrag(id); if (!o||gjort(id)) return null;
-  const s={foer:nivaaAv(xp), navn:o.navn, xp:o.xp+(ekstra||0)};
+  const s={id, foer:nivaaAv(xp), navn:o.navn, xp:o.xp+(ekstra||0)};
   lostGjort.add(id); aktivt=null;
   // Oppdrag A sier «du er ansatt», så da er du det. Før måtte du i tillegg inn i Jobbsenteret
   // og trykke «Ta jobben», og den som ikke gjorde det, hadde 0 kr resten av spillet. Samme XP
   // som knappen gir, og den første lønna kommer få sekunder etter at du er ute i byen igjen.
-  if (id==='A' && !harJobb){ harJobb=true; s.xp+=XP_ANSATT; mndKlokke=SEK_PER_MND-4; }
+  if (id==='A' && !harJobb){ harJobb=true; stat.naboer=nyeNaboer(); s.xp+=XP_ANSATT; mndKlokke=SEK_PER_MND-4; }
   xp+=s.xp;
   krønikeLinje(typeof o.kron==='function' ? o.kron() : o.kron);   // regnes før lønna endrer seg
   lagre(); oppdaterHud();
@@ -1891,7 +1931,9 @@ function feir(s){
   flyt(sp.x,sp.y-46,'+'+s.xp+' XP','#f0b429');
   sfx('riktig'); if (nivaaAv(xp)>s.foer) sfx('nivaa');
   banner('OPPDRAG LØST', s.navn+nyttNivaa(s.foer));
-  if (alleGjort()){ setTimeout(()=>{ hymne();
+  fargeTilbake(s.id);
+  // Venter det tre måneder til, kommer slutten der (visSlutt).
+  if (alleGjort() && !skyldig().length){ setTimeout(()=>{ hymne();
     banner('RENTERIKET ER DITT','Alle seksten oppdrag løst. Se krøniken i menyen'); },1400); }
 }
 function fullfor(id,ekstra){ const s=bokfor(id,ekstra); if (s) feir(s); }
@@ -2001,6 +2043,7 @@ function oppdaterHud(){
   g.style.display = gjeld>1 ? 'inline-flex' : 'none';
   if (gjeld>1) g.querySelector('b').textContent=krKort(gjeld)+' kr';
   document.querySelector('#dato b').textContent=datoTekst()+' · '+klokkeTekst();
+  document.querySelector('#trivsel b').textContent=nf0.format(trivsel());
   document.getElementById('xptitle').textContent=tittel();
   document.getElementById('xpfill').style.width=(nivaaFremgang()*100).toFixed(1)+'%';
   const ob=document.getElementById('oppdragsboks');
@@ -2135,7 +2178,7 @@ function fasit(ok,tekst,laer){
   return f;
 }
 function aapneMinispill(id,bygg){
-  mAapen=id; vunnet=null; innerEl.innerHTML=''; sikreTilbake();
+  mAapen=id; vunnet=null; feilNaa=0; innerEl.innerHTML=''; sikreTilbake();
   spillEl.style.display='block';        // før byggingen, så grafene vet hvor brede de er
   bygg(innerEl);
   const av=U.knapp('Lukk',()=>lukkMinispill(),'sek');
@@ -2160,7 +2203,10 @@ function seier(vert,id,tekst,laer,ekstraXp){
   if (tekst) vert.appendChild(fasit(true,tekst,laer));
   const f=U.el('div','mfot');
   f.appendChild(U.knapp('Ferdig — tilbake til byen',()=>lukkMinispill()));
-  vunnet=bokfor(id,ekstraXp)||vunnet;
+  const n=registrerStjerner(id), ny=bokfor(id,ekstraXp);
+  if (ny){ vunnet=ny; if (!LAERER && livPaa){ stat.ko=skyldig().concat(id); lagre(); } }
+  f.appendChild(U.el('span','stjerner','<span aria-hidden="true">'+stjerneTekst(n)+'</span> '+
+    (n===3?'uten en eneste feil':feilNaa===1?'én feil. Ta det om igjen for tre':feilNaa+' feil. Ta det om igjen for flere')+'<span class="sr">, '+n+' av 3 stjerner</span>'));
   f.classList.add('ferdig'); vert.appendChild(f);
   visNytt(vert);
 }
@@ -2236,6 +2282,7 @@ MINI.A=(v)=>{
                  : 'Du bommet med '+kr(avvik)+' i måneden, altså '+kr(avvik*12)+' i året.',
       'De fleste tenker i brutto fordi det er tallet i arbeidsavtalen. Budsjettet må stå i netto, '+
       'ellers går det i minus hver måned uten at man forstår hvorfor.'));
+    feilNaa=0;                          // gjetningen skal være en gjetning: den koster ingen stjerne
 
     const k2=U.kort('STEG 2 — DEN NESTE TUSENLAPPEN',
       U.el('div','mlead','Du får 1 000 kr mer i månedslønn. Hvor mye av det havner på konto?'));
@@ -4551,7 +4598,7 @@ HUS.jobb=(v)=>{
           'Gjett først, så åpner vi slippen sammen.»')));
     v.appendChild(arbeidsgiver());
     v.appendChild(U.fot(U.knapp('Ta jobben',()=>{
-      harJobb=true; bruttoAar=LONN_START*12; lagre(); lukkMinispill();
+      harJobb=true; bruttoAar=LONN_START*12; stat.naboer=nyeNaboer(); lagre(); lukkMinispill();
       const foer=nivaaAv(xp); girXp(XP_ANSATT);
       banner('ANSATT',kr(LONN_START)+' brutto i måneden'+nyttNivaa(foer));
     })));
@@ -4619,10 +4666,10 @@ HUS.kafe=(v)=>{
 };
 
 const LIVSSTIL=[
-  {id:'jakke',n:'Ny vinterjakke',pris:4200,mnd:0,q:'Du trenger en jakke. Denne koster tre ganger så mye som den du trenger.'},
-  {id:'mobil',n:'Årets telefon',pris:16000,mnd:0,q:'Den du har fungerer.'},
-  {id:'dyrleilighet',n:'Større leilighet',pris:0,mnd:4500,q:'Fire tusen fem hundre mer i måneden, hver måned, i alle år.'},
-  {id:'bil',n:'Bil',pris:180000,mnd:3800,q:'Drift, forsikring, bom og verdifall. Regn på om du faktisk trenger den.'}
+  {id:'jakke',liv:4,n:'Ny vinterjakke',pris:4200,mnd:0,q:'Du trenger en jakke. Denne koster tre ganger så mye som den du trenger.'},
+  {id:'mobil',liv:3,n:'Årets telefon',pris:16000,mnd:0,q:'Den du har fungerer.'},
+  {id:'dyrleilighet',liv:10,n:'Større leilighet',pris:0,mnd:4500,q:'Fire tusen fem hundre mer i måneden, hver måned, i alle år.'},
+  {id:'bil',liv:6,n:'Bil',pris:180000,mnd:3800,q:'Drift, forsikring, bom og verdifall. Regn på om du faktisk trenger den.'}
 ];
 HUS.butikk=(v)=>{
   v.appendChild(U.hode('BUTIKKEN','Alt du kan bruke penger på',
@@ -4633,7 +4680,7 @@ HUS.butikk=(v)=>{
     const k=U.kort(l.n.toUpperCase());
     const totalt = l.pris + l.mnd*12*40;
     k.appendChild(U.tips(l.q+'<br><br>'+
-      (l.pris?'Engangs: <b>'+kr(l.pris)+'</b>. ':'')+
+      (l.pris?'Engangs: <b>'+kr(l.pris)+'</b>. ':'')+'Trivsel: <b>♥ +'+l.liv+'</b>. '+
       (l.mnd?'Månedlig: <b>'+kr(l.mnd)+'</b>. ':'')+
       'Over førti år: <b>'+kr(totalt)+'</b>, som investert i stedet ville blitt '+
       '<b>'+kr(l.mnd? F.sluttverdiSerie(l.mnd*12,SATSER.realAksjer,40,true)
@@ -4642,7 +4689,7 @@ HUS.butikk=(v)=>{
       ? U.el('span','pill g','Du har denne')
       : U.knapp('Kjøp',()=>{
           if (kontanter<l.pris) return banner('IKKE NOK','Du har '+kr(kontanter));
-          girPenger(-l.pris); livsstil[l.id]=true; lagre(); lukkMinispill();
+          girPenger(-l.pris); livsstil[l.id]=true; girTrivsel(l.liv); lagre(); lukkMinispill();
           banner(l.n.toUpperCase(),'Faste utgifter: '+kr(utgiftSum())+' i måneden');
         },'sek')));
     v.appendChild(k);
@@ -5356,7 +5403,8 @@ function oppdragFor(p){
 }
 function pratMed(p){
   const o=oppdragFor(p);
-  const linjer=((o && o.id!==p.oppdrag && PRAT_NESTE[o.id]) || PRAT[p.id] || ['«...»']).slice();
+  const ferdig=(o ? gjort(o.id) : (stat.valg||{}).D) && ETTER[p.id];   // Vera har ikke noe oppdrag, men hun husker svaret ditt
+  const linjer=(ferdig ? ETTER[p.id]() : (o && o.id!==p.oppdrag && PRAT_NESTE[o.id]) || PRAT[p.id] || ['«...»']).slice();
   let valg=null;
   if (o && !gjort(o.id)){
     if (laastOpp(o)) valg=[
@@ -5367,8 +5415,8 @@ function pratMed(p){
       o.krav.filter(k=>!gjort(k)).map(k=>'oppdrag '+k).join(' og ')+'. '+
       'Rekkefølgen er der av en grunn.»');
   } else if (o && gjort(o.id)) {
-    linjer.push('«Du har alt tatt den.» '+
-      (MINI[o.id]?'Vil du prøve igjen?':''));
+    const st=stjernerFor(o.id);
+    linjer.push('Oppdrag '+o.id+' er løst'+(st?' med <b>'+stjerneTekst(st)+'</b>':'')+'. '+(st===3?'Bedre blir det ikke.':'Vil du prøve igjen, for flere stjerner?'));
     if (MINI[o.id]) valg=[
       {t:'Ta '+o.id+' om igjen',f:()=>aapneMinispill(o.id,MINI[o.id])},
       {t:'Nei takk',f:()=>{}}];
@@ -5540,30 +5588,6 @@ function tegnVerden(){
   ctx.imageSmoothingEnabled=true;
   if (bakkeLerret) ctx.drawImage(bakkeLerret,s0.x,s0.y,VW*kam.z,VH*kam.z);
   ctx.restore();
-
-  // kunnskapskort — glødende brikker
-  KORT.forEach(kt=>{
-    if (funnetKort.has('k'+kt.n)) return;
-    const p=tilSkjerm(kt.x,kt.y);
-    if (p.x<-60||p.y<-60||p.x>W+60||p.y>H+60) return;
-    const bob=Math.sin(spilltid*2.2+kt.n)*3.5;
-    // Glødet faller av med avstand, samme regel som lyktene bruker. Før gløda
-    // alle fem kortene i bydelen like sterkt, og de var det lyseste på skjermen
-    // — de overdøvet severdighetene de skulle ligge ved siden av.
-    const dk=dist(sp.x,sp.y,kt.x,kt.y);
-    const glod=clamp((700-dk)/440,0,1);
-    if (glodKort && glod>0.02){
-      ctx.globalAlpha=glod;
-      ctx.drawImage(glodKort,p.x-26*kam.z,p.y-26*kam.z+bob,52*kam.z,52*kam.z);
-      ctx.globalAlpha=1;
-    }
-    ctx.save(); ctx.translate(p.x,p.y+bob); ctx.scale(kam.z,kam.z);
-    ctx.rotate(Math.sin(spilltid*1.4+kt.n)*0.14);
-    ctx.fillStyle='#f0b429'; rr(ctx,-7,-9,14,18,2.5); ctx.fill();
-    ctx.fillStyle='rgba(0,0,0,.30)'; ctx.fillRect(-4.5,-6,9,2);
-    ctx.fillRect(-4.5,-2,9,1.6); ctx.fillRect(-4.5,1.2,6,1.6);
-    ctx.restore();
-  });
 
   // bygninger: skygge, vegg, tak, skilt, dør
   BYGG.forEach(b=>{
@@ -5917,6 +5941,32 @@ function tegnVerden(){
     }
   });
 
+  tegnGraatt();                         // bydelene som ennå ikke har fått fargene tilbake
+
+  // kunnskapskort — glødende brikker
+  KORT.forEach(kt=>{
+    if (funnetKort.has('k'+kt.n)) return;
+    const p=tilSkjerm(kt.x,kt.y);
+    if (p.x<-60||p.y<-60||p.x>W+60||p.y>H+60) return;
+    const bob=Math.sin(spilltid*2.2+kt.n)*3.5;
+    // Glødet faller av med avstand, samme regel som lyktene bruker. Før gløda
+    // alle fem kortene i bydelen like sterkt, og de var det lyseste på skjermen
+    // — de overdøvet severdighetene de skulle ligge ved siden av.
+    const dk=dist(sp.x,sp.y,kt.x,kt.y);
+    const glod=clamp((700-dk)/440,0,1);
+    if (glodKort && glod>0.02){
+      ctx.globalAlpha=glod;
+      ctx.drawImage(glodKort,p.x-26*kam.z,p.y-26*kam.z+bob,52*kam.z,52*kam.z);
+      ctx.globalAlpha=1;
+    }
+    ctx.save(); ctx.translate(p.x,p.y+bob); ctx.scale(kam.z,kam.z);
+    ctx.rotate(Math.sin(spilltid*1.4+kt.n)*0.14);
+    ctx.fillStyle='#f0b429'; rr(ctx,-7,-9,14,18,2.5); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.30)'; ctx.fillRect(-4.5,-6,9,2);
+    ctx.fillRect(-4.5,-2,9,1.6); ctx.fillRect(-4.5,1.2,6,1.6);
+    ctx.restore();
+  });
+
   // figurer
   FOLK.forEach(p=>{
     if (p.skjul) return;
@@ -5966,6 +6016,7 @@ function tegnVerden(){
       ctx.globalCompositeOperation='source-over';
     }
   }
+  tegnKonfetti();
   // Skilt, navn og utropstegn til slutt. Under nattlaget falt de fra 18:1 til 3:1 i kontrast.
   skilt.forEach(f=>f());
   if (!vignett) byggVignett();
@@ -6016,6 +6067,9 @@ function tegnMinikart(){
   mmCtx.clearRect(0,0,w,h);
   const sx=w/VW, sy=h/VH;
   SONER.forEach(s=>{ mmCtx.fillStyle=s.bakke; mmCtx.fillRect(s.x*sx,s.y*sy,s.w*sx,s.h*sy); });
+  mmCtx.save(); mmCtx.globalCompositeOperation='saturation';
+  SONER.forEach(s=>{ mmCtx.fillStyle='rgba(128,128,128,'+graahet(s.id).toFixed(3)+')'; mmCtx.fillRect(s.x*sx,s.y*sy,s.w*sx,s.h*sy); });
+  mmCtx.restore();
   mmCtx.fillStyle='rgba(255,255,255,.16)';
   GATER.forEach(r=>mmCtx.fillRect(r.x*sx,r.y*sy,r.w*sx,r.h*sy));
   BYGG.forEach(b=>{
@@ -6142,6 +6196,9 @@ function visOppslagstavla(){
     v.appendChild(U.hode('OPPSLAGSTAVLA','Alle seksten oppdrag',
       'Løst: <b>'+lostGjort.size+' av '+OPPDRAG.length+'</b> · '+
       'Kunnskapskort: <b>'+funnetKort.size+' av '+KORT.length+'</b>'));
+    // Ny fane: spillet står igjen der du var.
+    v.appendChild(U.kort('DAGENS RENTEGÅTE',U.tips('Ett regnestykke om penger hver dag, likt for alle. Seks forsøk. '+
+      '<a href="dagens.html" target="_blank" rel="noopener">Prøv dagens</a>, og se om du slår den du deler den med.')));
     const l=U.el('ul','lst');
     OPPDRAG.forEach(o=>{
       const li=U.el('li');
@@ -6156,6 +6213,362 @@ function visOppslagstavla(){
     v.appendChild(U.kort('OPPDRAGENE',l));
   });
 }
+
+// =====================================================================
+//  §16b  LIVET I BYEN
+//  Byen sto stille: seksten oppdrag kunne løses på én spillmåned, så lønn, buffer og uhell
+//  skjedde aldri. Nå går det tre måneder per oppdrag. Etter hvert av dem kommer ett valg der
+//  du får bruk for det du nettopp lærte, og en tabell der tre naboer har samme lønn, samme
+//  marked og samme uhell som deg. Bare valgene er ulike.
+//  Ingenting her er lotteri: utfallet av et valg er det samme for alle og står forklart.
+// =====================================================================
+const MND_PER_OPPDRAG=3;
+const HVERDAG=3;                   // trivsel som går med på tre vanlige måneder. Uten den var det kloke valget alltid også det gøyeste.
+const NABOER=[
+  {id:'aakre', navn:'Fru Åkre',     farge:'#a8d88a', sier:n=>'buffer først, så indeksfond hver måned'},
+  {id:'halvard',navn:'Halvard',     farge:'#8ab4d8', sier:n=>'alt på sparekonto'},
+  {id:'nils',  navn:'Nervøse Nils', farge:'#d8d08a', sier:n=>n.ute>0?'solgte da det falt, og sitter i kontanter':
+    n.g>1?'aksjer for alt, og '+kr(n.g)+' i scooterlån':'aksjer for alt, til det faller'}
+];
+// Én måned for hver av naboene. r er markedets måned, den samme som din.
+function naboMaaned(n,mndNr,netto,utg,r,uhell){
+  const s=F.mndFraNominell(SATSER.innskuddsrente*(1-SATSER.alminnelig)), geb=SATSER.gebyrIndeks/12, inn=netto-utg-uhell;
+  n.k*=1+s; n.p*=1+r-geb;
+  if (n.id==='halvard') n.k+=inn;
+  else if (n.id==='aakre'){ n.k+=inn; const mer=n.k-3*utg; if (mer>0){ n.p+=mer; n.k-=mer; } }
+  else {
+    if (mndNr===5){ n.g+=60000; }                                  // scooteren
+    if (n.g>0){ n.g*=1+F.mndFraNominell(SATSER.forbrukslaansrente); const a=Math.min(n.g,2500); n.g-=a; n.k-=a; }
+    if (r<-0.05 && n.p>0){ n.k+=n.p; n.p=0; n.ute=6; }             // selger etter fallet …
+    n.k+=inn;
+    if (n.ute>0) n.ute--; else if (n.k>0){ n.p+=n.k; n.k=0; }      // … og kjøper seg inn igjen et halvt år senere
+  }
+  if (n.k<0){ n.p+=n.k; n.k=0; }
+  if (n.p<0){ n.g-=n.p; n.p=0; }
+}
+const grunnutgift=()=>{ let s=0; for (const k in UTGIFT) s+=UTGIFT[k]; return s*prisniva(); };
+const tall=x=>Number.isFinite(x)?x:0;
+// De begynner i jobb samme dag som deg.
+const nyeNaboer=()=>NABOER.map(n=>({id:n.id,k:0,p:0,g:0,ute:0}));
+// Leser naboene fra rr-stat. Mangler de (en eldre lagring), har de levd like lenge som deg i et vanlig marked.
+function naboer(){
+  const gml=stat.naboer;
+  if (Array.isArray(gml) && gml.length===NABOER.length && gml.every((n,i)=>n && n.id===NABOER[i].id))
+    return gml.map(n=>Object.assign(n,{k:tall(n.k),p:tall(n.p),g:tall(n.g),ute:tall(n.ute)}));
+  const ny=nyeNaboer(), netto=F.lonnsskatt(bruttoAar).netto/12;
+  if (harJobb) for (let m=1;m<=mnd;m++) ny.forEach(n=>naboMaaned(n,m,netto,grunnutgift(),F.mndRente(F.nominell(SATSER.realAksjer,SATSER.kpi)),0));
+  return stat.naboer=ny;
+}
+const naboFormue=n=>n.k+n.p-n.g;
+function tabell(){
+  const deg={id:'deg',navn:'Du',farge:'#2fbf7a',formue:formue(),sier:TREKK[trekk()].kort};
+  return naboer().map((n,i)=>({id:n.id,navn:NABOER[i].navn,farge:NABOER[i].farge,formue:naboFormue(n),sier:NABOER[i].sier(n)}))
+    .concat(deg).sort((a,b)=>b.formue-a.formue || (a.id==='deg'?-1:1));
+}
+const plass=()=>tabell().findIndex(x=>x.id==='deg')+1;
+
+// --- fast trekk: det oppdrag B sier du skal ha, som en bryter du faktisk kan skru på
+const TREKK={
+  konto:{t:'Ingenting',d:'Det som er igjen, blir stående på brukskontoen.',kort:'pengene står på brukskontoen'},
+  buffer:{t:'Fyll bufferen',d:'Det som er igjen, går til bufferen til den dekker tre måneder.',kort:'fast trekk til bufferen',krav:'C'},
+  fond:{t:'Buffer først, så indeksfond',d:'Når bufferen er full, går resten i indeksfond hver måned.',kort:'buffer først, så indeksfond',krav:'H'}
+};
+const trekkAapen=k=>!TREKK[k].krav || gjort(TREKK[k].krav);
+function trekk(){ return Object.prototype.hasOwnProperty.call(TREKK,stat.trekk) && trekkAapen(stat.trekk) ? stat.trekk : 'konto'; }
+function gjorTrekk(){
+  const valg=trekk(); let ledig=kontanter-5000;                     // litt på konto til neste lønning
+  if (valg==='konto' || ledig<=0) return;
+  const b=Math.min(ledig,Math.max(0,3*utgiftSum()-buffer)); buffer+=b; kontanter-=b; ledig-=b;
+  if (valg==='fond' && ledig>0){ portefolje+=ledig; innskutt+=ledig; kontanter-=ledig; }
+}
+
+// --- trivsel: det pengene er til
+function trivsel(){ return clamp(Number.isFinite(stat.trivsel)?stat.trivsel:50,0,100); }
+function girTrivsel(n){ stat.trivsel=clamp(trivsel()+n,0,100); }
+// Betaler med det du har, i den rekkefølgen et menneske ville gjort det. Resten blir dyr gjeld.
+function betal(n){
+  for (const [les,sett] of [[()=>kontanter,x=>kontanter=x],[()=>buffer,x=>buffer=x],[()=>portefolje,x=>portefolje=x]]){
+    const b=Math.min(n,Math.max(0,les())); sett(les()-b); n-=b; }
+  if (n>0) gjeld+=n;
+}
+
+// --- ett valg etter hvert oppdrag. a og b er knappene; gjor() gir {kr,liv,sier}. «a» er aldri alltid riktig.
+const real=()=>SATSER.realAksjer;
+const LIVET={
+  A:{hvem:'solveig',t:'«Kan du ta lørdagene i tre måneder? Det er '+kr(4000)+' ekstra i måneden, før skatt.»',
+    a:{t:'Ja, jeg tar dem',gjor:()=>{ const n=Math.round(12000*(1-F.marginalskatt(bruttoAar))); return {kr:n,liv:-8,
+      sier:'Av '+kr(12000)+' kom '+kr(n)+' på konto. Det er <b>marginalskatten</b> på '+pst1(F.marginalskatt(bruttoAar))+' som gjelder, ikke snittet.'}; }},
+    b:{t:'Nei, lørdagene er mine',gjor:()=>({liv:6,sier:'Du sover til ti. Solveig finner en annen, og ingen er sure.'})}},
+  B:{hvem:'halvard',t:'«Treningssenteret har tilbud: gratis i januar, så '+kr(549)+' i måneden. Tolv måneders binding.»',
+    a:{t:'Meld meg inn',gjor:()=>({kr:-549*11,liv:9,sier:'«Gratis i januar» kostet '+kr(549*11)+'. Det kan være verdt det. Regn bare ut hele beløpet før du skriver under.'})},
+    b:{t:'Jeg løper ute',gjor:()=>({liv:3,sier:'Det regnet de to første ukene. Halvard vinket fra vinduet på treningssenteret.'})}},
+  C:{hvem:'gro',t:'Du mister telefonen i gulvet. Skjermen er knust. Butikken har en ny til '+kr(9900)+', eller et skjermbytte til '+kr(1900)+'.',
+    a:{t:'Ny telefon',gjor:()=>({kr:-9900,liv:5,sier:'Fin er den. Men bufferen er til uhell, og uhellet kostet '+kr(1900)+'. De andre '+kr(8000)+' var et ønske.'})},
+    b:{t:'Bytt skjermen',gjor:()=>({kr:-1900,liv:2,sier:'Gro nikker. «En buffer som blir brukt til uhell, varer. En som blir brukt til fristelser, gjør det ikke.»'})}},
+  D:{hvem:'vera',t:'Vera er sju. «Hvis jeg legger '+kr(100)+' i måneden i et fond til jeg er 67, hvor mye blir det?»',
+    a:{t:'Rundt '+kr(72000),gjor:()=>{ const s=F.sluttverdiSerie(100,F.mndRente(real()),720,true); return {liv:-1,xp:0,
+      sier:'Det er det hun putter inn. Med '+pst1(real())+' avkastning over prisveksten blir det rundt <b>'+kr(Math.round(s/1e4)*1e4)+'</b>. Resten er renter på renter, i seksti år.'}; }},
+    b:{t:'Mye mer enn det',gjor:()=>{ const s=F.sluttverdiSerie(100,F.mndRente(real()),720,true); return {liv:6,xp:50,
+      sier:'Rundt <b>'+kr(Math.round(s/1e4)*1e4)+'</b> i dagens kroner, av '+kr(72000)+' i innskudd. Vera skriver «67» på grisen sin.'}; }}},
+  E:{hvem:'rolf',t:'SMS fra Rolf: «Du er forhåndsgodkjent for '+kr(40000)+'! Syden er '+pst1(SATSER.forbrukslaansrente)+' unna 😎»',
+    a:{t:'Ta lånet og reis',gjor:()=>{ const n=F.nedbetalingstid(40000,F.mndFraNominell(SATSER.forbrukslaansrente),1500), mn=Math.ceil(n);
+      gjeld+=40000; return {liv:14,gjeld:40000,sier:'Fin tur. Med '+kr(1500)+' i måneden er lånet borte om <b>'+mn+' måneder</b>, og turen kostet rundt '+
+      kr(Math.round(n*1500/1000)*1000)+'. Betal det ned hos Kvikklån når du kan.'}; }},
+    b:{t:'Slett meldingen',gjor:()=>({liv:2,merke:'nei',sier:'Du slettet den på to sekunder. Det var den beste timelønna du har hatt i år.'})}},
+  F:{hvem:'ingrid',t:'Lønnssamtale. Sjefen smiler: «Du får '+pst1(0.02)+'!» Prisene steg '+pst1(SATSER.kpi)+' i fjor.',
+    a:{t:'Takk, så hyggelig!',gjor:()=>({liv:2,sier:'Hyggelig var det. Men i kaffekopper er det et <b>kutt på '+pst1(-F.realrente(0.02,SATSER.kpi))+'</b>. Kronene ble flere, og de kjøper mindre.'})},
+    b:{t:'«Det er et kutt»',gjor:()=>{ const f=bruttoAar; bruttoAar=Math.round(bruttoAar*1.015/100)*100; return {liv:-2,
+      sier:'Det ble stille en stund. Så ble det '+kr(bruttoAar-f)+' mer i året, og det gjelder hvert år framover.'}; }}},
+  G:{hvem:'tobias',t:'Du skal til Japan om åtte måneder og har '+kr(30000)+' til turen. Tobias: «Fondet går så det griner. Sett dem der så lenge?»',
+    a:{t:'Inn i fondet',gjor:()=>({kr:-3600,liv:-4,sier:'Åtte måneder senere sto det '+kr(26400)+'. I modellen faller et aksjefond i omtrent <b>'+nf0.format(100*fallSjanse(8))+
+      ' av 100</b> slike perioder. Turen var om åtte måneder, ikke åtte år.'})},
+    b:{t:'La dem stå på konto',gjor:()=>{ const r=Math.round(30000*SATSER.innskuddsrente*(1-SATSER.alminnelig)*8/12); return {kr:r,liv:5,
+      sier:'Kjedelig, og '+kr(r)+' i renter etter skatt. Men billetten er betalt, og den er til Japan.'}; }}},
+  H:{hvem:'aakre',t:'En kollega har «et helt sikkert tips»: Fjordlaks 3000. «Selg indeksfondet ditt. Alle på fjerde gjør det.»',
+    a:{t:'Bli med på tipset',gjor:()=>{ const t=Math.max(4000,Math.round(portefolje*.2/100)*100); return {kr:-t,liv:-5,
+      sier:'Fjordlaks 3000 fikk lus. Du er '+kr(t)+' fattigere. Et selskap kan gå til null. Det kan ikke et fond som eier alle, uten at alle gjør det.'}; }},
+    b:{t:'Behold indeksfondet',gjor:()=>({liv:2,sier:'Du eier en bitte liten del av Fjordlaks fra før, gjennom fondet. Da selskapet falt, merket du det ikke.'})}},
+  I:{hvem:'kjell',t:'Banken ringer: «Premium Vekst» er bedre forvaltet. '+pst2(SATSER.gebyrAktiv)+' i året, mot '+pst2(SATSER.gebyrIndeks)+' i dag. Bytte?',
+    a:{t:'Bytt til Premium',gjor:()=>{ const g=F.gebyrlekkasje(36000,.07,SATSER.gebyrIndeks,SATSER.gebyrAktiv,30); return {kr:-Math.round(portefolje*(SATSER.gebyrAktiv-SATSER.gebyrIndeks)),liv:1,
+      sier:'Du fikk en penn. Med '+kr(3000)+' i måneden i tretti år ville byttet kostet <b>'+kr(Math.round(g.differanse/1000)*1000)+'</b>. Kjell byttet deg tilbake før det gikk så langt.'}; }},
+    b:{t:'Nei takk',gjor:()=>({liv:3,xp:50,sier:'«Hva er det jeg får for den ekstra prosenten?» spurte du. Det ble en kort samtale.'})}},
+  J:{hvem:'nils',t:'Børsen falt '+nf0.format(9)+' % denne uka. Nils ringer: «Jeg selger alt nå. Skal jeg ta dine også?»',
+    a:{t:'Ja, selg',gjor:()=>{ const t=Math.round(portefolje*.07); return {kr:-t,liv:-6,
+      sier:(t>0?'Den kom opp igjen før du var tilbake. Det kostet deg '+kr(t)+'. ':'Du hadde ingen fond å selge, og det var flaks. ')+'Å selge er lett. Det er å komme inn igjen som er dyrt.'}; }},
+    b:{t:'Jeg legger på røret',gjor:()=>({liv:4,merke:'kald',sier:'Du gjorde ingenting, og det var alt som skulle til. Nils ringte tre ganger til.'})}},
+  K:{hvem:'amina',t:'Skattemeldingen er klar. Alt er fylt ut. Du er sulten.',
+    a:{t:'Lever som den er',gjor:()=>({liv:2,sier:'Ferdig på ti sekunder. Fagforeningskontingenten på '+kr(5000)+' manglet. Den var verdt <b>'+kr(5000*SATSER.alminnelig)+'</b> i lavere skatt.'})},
+    b:{t:'Bruk ti minutter',gjor:()=>({kr:5000*SATSER.alminnelig,liv:-1,sier:'Fagforeningskontingenten manglet. '+kr(5000)+' i fradrag er <b>'+kr(5000*SATSER.alminnelig)+'</b> i lavere skatt. Et fradrag er verdt '+
+      pst0(SATSER.alminnelig)+' av beløpet, ikke hele.'})}},
+  L:{hvem:'bente',t:'Renta kan gå opp ett prosentpoeng. Bente: «På et lån på '+kr(2300000)+'? Det merker du ikke.» Hvor mye blir det i måneden, etter rentefradrag?',
+    a:{t:'Rundt '+kr(200),gjor:()=>({liv:-2,sier:'Bente nikker fornøyd, og det burde du ikke like. '+kr(2300000)+' × 1 % er '+kr(23000)+' i året. Etter fradraget er det rundt <b>'+kr(Math.round(F.netterente(23000)/12/100)*100)+' i måneden</b>.'})},
+    b:{t:'Rundt '+kr(1500),gjor:()=>({liv:4,xp:50,sier:kr(2300000)+' × 1 % er '+kr(23000)+' i året, og etter fradraget rundt '+kr(Math.round(F.netterente(23000)/12/100)*100)+' i måneden. Det er derfor banken regner med en rente du ikke har ennå.'})}},
+  M:{hvem:'odd',t:'SMS: «Pakken din holdes igjen. Betal '+kr(29)+' i toll innen kl. 18: hent-pakken.example»',
+    a:{t:'Det er bare 29 kroner',gjor:()=>({kr:-2400,liv:-9,sier:'Det var ikke de 29 kronene de var ute etter. Det var kortnummeret. Banken stoppet kortet, men '+kr(2400)+' og en hel kveld var borte.'})},
+    b:{t:'Slett, og sjekk i appen',gjor:()=>({liv:3,merke:'nei',sier:'Hastverk, et lite beløp og en rar adresse. Odd setter den inn i permen som nummer femten.'})}},
+  O:{hvem:'bjarne',t:'Ny leilighet, ny budrunde. Bente hvisker: «'+kr(20000)+' til, så er den din.» Det er '+kr(20000)+' over grensen din.',
+    a:{t:'Det er jo bare 20 000',gjor:()=>({kr:-20000,liv:-3,sier:'Du vant den, og måtte selge sykkelen og låne av en venn til omkostningene. Grensen var ikke en følelse. Den var et regnestykke.'})},
+    b:{t:'Jeg er ute',gjor:()=>({liv:2,sier:'Bjarne vant. Du sov godt. Uka etter kom det en leilighet til i samme gate.'})}},
+  P:{hvem:'halvard',t:'Generalforsamling i borettslaget. Balkonger til alle for '+kr(3000000)+', på felles lån. Dere er tretti.',
+    a:{t:'Stem ja',gjor:()=>({kr:-Math.round(F.terminbelop(100000,F.mndFraNominell(SATSER.boliglaansrente),360))*MND_PER_OPPDRAG,liv:9,sier:'Din del er '+kr(100000)+' i fellesgjeld, rundt '+
+      kr(Math.round(F.terminbelop(100000,F.mndFraNominell(SATSER.boliglaansrente),360)/10)*10)+' mer i måneden. Du drikker kaffe ute i april. Begge deler er sant.'})},
+    b:{t:'Stem nei',gjor:()=>({liv:-2,sier:'Forslaget falt med én stemme. Halvard hilser ikke i trappa på en stund. Felleskostnadene står stille.'})}}
+};
+// Sannsynligheten for at et aksjefond er lavere etter n måneder, talt i spillets egen modell.
+const fallSjanse=(()=>{ const mem={}; return n=>{ if (mem[n]!==undefined) return mem[n];
+  const r=lagRnd(4711), mu=F.mndDrift(F.nominell(SATSER.realAksjer,SATSER.kpi),SATSER.volAksjer), sig=SATSER.volAksjer/Math.sqrt(12); let ned=0;
+  for (let i=0;i<4000;i++){ let v=1; for (let m=0;m<n;m++) v*=1+mu+sig*gauss(r); if (v<1) ned++; }
+  return mem[n]=ned/4000; }; })();
+
+// --- stjerner: tre uten feil, to med én eller to, én når det bare gikk
+let feilNaa=0;                     // gale svar i oppdraget som er åpent
+const stjerneTall=n=>n===0?3:n<=2?2:1;
+function stjerner(){ return stat.stjerner && typeof stat.stjerner==='object' && !Array.isArray(stat.stjerner) ? stat.stjerner : {}; }
+const stjernerFor=id=>clamp(Math.round(tall(stjerner()[id])),0,3);
+const stjerneSum=()=>OPPDRAG.reduce((a,o)=>a+stjernerFor(o.id),0);
+const stjerneTekst=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+function registrerStjerner(id){ const n=stjerneTall(feilNaa); stat.stjerner=Object.assign({},stjerner(),{[id]:Math.max(stjernerFor(id),n)}); return n; }
+
+// --- merker
+const MERKER=[
+  {id:'prikk', s:'◎', n:'Prikkfri',            d:'Tre stjerner på fem oppdrag',              ok:()=>OPPDRAG.filter(o=>stjernerFor(o.id)===3).length>=5},
+  {id:'full',  s:'✦', n:'Full pott',           d:'Tre stjerner på alle seksten',             ok:()=>OPPDRAG.every(o=>stjernerFor(o.id)===3)},
+  {id:'foran', s:'▲', n:'Forbi Fru Åkre',      d:'Ligg foran Fru Åkre etter to år',         ok:()=>{ const t=tabell().map(x=>x.id); return mnd>=24 && t.indexOf('deg')<t.indexOf('aakre'); }},
+  {id:'kald',  s:'❄', n:'Kald fisk',           d:'Legg på røret når Nils ringer',                  ok:null},
+  {id:'nei',   s:'✋', n:'Nei takk',            d:'Slett en melding du ikke burde svare på',  ok:null},
+  {id:'liv',   s:'♥', n:'Mer enn penger',      d:'Ha 80 i trivsel',                          ok:()=>trivsel()>=80},
+  {id:'fri',   s:'⛓', n:'Ut av lenkene',       d:'Ha gjeld, og bli kvitt den',               ok:()=>!!stat.haddeGjeld && gjeld<1},
+  {id:'buff',  s:'☂', n:'Regntett',            d:'Ha tre måneders buffer',                   ok:()=>harJobb && buffer>=3*utgiftSum()*.999},
+  {id:'kort20',s:'▤', n:'Samler',              d:'Finn tjue kunnskapskort',                  ok:()=>funnetKort.size>=20},
+  {id:'kort40',s:'▦', n:'Hele veggen',         d:'Finn alle førti',                          ok:()=>funnetKort.size>=KORT.length},
+  {id:'dorer', s:'⌂', n:'Kjentmann',           d:'Gå inn i alle bygningene',                 ok:()=>besokt.size>=BYGG.length},
+  {id:'natt',  s:'☾', n:'Nattravn',            d:'Vær i Bakgata mellom midnatt og fire',     ok:()=>{ const s=sonenPaa(sp.x,sp.y), t=dogntid(); return !!s && s.id==='bakgata' && t<4/24; }}
+];
+const harMerke=id=>Array.isArray(stat.merker) && stat.merker.includes(id);
+function girMerke(id){
+  if (harMerke(id)) return;
+  const m=MERKER.find(x=>x.id===id); if (!m) return;
+  stat.merker=(Array.isArray(stat.merker)?stat.merker:[]).concat(id);
+  merkeKo.push(m);
+}
+const merkeKo=[]; let merkeTid=0;
+function sjekkMerker(){ if (gjeld>1) stat.haddeGjeld=true; MERKER.forEach(m=>{ if (m.ok && !harMerke(m.id) && m.ok()) girMerke(m.id); }); }
+function visMerker(dt){                                            // ett om gangen, og aldri oppå et annet banner
+  merkeTid-=dt; if (!merkeKo.length || merkeTid>0 || bEl.classList.contains('vis')) return;
+  const m=merkeKo.shift(); sfx('nivaa'); banner(m.s+' '+m.n.toUpperCase(),'Nytt merke: '+m.d); merkeTid=3.2;
+}
+
+// --- fargene: byen er grå når du kommer, og hver bydel får fargene tilbake oppdrag for oppdrag
+const SONEOPP=(()=>{ const ut={}; SONER.forEach(s=>ut[s.id]=[]);
+  OPPDRAG.forEach(o=>{ const b=bygg(o.bygg), s=sonenPaa(b.x+b.w/2,b.y+b.h/2); if (s) ut[s.id].push(o.id); }); return ut; })();
+const GRAATT=.86;
+let drenert=0;                     // 0 på tittelskjermen: der er byen slik den kan bli. Går til 1 når du begynner.
+function graahet(id){
+  if (LAERER) return 0;
+  const l=SONEOPP[id].length ? SONEOPP[id] : OPPDRAG.map(o=>o.id);  // torget følger hele byen
+  return GRAATT*drenert*(1-l.filter(gjort).length/l.length);
+}
+let blomst=null; const konfetti=[];
+function fargeTilbake(id){
+  const b=bygg(oppdrag(id).bygg), s=sonenPaa(b.x+b.w/2,b.y+b.h/2);
+  if (!s || LAERER) return;
+  const l=SONEOPP[s.id].length;
+  blomst={sone:s.id,x:b.x+b.w/2,y:b.y+b.h/2,t:REDUSERT?9:0,fra:clamp(graahet(s.id)+GRAATT/l,0,GRAATT)};
+  if (REDUSERT) return;
+  const F4=['#f0b429','#5ab0ef','#f08050','#f4f1e8'];
+  for (let i=0;i<70;i++){ const v=i/70*TAU+(i%7)*.13, f=120+(i*37)%210;
+    konfetti.push({x:blomst.x,y:blomst.y-20,vx:Math.cos(v)*f,vy:Math.sin(v)*f*.7-150,t:1.5+(i%5)*.18,rot:i,form:i%3,farge:F4[i%4]}); }
+}
+function oppdaterFest(dt){
+  if (drenert<1) drenert=REDUSERT?1:Math.min(1,drenert+dt/2);
+  if (blomst){ blomst.t+=dt/1.5; if (blomst.t>=1) blomst=null; }
+  for (let i=konfetti.length-1;i>=0;i--){ const k=konfetti[i]; k.t-=dt; if (k.t<=0){ konfetti.splice(i,1); continue; }
+    k.vy+=330*dt; k.vx*=1-.9*dt; k.x+=k.vx*dt; k.y+=k.vy*dt; k.rot+=dt*7; }
+}
+function tegnGraatt(){
+  ctx.save(); ctx.globalCompositeOperation='saturation';
+  SONER.forEach(s=>{
+    const naa=graahet(s.id), her=blomst&&blomst.sone===s.id;
+    if (naa<.01 && !her) return;
+    const p=tilSkjerm(s.x,s.y), w=s.w*kam.z, h=s.h*kam.z;
+    if (p.x>W||p.y>H||p.x+w<0||p.y+h<0) return;
+    if (!her){ ctx.fillStyle='rgba(128,128,128,'+naa.toFixed(3)+')'; ctx.fillRect(p.x,p.y,w,h); return; }
+    const c=tilSkjerm(blomst.x,blomst.y), u=1-Math.pow(1-clamp(blomst.t,0,1),2), r=u*Math.hypot(w,h);
+    ctx.save(); ctx.beginPath(); ctx.rect(p.x,p.y,w,h); ctx.clip();
+    ctx.beginPath(); ctx.rect(p.x,p.y,w,h); ctx.arc(c.x,c.y,r,0,TAU,true);
+    ctx.fillStyle='rgba(128,128,128,'+blomst.fra.toFixed(3)+')'; ctx.fill('evenodd');
+    if (naa>.01){ ctx.beginPath(); ctx.arc(c.x,c.y,r,0,TAU); ctx.fillStyle='rgba(128,128,128,'+naa.toFixed(3)+')'; ctx.fill(); }
+    ctx.globalCompositeOperation='source-over'; ctx.strokeStyle='rgba(255,255,255,'+(.7*(1-u)).toFixed(3)+')'; ctx.lineWidth=5*kam.z;
+    ctx.beginPath(); ctx.arc(c.x,c.y,r,0,TAU); ctx.stroke(); ctx.restore();
+  });
+  ctx.restore();
+}
+function tegnKonfetti(){
+  konfetti.forEach(k=>{ const p=tilSkjerm(k.x,k.y), d=5*kam.z;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(k.rot); ctx.globalAlpha=clamp(k.t,0,1); ctx.fillStyle=k.farge;
+    if (k.form===0) ctx.fillRect(-d,-d/2,2*d,d);
+    else { ctx.beginPath(); if (k.form===1) ctx.arc(0,0,d*.8,0,TAU); else { ctx.moveTo(0,-d); ctx.lineTo(d,d); ctx.lineTo(-d,d); } ctx.fill(); }
+    ctx.restore(); });
+}
+
+// --- tre måneder senere
+const skyldig=()=>Array.isArray(stat.ko) ? stat.ko.filter(x=>typeof x==='string' && oppdrag(x)) : [];
+let livPaa=true, koVent=0;
+function ventKvartal(dt){
+  if (LAERER || !livPaa || !skyldig().length){ koVent=0; return; }
+  koVent+=dt; if (koVent>2.8){ koVent=0; visKvartal(); }
+}
+const endring=(n,ikon)=>'<span class="pill '+(n>=0?'opp':'ned')+'">'+ikon+' '+(n>=0?'+':'−')+(ikon==='♥'?nf0.format(Math.abs(n)):kr(Math.abs(n)))+'</span>';
+function tabellKort(foerPlass,foerFormue){
+  const t=tabell(), l=U.el('ol','byliste');
+  t.forEach((x,i)=>{ const li=U.el('li',x.id==='deg'?'deg':null);
+    const var_=foerPlass&&foerPlass[x.id]!==undefined ? foerPlass[x.id]-i : 0;
+    li.innerHTML='<span class="pl">'+(i+1)+'</span><span class="prikk" style="background:'+x.farge+'"></span><span class="hv"><b>'+(x.id==='deg'?'▶ ':'')+x.navn+'</b><small>'+x.sier+'</small></span>'+
+      '<span class="fo">'+kr(x.formue)+(var_?'<small>'+(var_>0?'▲ opp '+var_:'▼ ned '+(-var_))+'</small>':'')+'</span>'; l.appendChild(li); });
+  return U.kort('BYENS TABELL — FORMUE',l,U.tips('Alle fire har samme lønn, samme marked og samme uhell. Bare valgene er ulike.'+
+    (mnd<60?' Noen få år er kort tid i aksjer, så plassene kan bytte.':'')));
+}
+function trekkKort(etter){
+  const g=U.el('div','grid3');
+  const tegn=()=>{ g.innerHTML=''; Object.keys(TREKK).forEach(k=>{ const aapen=trekkAapen(k), b=U.el('button','valgkort'+(trekk()===k?' valgt':''));
+    b.dataset.trekk=k; b.disabled=!aapen; b.innerHTML='<div class="vt">'+TREKK[k].t+'</div><div class="vd">'+(aapen?TREKK[k].d:'Åpner etter oppdrag '+TREKK[k].krav+'.')+'</div>';
+    b.onclick=()=>{ sfx('klikk'); stat.trekk=k; lagre(); tegn(); if (etter) etter(); const ny=g.querySelector('[data-trekk="'+k+'"]'); if (ny) ny.focus({preventScroll:true}); }; g.appendChild(b); }); };
+  tegn(); return U.kort('FAST TREKK SAMME DAG SOM LØNNA',g);
+}
+const dyrest=()=>{ const d=stat.dyrest; return d && typeof d.t==='string' && Number.isFinite(d.kr) ? d : null; };
+function visKvartal(){
+  const ko=skyldig(), id=ko.shift(); stat.ko=ko; if (!id) return;
+  const foerPlass={}; tabell().forEach((x,i)=>foerPlass[x.id]=i);
+  const fra=formue(), sum={}, uhell=[];
+  for (let i=0;i<MND_PER_OPPDRAG;i++) nyMaaned().forEach(h=>{
+    if (/^(Lønn etter skatt|Faste utgifter|Porteføljen|Renter)/.test(h.t)) sum[h.t]=(sum[h.t]||0)+h.v;
+    else uhell.push(h.v ? h.t+' '+(h.v<0?'−':'+')+kr(Math.abs(h.v)) : h.t); });
+  const kort=LIVET[id]; girTrivsel(-HVERDAG);
+  sjekkMerker(); lagre();
+  aapneMinispill('kvartal',v=>{
+    v.appendChild(U.hode(datoLang().toUpperCase(),'Tre måneder senere',
+      'Formuen gikk fra '+kr(fra)+' til <b>'+kr(formue())+'</b>.'+(uhell.length?' Og så skjedde dette: <b>'+uhell.join(' · ')+'</b>.':'')));
+    const regn=U.el('div','regnlinje'); Object.keys(sum).forEach(k=>{ regn.appendChild(U.el('span',null,k+' <b>'+(sum[k]<0?'−':'+')+kr(Math.abs(sum[k]))+'</b>')); });
+    regn.appendChild(U.el('span',null,'Hverdagen <b>♥ −'+HVERDAG+'</b>'));
+    v.appendChild(regn);
+    const rest=U.el('div');
+    const resten=()=>{ rest.innerHTML=''; const lukk=[...innerEl.children].pop(); if (lukk!==rest && lukk.classList.contains('mfot')) lukk.remove(); rest.appendChild(tabellKort(foerPlass));
+      if (gjort('B')) rest.appendChild(trekkKort(()=>{}));
+      const slutt=id==='N'||alleGjort();
+      const f=U.fot(U.knapp(slutt?'Se livet ditt':'Videre',()=>{ lukkMinispill(); if (slutt) visSlutt(); })); f.classList.add('ferdig'); rest.appendChild(f); };
+    if (!kort){ v.appendChild(rest); resten(); return; }
+    const p=folk(kort.hvem), svar=U.el('div'), g=U.el('div','grid2');
+    const k=U.kort(null,U.el('div','snakker','<span class="prikk" style="background:'+p.f+'"></span><b>'+p.navn+'</b>'),U.el('div','mlead',kort.t),g,svar);
+    [['a',kort.a],['b',kort.b]].forEach(([bok,x])=>{ const b=U.el('button','valgkort'); b.dataset.liv=bok; b.innerHTML='<div class="vt">'+x.t+'</div>';
+      b.onclick=()=>{
+        [...g.children].forEach(y=>y.disabled=true); b.classList.add('valgt');
+        const r=x.gjor(); if (r.kr>0) kontanter+=r.kr; else if (r.kr<0) betal(-r.kr);
+        girTrivsel(r.liv||0); if (r.xp) girXp(r.xp,true); if (r.merke) girMerke(r.merke);
+        stat.valg=Object.assign({},stat.valg,{[id]:bok}); if (r.kr<0 || r.gjeld) stat.dyrest=[dyrest(),{t:x.t,kr:r.gjeld||-r.kr}].filter(Boolean).sort((m,n)=>n.kr-m.kr)[0];
+        sfx(r.kr>0?'mynt':'klikk'); sjekkMerker(); lagre(); oppdaterHud();
+        svar.appendChild(U.el('div','tips livsvar','<div>'+(r.kr?endring(r.kr,'💰')+' ':'')+(r.gjeld?endring(-r.gjeld,'⛓')+' ':'')+(r.liv?endring(r.liv,'♥'):'')+'</div>'+r.sier));
+        resten(); visNytt(svar);
+      }; g.appendChild(b); });
+    v.appendChild(k); v.appendChild(rest);
+  });
+}
+
+// --- slutten: ikke en karakter, men et bilde av valgene
+function livstype(){
+  const penger=plass()<=2, glad=trivsel()>=55;
+  return penger&&glad ? ['DEN ROLIGE','Du sparte først og brukte resten med god samvittighet. Det er ikke et triks. Det er rekkefølgen.']
+    : penger ? ['PENGEBINGEN','Du slo tabellen, og takket nei til nesten alt som var gøy. Penger er til noe. Husk å bruke dem på det.']
+    : glad ? ['LIVSNYTEREN','Du hadde det fint, og det syntes på kontoen. Ett fast trekk til, så hadde du fått med deg begge deler.']
+    : ['OVERLEVEREN','Det var trangt, og ikke så gøy. Du vet hvorfor nå, og neste runde begynner du med det.'];
+}
+function delTekst(){
+  const [type]=livstype(), n=stjerneSum(), aar=Math.floor(mnd/12);
+  return 'RENTERIKET · '+type+'\n'+(aar?aar+' år':mnd+' måneder')+' i byen, '+plass()+'. plass av 4\n★ '+n+' av '+OPPDRAG.length*3+'  ♥ '+nf0.format(trivsel())+'  '+
+    MERKER.filter(m=>harMerke(m.id)).map(m=>m.s).join('')+'\nhttps://www.evers.no/renteriket/';
+}
+function visSlutt(){
+  sjekkMerker(); hymne();
+  const igjen=OPPDRAG.length-lostGjort.size, [type,om]=livstype();
+  aapneMinispill('slutt',v=>{
+    v.appendChild(U.hode(datoLang().toUpperCase(),igjen?'Livet ditt så langt':'Renteriket er ditt','Du kom til byen uten en krone. '+
+      (igjen?'Tidsmaskinen er løst, og '+igjen+' oppdrag står igjen.':'Alle seksten oppdrag er løst, og fargene er tilbake.')));
+    v.appendChild(U.kort(null,U.el('div','type','<small>DU BLE</small><b>'+type+'</b><p>'+om+'</p>')));
+    const g=U.el('div','stat');
+    [['Tid i byen',mnd>=12?nf1.format(mnd/12)+' år':mnd+' måneder'],['Formue',kr(formue())],['I kroner fra du kom',kr(formueReal())],['Trivsel','♥ '+nf0.format(trivsel())+' av 100'],
+     ['Stjerner','★ '+stjerneSum()+' av '+OPPDRAG.length*3],['Merker',MERKER.filter(m=>harMerke(m.id)).length+' av '+MERKER.length]]
+     .concat(dyrest()?[['Dyreste ja','«'+dyrest().t+'» '+kr(dyrest().kr)]]:[])
+     .forEach(([a,b])=>{ const d=U.el('div'); d.appendChild(U.el('div','sl',a)); d.appendChild(U.el('div','sv',b)); g.appendChild(d); });
+    v.appendChild(U.kort('I TALL',g)); v.appendChild(tabellKort());
+    v.appendChild(U.kort('TRE TING DU KAN GJØRE MED DINE EGNE TALL',U.tips('<b>1.</b> Finn den siste lønnsslippen din. Tallet nederst er det du har å budsjettere med.<br>'+
+      '<b>2.</b> Legg sammen de faste utgiftene for én måned, og gang med tre. Det er bufferen din.<br><b>3.</b> Har du lån eller kredittkort: finn den høyeste renta. Det lånet betaler du ned først.')));
+    v.appendChild(U.fot(U.knapp('Kopier resultatet',b=>{ const t=delTekst(), ok=()=>{ b.textContent='Kopiert. Lim det inn hvor du vil'; }, nei=()=>{ const f=U.el('textarea','deling'); f.value=t; f.readOnly=true; b.after(f); f.select(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,nei); else nei(); }),
+      U.knapp('Tilbake til byen',()=>lukkMinispill(),'sek')));
+  });
+}
+function merkeKort(){
+  const g=U.el('div','merkevegg');
+  MERKER.forEach(m=>{ const har=harMerke(m.id), d=U.el('div',har?'har':null); d.innerHTML='<span class="ms">'+(har?m.s:'?')+'</span><b>'+m.n+'</b><small>'+(har?'✓ ':'')+m.d+'</small>'; g.appendChild(d); });
+  return U.kort('MERKER — '+MERKER.filter(m=>harMerke(m.id)).length+' AV '+MERKER.length,g);
+}
+
+// --- figurene husker deg
+const ETTER={
+  solveig:()=>['«Der er du! Fikk du slippen til å gå opp?» Hun har hengt din første lønnsslipp på veggen, som eksempel.'],
+  halvard:()=>[livsstil.bil?'«Fin bil. '+kr(3800*prisniva())+' i måneden? Jeg sa ingenting.»':plass()<tabell().findIndex(x=>x.id==='halvard')+1?'«Du har gått forbi meg. Jeg som har spart i tjue år.» Han ser på kontoutskriften sin. «Hva gjør du som jeg ikke gjør?»':'«Budsjettet holder ennå? Bra. Jeg har så vidt mer enn deg, og jeg har bare hatt det på konto.»'],
+  gro:()=>[buffer<utgiftSum()?'«Bufferoppdraget gikk fint. Bufferen din, derimot … Jeg bare nevner det.»':'«Bufferen din er i orden. Det er det kjedeligste komplimentet jeg har, og det beste.»'],
+  rolf:()=>[gjeld>1?'«Min beste kunde! '+kr(gjeld)+', var det? Ta deg god tid.»':'«Du igjen. Du som ikke trenger meg.» Han rydder i papirene. Det er ingen papirer.'],
+  ingrid:()=>['«Kaffe? '+kr(52*prisniva())+' nå. Du vet hvorfor.»'],
+  tobias:()=>['«Hvor lenge er det til du trenger pengene?» Det er det eneste han spør om lenger.'],
+  aakre:()=>[plass()<tabell().findIndex(x=>x.id==='aakre')+1?'Hun løfter på brillene. «Du ligger foran meg. Det er ikke mange som har gjort det.»':'«Hver måned, uansett overskrift. Kom igjen, du er ikke så langt bak.»'],
+  nils:()=>[(stat.valg||{}).J==='a'?'«Vi solgte sammen, du og jeg. Det var i det minste hyggelig.»':'«Du la på.» Han nikker sakte. «Jeg skrev det ned. Neste gang legger jeg på jeg også.»'],
+  amina:()=>['«Riktig konto?» «Riktig konto.» Hun gir deg en high five. Det er litt uventet.'],
+  odd:()=>['«Nummer femten i permen er fra deg. Folk ler av den på kurs.»'],
+  signe:()=>['«Så du gikk opp i tårnet, og kom ned igjen. Det er det siste som er vanskelig.»'],
+  bente:()=>['«Du regner fortere enn jeg selger.» Hun høres nesten imponert ut. «Det er dårlig for meg, og bra for deg.»'],
+  vera:()=>[(stat.valg||{}).D==='b'?'«Grisen min er tung nå. Jeg sier ikke hvor mye. Det er en overraskelse til jeg er 67.»':'«Du sa det ble '+kr(72000)+'. Læreren min sa at du glemte rentene.» Hun er ikke sint. Bare skuffet.'],
+  bjarne:()=>['«Jeg fikk den. Leiligheten.» Han ser sliten ut. «Du hadde en grense, du.»']
+};
 
 // =====================================================================
 //  §17  PAUSEMENYEN
@@ -6179,7 +6592,7 @@ function tegnPause(){
     ' · formue '+kr(formue())));
   const fane=U.el('div','fane');
   [['oppdrag','Oppdrag'],['kort','Kunnskapskort'],['kronikk','Krøniken'],
-   ['stat','Statistikk'],['lyd','Lyd og innstillinger'],['satser','Satser og kilder']]
+   ['merker','Merker'],['stat','Statistikk'],['lyd','Lyd og innstillinger'],['satser','Satser og kilder']]
   .forEach(([id,navn])=>{
     const b=U.el('button',pauseFane===id?'pa':null,navn);
     b.onclick=()=>{ pauseFane=id; sfx('klikk'); tegnPause(); };
@@ -6194,7 +6607,7 @@ function tegnPause(){
     OPPDRAG.forEach(o=>{
       const li=U.el('li'), st=gjort(o.id)?'ok':(laastOpp(o)?'naa':'laas');
       li.innerHTML='<span class="'+st+'">'+(st==='ok'?'✓':st==='naa'?'▸':'·')+'</span><span>'+
-        '<b>'+o.id+' — '+o.navn+'</b> <span class="pill '+(st==='ok'?'g':st==='naa'?'y':'')+'">'+
+        '<b>'+o.id+' — '+o.navn+'</b> '+(stjernerFor(o.id)?'<span class="stjerner" role="img" aria-label="'+stjernerFor(o.id)+' av 3 stjerner">'+stjerneTekst(stjernerFor(o.id))+'</span> ':'')+'<span class="pill '+(st==='ok'?'g':st==='naa'?'y':'')+'">'+
         (st==='ok'?'løst':st==='naa'?'åpen':'låst')+'</span><br>'+
         '<span style="color:#9aa8b8;font-size:13px">'+o.tema+' · '+bygg(o.bygg).navn+'</span></span>';
       // Lærermodus: rett inn i oppdraget, samme vei som når en figur gir det (pratMed).
@@ -6236,8 +6649,11 @@ function tegnPause(){
       kronikk.forEach(s=>{ const li=U.el('li');
         li.innerHTML='<span class="ok">·</span><span>'+s+'</span>'; l.appendChild(li); });
       k.appendChild(U.kort('DIN KRØNIKE',l)); }
+    if (gjort('N') && !LAERER) k.appendChild(U.fot(U.knapp('Se livet ditt så langt',()=>{ pauseEl.style.display='none'; visSlutt(); })));
   }
+  if (pauseFane==='merker') k.appendChild(merkeKort());
   if (pauseFane==='stat'){
+    if (harJobb && !LAERER) k.appendChild(tabellKort());
     const g=U.el('div','stat');
     const rader=[
       ['Formue',kr(formue())],
@@ -6340,6 +6756,7 @@ function tegnPause(){
       '<br><br><b>Er du lærer?</b> <a href="laerer.html" target="_blank" rel="noopener" id="laererlenke">'+
       'Lærersiden</a> kobler hvert oppdrag til et kompetansemål, har et opplegg for én skoletime '+
       'og forklarer lærermodus, der alt er åpent og ingenting lagres.'+
+      '<br><br><b>Hver dag:</b> <a href="dagens.html" target="_blank" rel="noopener" id="dagenslenke">Dagens rentegåte</a> er ett regnestykke, likt for alle.'+
       '<br><br><b>Statsbudsjettet:</b> <a href="handlingsregelen.html" target="_blank" rel="noopener" id="handlingslenke">'+
       'Handlingsregelen</a> er et eget spill om oljefondet og eldrebølgen: du styrer statsbudsjettet fra '+
       'stortingsperiode til stortingsperiode, med Finansdepartementets egne tall.'+
@@ -6465,12 +6882,26 @@ function oppdater(dt){
   for (let i=floats.length-1;i>=0;i--){ floats[i].t-=dt; if (floats[i].t<=0) floats.splice(i,1); }
 
   lagreSnart(dt);
+  oppdaterFest(dt);
+  if (!stopp){ ventKvartal(dt); visMerker(dt);
+    merkeSjekk+=dt; if (merkeSjekk>2){ merkeSjekk=0; if (harJobb) sjekkMerker(); } }
 }
+let merkeSjekk=0;
 
+// Byen bak tittelen. Kameraet driver sakte forbi bydelene; med redusert bevegelse står det stille.
+let tittelTid=0;
+function tittelRamme(t){
+  if (!bakkeLerret || (REDUSERT && tittelTid)) return;
+  if (tittelTid && t-tittelTid<32) return;                 // 30 bilder i sekundet holder her
+  tittelTid=t; const u=REDUSERT?0:t/1000; spilltid=DOGN*.12+u*.25;
+  kam.z=clamp(Math.min(W,H)/760,.62,1.5)*1.1;
+  kam.x=1650+Math.cos(u*.035+2.4)*1050; kam.y=1200+Math.sin(u*.05+.9)*760;
+  tegnVerden();
+}
 let mmTeller=0;
 function ramme(t){
   requestAnimationFrame(ramme);
-  if (!kjorer) return;
+  if (!kjorer){ tittelRamme(t); return; }
   if (!sisteTid) sisteTid=t;
   let dt=(t-sisteTid)/1000; sisteTid=t;
   dt=Math.min(dt,0.05);
@@ -6511,7 +6942,8 @@ document.addEventListener('visibilitychange',()=>{
 //  §19  OPPSTART
 // =====================================================================
 function start(){
-  document.getElementById('tittel').style.display='none';
+  document.getElementById('tittel').style.display='none'; document.body.classList.add('spiller');
+  spilltid=0; kam.x=sp.x; kam.y=sp.y;
   // Vaktpost: ligger startposisjonen inne i en vegg, er hele spillet uspillbart.
   // Det har skjedd én gang (START_POS lå inne i BUTIKKEN). Nødutgangen i
   // oppdater() henter deg ut nå, men vi skal ikke trenge den for å begynne.
@@ -6561,8 +6993,8 @@ function start(){
   } else if (!harJobb && !lostGjort.size){
     setTimeout(()=>{
       snakk('RENTERIKET','#2fbf7a',[
-        'Du står i <b>Startgata</b> med tom lommebok. Byen har åtte bydeler, '+
-        'seksten oppdrag og førti kunnskapskort gjemt rundt om.',
+        'Du står i <b>Startgata</b> med tom lommebok, og byen har mistet fargene. '+
+        'Hvert oppdrag du løser, gir litt av dem tilbake.',
         'Begynn med <em>Solveig på Jobbsenteret</em>. Hun er den med utropstegn over hodet. '+
         'Alt annet følger derfra.',
         GAATEKST+' Trykk <b>'+OKORD+'</b> når noe står i stripa nederst.'
@@ -6575,7 +7007,7 @@ document.getElementById('startknapp').onclick=start;
 if (BARE_FINGER) document.querySelector('#tittel .tast').innerHTML=
   '<b>Pilene</b> — gå &nbsp;·&nbsp; <b>HANDLE</b> — snakk / gå inn<br><b>MENY</b> — oppdrag, kunnskapskort og lyd';
 addEventListener('keydown',e=>{
-  if (!kjorer && (e.key===' '||e.key==='Enter')){ e.preventDefault(); start(); }
+  if (!kjorer && (e.key===' '||e.key==='Enter') && !(e.target.closest && e.target.closest('a[href]'))){ e.preventDefault(); start(); }
 });
 byggBakke();
 oppdaterHud();
@@ -6596,7 +7028,7 @@ window.RR={
     formue:formue(),formueReal:formueReal(),prisniva:prisniva(),
     utgiftNaa:utgiftSum(),nivaa:nivaaAv(xp),tittel:tittel(),
     gjort:[...lostGjort],kort:[...funnetKort],besokt:[...besokt],
-    harJobb,bruttoAar,kjorer,mAapen,dAapen,pause:pauseEl.style.display==='block',
+    trivsel:trivsel(),ventende:skyldig(),harJobb,bruttoAar,kjorer,mAapen,dAapen,pause:pauseEl.style.display==='block',
     frametid,spilltid}; },
   sett(o){ if ('kontanter' in o) kontanter=o.kontanter;
     if ('buffer' in o) buffer=o.buffer;
@@ -6645,7 +7077,10 @@ window.RR={
   lys(){ return lys(); },
   apentNaa(id){ const b=bygg(id); return b?apentNaa(b):null; },
   lyser(t){ return severdighetLyser(t); },
-  PROPS,
+  PROPS, LIVET, NABOER, MERKER, tabell, visKvartal, visSlutt, delTekst, graahet, stjernerFor,
+  liv(paa){ livPaa=paa; },              // av i tester som måler noe annet enn livet i byen
+  settStat(o){ Object.assign(stat,o); },
+  get stat(){ return JSON.parse(JSON.stringify(stat)); },
   settMnd(m){ mnd=m; },
   settStemning(v){ markedStemning=v; },
   dialogTekst(){ return dEl.style.display==='none'?'':dEl.querySelector('.txt').textContent; },

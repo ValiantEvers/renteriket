@@ -123,6 +123,36 @@ ingen kunne nå.)
 **Krøniken** i pausemenyen får én linje for hvert oppdrag du løser og hvert kort
 du finner. Til slutt er den en lesbar oppsummering av alt spillet har lært deg.
 
+## Livet i byen
+
+Byen sto stille før: alle oppdragene kunne løses på én spillmåned, så lønn, buffer og uhell skjedde aldri. Fra 2026-12-24:
+
+- **Tre måneder per oppdrag.** Etter «Ferdig» går det tre måneder (`visKvartal`), og så kommer **ett valg** fra `LIVET`:
+  ett per oppdrag, med to svar, der du får bruk for det du nettopp lærte. Utfallet er det samme for alle og står forklart.
+  Det er ikke lotteri. Lukkes fanen, ligger kvartalet i `stat.ko` og kommer neste gang.
+- **Trivsel (♥)** går ned med tre hvert kvartal. Uten det var det kloke valget alltid også det triveligste, og da er det ikke noe valg.
+- **Byens tabell.** Fru Åkre, Halvard og Nervøse Nils har samme lønn, samme marked og samme uhell som deg. Bare valgene er
+  ulike (`naboMaaned`). Det er en konkurranse mot vaner, ikke mot andre spillere, og ingenting sendes.
+- **Fast trekk** til buffer og indeksfond, en bryter som åpner etter oppdrag C og H.
+- **Stjerner** for feilfri løsning, tolv **merker**, og figurer som husker hva du gjorde.
+- **Fargene.** Hver bydel er grå til oppdragene der er løst (`graahet`). Minikartet følger. Status står fortsatt i menyen med
+  symbol og ord, for fargen er stemning og ikke informasjon.
+- **Slutten** (`visSlutt`) er ikke en karakter, men en av fire typer etter formue og trivsel, med tekst som kan kopieres.
+
+Lærermodus har ikke kvartalene eller den grå byen. `RR.liv(false)` slår dem av i tester som måler noe annet.
+
+**Markedet i et nytt spill er valgt.** Frøet gir 1,26 ganger pengene på fire år, og medianen av 4 000 frø er 1,27, med ett
+tydelig fall på veien. Med et flaksfrø ville tabellen lært bort noe som ikke stemmer.
+
+Lånt inspirasjon: korte tosidige valg fra *Reigns* og *Spent*, fargene fra *Gris*, den daglige gåten fra *Wordle*.
+
+## Dagens rentegåte
+
+`dagens.html` (evers.no/renteriket/dagens.html): ett regnestykke om dagen, likt for alle, med seks forsøk. Etter hvert forsøk
+viser pil, ord og fylte ruter hvor nær du er. Gåten bestemmes av datoen i Oslo, og alle sju typene kommer én gang i uka.
+Alle tall som trengs, står i spørsmålet, så **ingen satser må oppdateres i januar**. Forsøkene lagres i `rr-dagens` i nettleseren.
+Siden teller hvor mange gåter du har løst, men ikke dager på rad: en dag du hopper over, skal ikke koste noe.
+
 ## Kontroller
 
 - **WASD / piltaster**: gå · **Shift**: løp
@@ -135,7 +165,7 @@ du finner. Til slutt er den en lesbar oppsummering av alt spillet har lært deg.
 
 ## Pausemenyen
 
-Seks faner: **oppdrag** med låst/åpen/løst-status, **kunnskapskort** med funn per
+Sju faner: **oppdrag** med låst/åpen/løst-status og stjerner, **merker**, **kunnskapskort** med funn per
 bydel, **krøniken**, **statistikk** (formue, måneder spilt, skritt, riktige svar),
 **lyd og innstillinger** med nullstilling, og **satser og kilder**, hele
 SATSER-blokka i lesbar form, med årstall og forbehold.
@@ -398,7 +428,7 @@ om dette under «Personvern». Lærersiden, julekalenderen, øvingsrommet og Han
 
 ## Testing
 
-Tretten filer, 1708 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Femten filer, 1869 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.
@@ -417,6 +447,8 @@ eget origo-oppsett for `localStorage`.
 | `test-budrunden.js` | At øvingsrommet for budrunden regner som spillet: de fire satsene er spillets, og `maksBud` gir det samme som `F.maksBud` i 300 tilfeller. At motoren holder det siden lover over 500 saker: den som holder grensen får aldri feil og både vinner og taper, den som byr videre får «bød over» nøyaktig der den ikke vant innenfor, og den som gir opp med en gang får høre det; journalen er stigende, i hele tusen, med frist etter budet, og samme sak og samme valg gir samme runde. Så spilt med ekte klikk: feil grense for høyt og for lavt, to feil gir fasiten, holde og vinne, holde og tape, eget bud over grensen, gi opp for tidlig, «Samme sak igjen», øvingsloggen. Tidspress med styrt klokke (ute etter 20 s, ikke uten tidspress), Tab og fokusring, kontrast målt, 390 og 360 px, redusert bevegelse, at modellen står på siden som anslag, og at ingenting sendes eller lagres. |
 | `test-handlingsregelen.js` | At kildene henger sammen (underskuddets økning i tabell 3.4 er uttaksbidraget i tabell 7.2, tabell 7.2 går opp, bufferen er 0,3 % av fondet, reformene summerer til tabell 7.3, nasjonalbudsjettet går opp), og **kalibreringen**: spilt med referansebanens valg treffer modellen meldingens underskudd hvert år 2025–2060 og gapet i 2033 og 2060 innenfor 0,3 prosentenheter, og standardvekst som før gir boks 7.4s gap. At ingen streng utenfor `SATSER` har et siffer og ingen desimaltall står i koden utenfor `SATSER`. At spakene virker den veien de skal (1 prosentenhet skatt er 1 prosentenhet gap, mer uttak gir lavere gap nå og mindre fond senere), at hendelsene kommer så ofte som `SATSER` sier og ikke gjør banen dårligere i snitt over 3 000 frø, at startstillingen gir udekket gap og at spillet kan vinnes uten flaks. Så spilt med ekte klikk og piltaster til slutt: periodetabellen, nyhetene, dommen med symbol og ord (også banen med hendelsene), grafene med etiketter og pekerhjelp. Fargeblindhet målt på status og grafserier, kontrast, Tab og fokusring, 390 og 360 px (også grafteksten og tabellen), og at ingenting sendes eller lagres. |
 | `test-pwa.js` | Uten nett, mot en egen server som serverer spillet under `/renteriket/` med `max-age=600` og ETag som GitHub Pages: at manifestet og ikonene er gyldige og har oppgitt størrelse, at Chrome leser manifestet uten feil og ikke finner noe som hindrer installering, at service workeren bare gjelder `/renteriket/`. Så **stenges serveren**: spillet lastes, START, mellomrom og gange virker, fremgangen lagres, og julekalenderen og lenker med spørrestreng lastes, mens en side man aldri har åpnet, feiler i stedet for å vise spillet. En ny utgave vises med en gang nettet er tilbake, tross `max-age`, og blir kopien. Lærermodus registrerer ingenting og skriver ingenting i kopien, gamle renteriket-kopier slettes mens andre apper på evers.no står, og `file://` prøver ikke å registrere noe. |
+| `test-livet.js` | Livet i byen, der første oppdrag spilles med klikk og taster fra START: kvartalet kommer av seg selv, overlever at fanen lukkes og uteblir i lærermodus. At alle femten valgene gir samme utfall hver gang, at beløpet på skjermen er det som skjer, og at tallene i dem stemmer med egne formler. At naboene lever samme måneder som deg, at fast trekk er låst til C og H, at et dårligere forsøk ikke tar stjerner tilbake, og at fargen faktisk kommer tilbake i pikslene. Fire slutter, delingstekst uten kronebeløp, og søppel i lagringen. |
+| `test-dagens.js` | Dagens rentegåte: 371 dager regnet på nytt, ledd for ledd fra tallene i spørsmålet, alle sju typene hver uke, samme gåte i New York og Tokyo, ny ved midnatt i Oslo. Spilt på telefon, og at siden ikke sender noe. |
 | `test-fps.js` | Fps per bydel med musikk på, i løp, om natta, og med hvert graftunge minispill åpent. Måler også spillets egen rammetid og at et skyvedrag i oppdrag G — som kjører 3 × 1 200 simuleringer — tar under 400 ms. |
 
 ### Fire spillfeil funnet av testene, ikke av øyet
