@@ -4586,8 +4586,8 @@ HUS.jobb=(v)=>{
 HUS.kafe=(v)=>{
   const KAFFE=52, aar=Math.round(Math.log(KAFFE/12)/Math.log(1+SATSER.kpi));
   v.appendChild(U.hode('KAFÉ KRONA','Kaffe og kjøpekraft',
-    'Ingrid har servert kaffe her i tjue år, og hun har hørt historien fra sin mor før det. «Den kostet tolv kroner da jeg begynte. '+
-    'Nå koster den '+kr(KAFFE)+'. Jeg har ikke satt opp prisen mer enn prisene ellers.»'+
+    'Ingrid har servert kaffe her i tjue år, og moren hennes gjorde det før henne. «Den kostet tolv kroner da mamma begynte. '+
+    'Nå koster den '+kr(KAFFE)+'. Vi har ikke satt opp prisen mer enn prisene ellers.»'+
     '<br><br>Regn på det: '+kr(12)+' til '+kr(KAFFE)+' er '+
     pst2(Math.pow(KAFFE/12,1/aar)-1)+' i året over '+aar+' år. Prisveksten nå er '+
     pst2(SATSER.kpi)+'. Det er inflasjon og ingenting annet. '+
@@ -4646,8 +4646,8 @@ HUS.butikk=(v)=>{
 
 HUS.bank=(v)=>{
   v.appendChild(U.hode('SPAREBANKEN','Buffer, sparekonto og trappa i kjelleren',
-    'Innskuddsrenten er <b>'+pst2(SATSER.innskuddsrente)+'</b>, snittet for alle konti i norske husholdninger, også '+
-    'brukskonti. En god sparekonto gir mer, og forskjellen mellom bankene er stor: Finansportalen sammenligner dem gratis. Etter '+pst2(SATSER.alminnelig)+
+    'Innskuddsrenten er <b>'+pst2(SATSER.innskuddsrente)+'</b>, snittet for alle kontoer i norske husholdninger, også '+
+    'brukskontoer. En god sparekonto gir mer, og forskjellen mellom bankene er stor: Finansportalen sammenligner dem gratis. Etter '+pst2(SATSER.alminnelig)+
     ' skatt på renteinntekt blir det '+pst2(SATSER.innskuddsrente*(1-SATSER.alminnelig))+
     ', og med '+pst2(SATSER.kpi)+' inflasjon er realrenten '+
     (F.realrente(SATSER.innskuddsrente*(1-SATSER.alminnelig),SATSER.kpi)<0?'−':'')+
@@ -5025,7 +5025,7 @@ HUS.ips=(v)=>{
     b=>{foerInn('ips',SATSER.ipsMaks,b); kontanter-=b; ipsSaldo+=b;
         girPenger(Math.round(b*SATSER.alminnelig),'skattefradrag'); girXp(30,true);},
     'Fradraget kommer i skatteoppgjøret. Her får du det med en gang. '+
-    'Pengene er <b>låst til '+SATSER.ipsAlder+' år</b>, men de teller i formuen din, '+
+    'Pengene er <b>låst til '+SATSER.ipsAlder+' år</b>. De teller i formuen din, '+
     'men du kan ikke selge dem i Fondsbutikken, og det er hele avveiningen.',
     igjenIAar('ips',SATSER.ipsMaks)<500 ? AARET_ER_FULLT : ''));
 };
@@ -5299,7 +5299,7 @@ const PRAT={
     'Han sier «bare» om et tall som er fire ganger boliglånsrenten. '+
     '«Eller,» sier han lavere, «du kan la meg vise deg hvordan man kommer <em>ut</em> av fire lån. '+
     'Det er dårligere butikk for meg.»'],
-  ingrid:['«Tolv kroner. Det er hva en kaffe kostet da jeg begynte her.»',
+  ingrid:['«Tolv kroner. Det er hva en kaffe kostet da mamma begynte her.»',
     '«Jeg har ikke satt opp prisen. Det er <em>kronene</em> som har blitt mindre. '+
     'Vil du se hvor mye mindre?»'],
   tobias:['«Folk tror risiko er noe man <em>tåler</em>. Det er noe man har <em>tid</em> til.»',
