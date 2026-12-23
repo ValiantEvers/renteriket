@@ -398,7 +398,7 @@ body.touch #pauseknapp{display:none}
 // =====================================================================
 const SATSER = {
   aar: 2027,
-  sjekket: '2026-12-15',             // skattesatsene: Stortingets skattevedtak for 2027 (14.12.2026)
+  sjekket: '2026-12-15',             // skattesatsene: Stortingets skattevedtak for 2027 (2026-12-14)
 
   // --- inntektsskatt ---
   alminnelig: 0.22,                  // sats på alminnelig inntekt (2027)
@@ -1516,7 +1516,10 @@ let kronikk   = (()=>{ const v=store.get('rr-kronikk');
 let livsstil  = lesObj('rr-livsstil');          // kjøpte kosmetiske ting
 let stat      = Object.assign({skritt:0,mnd:0,kaffe:0,tapt:0,tjent:0,forsok:0,riktig:0},
                               lesObj('rr-stat'));
-let mnd       = lesTall('rr-mnd',0);            // antall måneder spilt (januar i SATSER.aar = 0)
+let mnd       = lesTall('rr-mnd',0);            // antall måneder spilt (januar i startAar = 0)
+// Året spillet begynte. Uten det hopper lagrede spill ett år fram når SATSER.aar økes.
+// Lagringer fra før 2027-satsene mangler nøkkelen, og de begynte alle i 2026.
+let startAar  = mnd===0 ? SATSER.aar : Math.min(SATSER.aar,Math.max(2026,Math.floor(lesTall('rr-aar',2026))));
 let besokt    = lesSett('rr-besokt');           // bygninger du har vært inni
 // BSU og IPS er BUNDET kapital. Lå de i buffer og portefølje, brukte spillet
 // BSU-pengene til å betale tannlegen og lot deg selge IPS i Fondsbutikken —
@@ -1535,7 +1538,7 @@ function lagre(){
   store.set('rr-innskutt',innskutt); store.set('rr-xp',xp);
   store.set('rr-gjort',[...lostGjort]); store.set('rr-kort',[...funnetKort]);
   store.set('rr-kronikk',kronikk); store.set('rr-livsstil',livsstil);
-  store.set('rr-stat',stat); store.set('rr-mnd',mnd);
+  store.set('rr-stat',stat); store.set('rr-mnd',mnd); store.set('rr-aar',startAar);
   store.set('rr-besokt',[...besokt]); store.set('rr-lonn',bruttoAar);
   store.set('rr-jobb',harJobb);
   store.set('rr-bsu',bsuSaldo); store.set('rr-ips',ipsSaldo);
@@ -1632,9 +1635,10 @@ function formueReal(){ return F.kjopekraft(formue(),SATSER.kpi,mnd/12); }
 // Kalenderen. Én måned går på 75 sekunder spilt tid.
 const SEK_PER_MND=75;
 let mndKlokke=0;
-// Byen starter i januar i satsåret, så lønnsslippen og satsene alltid gjelder samme år.
-function datoTekst(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MND[m]+' '+a; }
-function datoLang(){ const m=mnd%12, a=SATSER.aar+Math.floor(mnd/12); return MNDLANG[m]+' '+a; }
+// Et nytt spill starter i januar i satsåret. Et lagret spill beholder kalenderen sin, også når satsene byttes.
+function kalenderAar(){ return (mnd===0?SATSER.aar:startAar)+Math.floor(mnd/12); }
+function datoTekst(){ return MND[mnd%12]+' '+kalenderAar(); }
+function datoLang(){ return MNDLANG[mnd%12]+' '+kalenderAar(); }
 
 function nyMaaned(){
   mnd++; stat.mnd++;
@@ -5999,12 +6003,12 @@ function tegnPause(){
         // ellers skriver spillet den gamle tilstanden tilbake noen sekunder senere.
         ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp','rr-gjort',
          'rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
-         'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips'].forEach(kk=>store.del(kk));
+         'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-aar'].forEach(kk=>store.del(kk));
         kontanter=0; buffer=0; portefolje=0; gjeld=0; innskutt=0; xp=0;
         bsuSaldo=0; ipsSaldo=0;
         lostGjort=new Set(); funnetKort=new Set(); kronikk=[]; livsstil={};
         stat={skritt:0,mnd:0,kaffe:0,tapt:0,tjent:0,forsok:0,riktig:0};
-        mnd=0; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
+        mnd=0; startAar=SATSER.aar; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
         indeks=100; indeksHist=[100]; aktivt=null;
         sp.x=START_POS.x; sp.y=START_POS.y;
         pauseEl.style.display='none'; dempMusikk(false);
@@ -6013,8 +6017,9 @@ function tegnPause(){
   }
   if (pauseFane==='satser'){
     k.appendChild(U.kort('SATSER BRUKT I SPILLET — '+SATSER.aar,
-      U.tips('Verifisert '+SATSER.sjekket+' mot Skatteetaten, Finansdepartementet, '+
-        'Finanstilsynet, Norges Bank, SSB, NAV og Kartverket. '+
+      U.tips('Skattesatsene er lest i Stortingets vedtak '+SATSER.sjekket+'. Resten kommer fra '+
+        'Skatteetaten, Finanstilsynet, Norges Bank, SSB, NAV og Kartverket, og ble sjekket '+
+        'mellom juli og november 2026. '+
         'Alt regelverk endres. Sjekk alltid mot kilden før du gjør noe med egne penger.'),
       U.tab(['Post','Verdi'],[
       ['Alminnelig inntekt',pst2(SATSER.alminnelig)],
@@ -6324,7 +6329,7 @@ window.RR={
     lagre(); oppdaterHud(); },
   nullstill(){ ['rr-kontant','rr-buffer','rr-portfolio','rr-gjeld','rr-innskutt','rr-xp',
     'rr-gjort','rr-kort','rr-kronikk','rr-livsstil','rr-stat','rr-mnd','rr-besokt','rr-lonn',
-    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips'].forEach(k=>store.del(k)); },
+    'rr-jobb','rr-indeks','rr-indekshist','rr-bsu','rr-ips','rr-aar'].forEach(k=>store.del(k)); },
   hintTekst(){ return hEl.style.display==='none'?'':hEl.textContent; },
   // Testkroker for døgnet: uten dem kan ingen sjekk se på byen om natta uten
   // å vente seksten minutter.
