@@ -53,14 +53,27 @@ details{margin-top:10px}
 summary{cursor:pointer;font-weight:700}
 .merk{border-left:4px solid var(--aksent);padding:4px 14px;margin:16px 0;color:var(--ink)}
 footer{margin-top:60px;font-size:.85rem;color:var(--dim)}
+/* Tabellen er fire kolonner og ble 543 px bred. På telefon står hvert oppdrag som en blokk. */
+@media (max-width:640px){
+  .oppdragstabell thead{display:none}
+  .oppdragstabell tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  .oppdragstabell td{display:block;border:0;padding:2px 0}
+  .oppdragstabell td.id,.oppdragstabell td.id+td{display:inline;font-weight:700}
+  .oppdragstabell td.id{margin-right:.5em}
+  .oppdragstabell .mal{margin:6px 0 0}
+}
 @media print{
   html{background:#fff;font-size:12pt}
   body{max-width:none;padding:0}
   a{color:var(--ink);text-decoration:none}
   h2{break-after:avoid}
-  tr,.oppg{break-inside:avoid}
-  details{display:block}
+  tr{break-inside:avoid}
+  /* Fasiten er lukket på skjermen. Uten regelen under ble den borte på papiret: bare ordet «Fasit» sto igjen.
+     Oppgavene får eget ark, og fasiten et eget, så arket kan deles ut. */
+  details::details-content{content-visibility:visible;height:auto;display:block}
+  details{display:block;break-before:page}
   details>summary{list-style:none}
+  .oppg{break-before:page;break-inside:auto}
   .ikke-utskrift{display:none}
 }
 </style>
@@ -97,45 +110,47 @@ timen, så vet du hvor lang tid klassen trenger. Vi har ikke målt det.</div>
 <a href="https://www.udir.no/lk20/SAF01-05">samfunnsfag (SAF01-05)</a> og
 <a href="https://www.udir.no/lk20/MAT08-01">matematikk P på vg1 (MAT08-01)</a>.
 Koblingen mellom oppdrag og mål er vår vurdering, ikke Udirs.</p>
+<p>Navnet på hvert oppdrag er en lenke som åpner bare det oppdraget, uten å løse dem foran. Del den med
+klassen. Ingenting lagres når elevene kommer inn den veien.</p>
 
-<table>
+<table class="oppdragstabell">
 <thead><tr><th></th><th>Oppdrag</th><th>Eleven gjør</th><th>Kompetansemål</th></tr></thead>
 <tbody>
-<tr><td class="id">A</td><td>Den første lønnsslippen</td><td>Gjetter nettolønna før slippen åpnes, og finner ut hva den neste tusenlappen er verdt</td>
+<tr><td class="id">A</td><td><a href="/renteriket/?laerer&amp;oppdrag=A">Den første lønnsslippen</a></td><td>Gjetter nettolønna før slippen åpnes, og finner ut hva den neste tusenlappen er verdt</td>
 <td><span class="mal"><code>SAF 10.</code> vurdere hvordan arbeid, inntekt og forbruk kan påvirke personlig økonomi, levestandard og livskvalitet</span>
 <span class="mal"><code>MAT P</code> tolke og bruke formler som gjelder samfunnsliv og arbeidsliv</span></td></tr>
-<tr><td class="id">B</td><td>Budsjettet som holder</td><td>Setter opp et månedsbudsjett som sparer minst 20 % uten å kutte alt som gir livskvalitet</td>
+<tr><td class="id">B</td><td><a href="/renteriket/?laerer&amp;oppdrag=B">Budsjettet som holder</a></td><td>Setter opp et månedsbudsjett som sparer minst 20 % uten å kutte alt som gir livskvalitet</td>
 <td><span class="mal"><code>MAT 7.</code> estimere, gjøre overslag, forklare tenkemåter og vurdere kritisk egne og andres modeller og løsninger knyttet til praktiske situasjoner i arbeid med økonomi</span>
 <span class="mal"><code>SAF 10.</code> vurdere hvordan arbeid, inntekt og forbruk kan påvirke personlig økonomi, levestandard og livskvalitet</span></td></tr>
-<tr><td class="id">C</td><td>Bufferstormen</td><td>Velger størrelsen på bufferen og lever gjennom tolv måneder med uhell</td>
+<tr><td class="id">C</td><td><a href="/renteriket/?laerer&amp;oppdrag=C">Bufferstormen</a></td><td>Velger størrelsen på bufferen og lever gjennom tolv måneder med uhell</td>
 <td><span class="mal"><code>MAT 10.</code> modellere situasjoner, presentere resultatene og vurdere hvor gyldige modellene er</span></td></tr>
-<tr><td class="id">D</td><td>Rentetrappa</td><td>Finner beløpet Bodil må spare for å ende likt med Ada, som startet ti år før</td>
+<tr><td class="id">D</td><td><a href="/renteriket/?laerer&amp;oppdrag=D">Rentetrappa</a></td><td>Finner beløpet Bodil må spare for å ende likt med Ada, som startet ti år før</td>
 <td><span class="mal"><code>MAT 10.</code> utforske og forklare sammenhengen mellom konstant prosentvis endring, vekstfaktor og eksponentialfunksjoner</span>
 <span class="mal"><code>MAT P</code> bruke prosent, prosentpoeng, promille og vekstfaktor i utregninger og presentere og begrunne løsninger</span></td></tr>
-<tr><td class="id">E</td><td>Gjeldsraset</td><td>Bestemmer rekkefølgen fire lån skal betales ned i</td>
+<tr><td class="id">E</td><td><a href="/renteriket/?laerer&amp;oppdrag=E">Gjeldsraset</a></td><td>Bestemmer rekkefølgen fire lån skal betales ned i</td>
 <td><span class="mal"><code>MAT 10.</code> hente ut og tolke relevant informasjon og reflektere over mulige konsekvenser ved kjøp og salg, renter på sparing, lån og kredittkjøp</span>
 <span class="mal"><code>MAT 1P-Y</code> vurdere valg knyttet til personlig økonomi og reflektere over konsekvenser av å ta opp lån og å bruke kredittkort</span></td></tr>
-<tr><td class="id">F</td><td>Inflasjonstyven</td><td>Følger kjøpekraften til pengene i 25 år, fire steder å legge dem</td>
+<tr><td class="id">F</td><td><a href="/renteriket/?laerer&amp;oppdrag=F">Inflasjonstyven</a></td><td>Følger kjøpekraften til pengene i 25 år, fire steder å legge dem</td>
 <td><span class="mal"><code>MAT 10.</code> utforske og forklare sammenhengen mellom konstant prosentvis endring, vekstfaktor og eksponentialfunksjoner</span></td></tr>
-<tr><td class="id">G</td><td>Kurven som lurer</td><td>Velger aksjeandel for tre sparemål med ulik tidshorisont</td>
+<tr><td class="id">G</td><td><a href="/renteriket/?laerer&amp;oppdrag=G">Kurven som lurer</a></td><td>Velger aksjeandel for tre sparemål med ulik tidshorisont</td>
 <td><span class="mal"><code>MAT P</code> utforske hvordan ulike premisser vil kunne påvirke hvordan matematiske problemer fra samfunnsliv og arbeidsliv løses</span></td></tr>
-<tr><td class="id">H</td><td>Ikke alt i én kurv</td><td>Fordeler hundre brikker og ser hva fem år med uhell gjør</td>
+<tr><td class="id">H</td><td><a href="/renteriket/?laerer&amp;oppdrag=H">Ikke alt i én kurv</a></td><td>Fordeler hundre brikker og ser hva fem år med uhell gjør</td>
 <td><span class="mal"><code>MAT 10.</code> modellere situasjoner, presentere resultatene og vurdere hvor gyldige modellene er</span></td></tr>
-<tr><td class="id">I</td><td>Gebyrlekkasjen</td><td>Finner året da gebyrforskjellen har spist 100 000 kroner</td>
+<tr><td class="id">I</td><td><a href="/renteriket/?laerer&amp;oppdrag=I">Gebyrlekkasjen</a></td><td>Finner året da gebyrforskjellen har spist 100 000 kroner</td>
 <td><span class="mal"><code>MAT P</code> bruke prosent, prosentpoeng, promille og vekstfaktor i utregninger og presentere og begrunne løsninger</span></td></tr>
-<tr><td class="id">J</td><td>Panikkprøven</td><td>Sitter gjennom fire krakk på tretti år, med tre valg hver gang</td>
+<tr><td class="id">J</td><td><a href="/renteriket/?laerer&amp;oppdrag=J">Panikkprøven</a></td><td>Sitter gjennom fire krakk på tretti år, med tre valg hver gang</td>
 <td><span class="mal"><code>MAT P</code> utforske hvordan ulike premisser vil kunne påvirke hvordan matematiske problemer fra samfunnsliv og arbeidsliv løses</span></td></tr>
-<tr><td class="id">K</td><td>Kontoen som sparer skatt</td><td>Plasserer fem sparere i riktig kontotype</td>
+<tr><td class="id">K</td><td><a href="/renteriket/?laerer&amp;oppdrag=K">Kontoen som sparer skatt</a></td><td>Plasserer fem sparere i riktig kontotype</td>
 <td><span class="mal"><code>MAT P</code> tolke og bruke formler som gjelder samfunnsliv og arbeidsliv</span></td></tr>
-<tr><td class="id">L</td><td>Nøkkelen til boligen</td><td>Finner ut hvilket av kravene til boliglån som faktisk stopper kjøpet</td>
+<tr><td class="id">L</td><td><a href="/renteriket/?laerer&amp;oppdrag=L">Nøkkelen til boligen</a></td><td>Finner ut hvilket av kravene til boliglån som faktisk stopper kjøpet</td>
 <td><span class="mal"><code>MAT 10.</code> hente ut og tolke relevant informasjon og reflektere over mulige konsekvenser ved kjøp og salg, renter på sparing, lån og kredittkjøp</span></td></tr>
-<tr><td class="id">M</td><td>Svindelsjekken</td><td>Skiller fjorten meldinger i svindel og helt vanlige beskjeder</td>
+<tr><td class="id">M</td><td><a href="/renteriket/?laerer&amp;oppdrag=M">Svindelsjekken</a></td><td>Skiller fjorten meldinger i svindel og helt vanlige beskjeder</td>
 <td><span class="mal"><code>SAF 7.</code> reflektere over hvordan kommersiell påvirkning kan virke inn på forbruk, personlig økonomi og selvbilde</span></td></tr>
-<tr><td class="id">N</td><td>Tidsmaskinen</td><td>Tar seks valg og ser førti år på én gang</td>
+<tr><td class="id">N</td><td><a href="/renteriket/?laerer&amp;oppdrag=N">Tidsmaskinen</a></td><td>Tar seks valg og ser førti år på én gang</td>
 <td><span class="mal"><code>MAT 10.</code> planlegge, utføre og presentere et utforskende arbeid knyttet til personlig økonomi</span></td></tr>
-<tr><td class="id">O</td><td>Budrunden<span class="ny">ny</span></td><td>Regner ut smertegrensen før en budrunde, og holder den</td>
+<tr><td class="id">O</td><td><a href="/renteriket/?laerer&amp;oppdrag=O">Budrunden</a><span class="ny">ny</span></td><td>Regner ut smertegrensen før en budrunde, og holder den</td>
 <td><span class="mal"><code>MAT 10.</code> hente ut og tolke relevant informasjon og reflektere over mulige konsekvenser ved kjøp og salg, renter på sparing, lån og kredittkjøp</span></td></tr>
-<tr><td class="id">P</td><td>Fellesgjelden<span class="ny">ny</span></td><td>Regner på en borettslagsleilighet med lav prisantydning og avdragsfri fellesgjeld</td>
+<tr><td class="id">P</td><td><a href="/renteriket/?laerer&amp;oppdrag=P">Fellesgjelden</a><span class="ny">ny</span></td><td>Regner på en borettslagsleilighet med lav prisantydning og avdragsfri fellesgjeld</td>
 <td><span class="mal"><code>MAT 10.</code> hente ut og tolke relevant informasjon og reflektere over mulige konsekvenser ved kjøp og salg, renter på sparing, lån og kredittkjøp</span></td></tr>
 </tbody>
 </table>
@@ -178,6 +193,9 @@ egne bein. Vil du vise Rentetrappa på storskjermen først, åpner du den rett f
   <li>1 prosentpoeng, men 25 % (1 av 4).</li>
   <li>25 000 / 1,03<sup>5</sup> ≈ 21 565 kr. Pengene er de samme, men de kjøper mindre.</li>
 </ol>
+<p><b>Åpningsspørsmålet:</b> I spillet sparer Ada 2 000 kr i måneden i 10 år, til sammen 240 000 kr. Bodil må spare rundt
+1 650 kr i måneden i 32 år, til sammen rundt 630 000 kr. Hun setter altså inn omtrent 390 000 kr mer for å ende likt, med
+5,2 % avkastning etter prisveksten.</p>
 </details>
 </div>
 
@@ -191,6 +209,7 @@ egne bein. Vil du vise Rentetrappa på storskjermen først, åpner du den rett f
 <h2>Praktisk</h2>
 <ul>
   <li><b>Delte maskiner:</b> fremgangen ligger i nettleseren. Bytter elevene maskin, starter de på nytt. I menyen (Esc) finnes «Nullstill all fremgang», slik at neste elev får en tom by.</li>
+  <li><b>Samme budrunde til alle:</b> i <a href="/renteriket/budrunden.html?sak=12">øvingsrommet for budrunden</a> bestemmer tallet bak <code>?sak=</code> hvilken bolig og hvilke motbydere elevene får. Gi hele klassen samme lenke, og sammenlign hvem som holdt grensen.</li>
   <li><b>Lyd:</b> spillet har musikk. M slår den av og på.</li>
   <li><b>Hvor står satsene?</b> I menyen under «Satser og kilder». Alle tall med årstall og kilde.</li>
 </ul>

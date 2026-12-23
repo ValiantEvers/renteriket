@@ -777,6 +777,118 @@ console.log('\n=== VEIVISEREN: KARTET, MENYEN OG FIGURENE SIER DET SAMME ===');
   sant('XP-stolpen synes', await p.evaluate(()=>document.getElementById('xpfill').getBoundingClientRect().width>1));
 }
 
+console.log('\n=== BYEN GJØR DET SKJERMENE SIER ===');
+{
+  await p.evaluate(()=>{ RR.lukkAlt(); RR.nullstill(); }); await p.reload();
+  await p.evaluate(()=>RR.start());
+  await p.waitForFunction(()=>RR.tilstand.dAapen,null,{timeout:3000}).catch(()=>{});
+  const hus=id=>p.evaluate(i=>{ RR.lukkAlt(); RR.aapneMinispill('hus-'+i,RR.HUS[i]); return RR.minispillTekst().replace(/\u00a0/g,' '); },id);
+  const knapp=re=>p.evaluate(r=>{ const k=[...document.querySelectorAll('#spillinner button')].find(x=>new RegExp(r).test(x.textContent)); if (!k) return false; k.click(); return true; },re);
+  const formue=()=>p.evaluate(()=>RR.tilstand.formue);
+
+  let t=await hus('jobb');
+  sant('Jobbsenteret røper ikke svarene i oppdrag A', !/Utbetalt|33,60/.test(t) && /ikke det du får/.test(t));
+  await knapp('Ta jobben'); t=await hus('jobb');
+  sant('heller ikke etter at du er ansatt', !/Netto|Marginal|marginal/.test(t));
+  await p.evaluate(()=>{ RR.lukkAlt(); RR.loesOppdrag('A'); }); t=await hus('jobb');
+  sant('etter oppdrag A står hele slippen der', /Netto/.test(t) && /Marginalskatt/.test(t));
+
+  // BSU: 27 500 i året, ikke én gang i hele spillet
+  await p.evaluate(()=>RR.sett({kontanter:400000}));
+  const spar=async id=>{ await hus(id); await p.evaluate(()=>{ const s=document.querySelector('#spillinner input[type=range]'); if (s){ s.value=s.max; s.dispatchEvent(new Event('input')); } }); return knapp('Flytt kontanter'); };
+  const S=await p.evaluate(()=>RR.SATSER);
+  for (const [id,maks] of [['bsu',S.bsuMaks],['ips',S.ipsMaks]]){
+    const f0=await p.evaluate(()=>RR.tilstand.kontanter); await spar(id);
+    const brukt=f0-await p.evaluate(()=>RR.tilstand.kontanter);
+    sant(id+': hele årets ramme på '+maks+' kan brukes', brukt>0 && brukt<=maks && brukt>maks*0.7);
+    sant(id+': resten av året sier skjermen at rammen er brukt', /åpner igjen i januar/.test(await hus(id)) && !(await spar(id)));
+  }
+  await p.evaluate(()=>{ RR.lukkAlt(); for (let i=0;i<12;i++) RR.nyMaaned(); });
+  sant('neste år kan du spare i BSU igjen', await spar('bsu'));
+  sant('og i IPS', await spar('ips'));
+  await p.evaluate(()=>RR.lukkAlt());
+
+  // Buffer får rente; forsikring koster penger og dekker noe; ingen bil, ingen bil på verksted
+  const loep=o=>p.evaluate(async o=>{ RR.lukkAlt(); RR.settMnd(0);
+    RR.sett({kontanter:3e6,buffer:0,portefolje:0,gjeld:0}); const sett=new Set(); let vann=[], premie;
+    if (o.buffer) RR.sett({buffer:o.buffer});
+    const u0=RR.tilstand.utgiftNaa;
+    for (let i=0;i<o.mnd;i++) RR.nyMaaned().forEach(h=>{ sett.add(h.t); if (/^Vannskade/.test(h.t)) vann.push([h.t,Math.round(-h.v)]); });
+    return {navn:[...sett],vann,buffer:RR.tilstand.buffer,u0}; },o);
+  const r=await loep({mnd:1,buffer:100000});
+  const mr=S.innskuddsrente*(1-S.alminnelig)/12;
+  sant('bufferen får rente etter skatt ('+Math.round(r.buffer)+' kr etter en måned)', Math.abs(r.buffer-100000*(1+mr))<1);
+  const uten=await loep({mnd:900});
+  sant('uten bil kommer ikke bilen på verksted', !uten.navn.some(n=>/Bilen/.test(n)) && uten.navn.some(n=>/Tannlegen/.test(n)));
+  sant('uten forsikring koster en vannskade 15 000 kr eller mer', uten.vann.length>0 && uten.vann.every(v=>/uten forsikring/.test(v[0]) && v[1]>=15000));
+  t=await hus('forsikring');
+  sant('forsikringen sier hva den koster og hva den i snitt dekker', /320 kr/.test(t) && /235 kr i måneden/.test(t));
+  await p.evaluate(()=>RR.settMnd(0)); const foer=await p.evaluate(()=>RR.tilstand.utgiftNaa);
+  await knapp('Kjøp innboforsikring');
+  sant('premien kommer på de faste utgiftene', Math.abs(await p.evaluate(()=>RR.tilstand.utgiftNaa)-foer-320)<0.01);
+  const med=await loep({mnd:900});
+  sant('med forsikring betaler du egenandelen', med.vann.length>0 && med.vann.every(v=>/egenandel/.test(v[0]) && v[1]===4000));
+
+  // Markedet: samme måneder kom om igjen ved hver omlasting
+  const avk=async()=>{ await p.evaluate(()=>{ RR.lukkAlt(); RR.sett({kontanter:1e5}); RR.lukkMinispill(); }); await p.reload();
+    return p.evaluate(()=>{ RR.start(); const u=[]; for (let i=0;i<6;i++) u.push(RR.markedSteg().toFixed(5)); for (let i=0;i<6;i++) RR.nyMaaned(); RR.lukkMinispill(); return u.join(); }); };
+  sant('markedet spiller ikke de samme månedene etter omlasting', await avk()!==await avk());
+
+  t=await hus('kafe'); const pst=[...t.matchAll(/([\d,]+) % i året over (\d+) år\. Prisveksten nå er ([\d,]+) %/g)][0];
+  sant('kaffeprosenten stemmer med årene og med prisveksten', !!pst && Math.abs(parseFloat(pst[1].replace(',','.'))-parseFloat(pst[3].replace(',','.')))<0.1 &&
+    Math.abs(12*Math.pow(1+parseFloat(pst[1].replace(',','.'))/100,+pst[2])-52)<0.6);
+
+  t=await hus('visning'); const rad=await p.evaluate(()=>[...document.querySelectorAll('#spillinner tr')].filter(r=>/^Å eie er/.test(r.textContent)).map(r=>[...r.cells].slice(1).map(c=>(c.textContent.includes('−')?-1:1)*+c.textContent.replace(/\D/g,'')))[0]);
+  const ord=d=>Math.abs(d)<1000?/omtrent like dyrt/:(d>0?/dyrere i måneden/:/billigere i måneden/);
+  sant('eie mot leie vises for to nivåer på prisveksten ('+rad+')', rad.length===2 && rad[0]>rad[1]);
+  const setn=t.split('Holder prisveksten seg'); sant('teksten følger tallene', ord(rad[0]).test(setn[0].slice(-120)) && ord(rad[1]).test(setn[1].slice(0,120)));
+  sant('ingen viser til den opphevede lotteriloven', !/lotteriloven/.test(await p.evaluate(()=>document.documentElement.innerHTML)));
+
+  // Grafene: første siffer på y-aksen ble kuttet, og på telefon var akseteksten 4,4 px
+  await p.evaluate(()=>{ window.__tekst=[]; const f=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(s,x,y){ if (this.canvas.classList.contains('graf')){ const w=this.measureText(s).width, a=this.textAlign;
+      const v=a==='right'?x-w:a==='center'?x-w/2:x, m=this.getTransform().a; __tekst.push({s:String(s),v,h:v+w,W:this.canvas.width/m,px:parseFloat(this.font.match(/([\d.]+)px/)[1])*this.canvas.clientWidth*m/this.canvas.width}); }
+      return f.apply(this,arguments); }; });
+  // Siste runde bytter til en bred skrift, som på Linux og noen Android-telefoner: der stakk et langt serienavn ut.
+  for (const [w,h,bred] of [[1440,900],[390,844],[390,844,true]]){
+    await p.setViewportSize({width:w,height:h}); await p.evaluate(x=>{ __tekst.length=0; if (!x) return;
+      const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font');
+      Object.defineProperty(CanvasRenderingContext2D.prototype,'font',{get:d.get,set(v){ d.set.call(this,v.replace(/-apple-system.*$/,'Verdana,"DejaVu Sans",sans-serif')); }}); },bred);
+    for (const id of ['D','F','I','J','N']) await p.evaluate(i=>{ RR.lukkAlt(); RR.aapneMinispill(i,RR.MINI[i]); },id);
+    await p.evaluate(()=>{ const s=[...document.querySelectorAll('#spillinner input[type=range]')][0]; s.value=s.max; s.dispatchEvent(new Event('input')); });
+    const g=await p.evaluate(()=>({n:__tekst.length,ute:__tekst.filter(t=>t.v<0||t.h>t.W+.5).map(t=>t.s),liten:Math.min(...__tekst.map(t=>t.px))}));
+    sant('graftekst på '+w+' px'+(bred?' med bred skrift':'')+': '+g.n+' tekster, ingen utenfor, minst '+g.liten.toFixed(1)+' px', g.n>20 && !g.ute.length && g.liten>=10.9);
+    if (g.ute.length) console.log('      utenfor: '+g.ute.slice(0,6).join(' | '));
+  }
+  await p.evaluate(()=>RR.lukkAlt());
+}
+
+console.log('\n=== TILBAKEKNAPPEN LUKKER DET SOM ER ÅPENT ===');
+{
+  const q=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true}); const url=process.env.RR_URL||('file://'+__dirname+'/index.html');
+  await q.goto(url.replace('index.html','laerer.html')); await q.goto(url); await q.tap('#startknapp');
+  await q.waitForFunction(()=>RR.tilstand.dAapen,null,{timeout:3000}).catch(()=>{});
+  await q.evaluate(()=>{ RR.lukkAlt(); RR.aapneMinispill('A',RR.MINI.A); });
+  await q.goBack(); await q.waitForTimeout(150);
+  sant('tilbake i et oppdrag gir byen, ikke forrige side', await q.evaluate(()=>!!window.RR && RR.tilstand.kjorer && !RR.tilstand.mAapen));
+  await q.tap('#ctl [data-t=meny]'); await q.waitForTimeout(100); await q.goBack(); await q.waitForTimeout(150);
+  sant('tilbake i menyen lukker menyen', await q.evaluate(()=>RR.tilstand.kjorer && !RR.tilstand.pause));
+  await q.goBack(); await q.waitForTimeout(150);
+  sant('tilbake i byen åpner menyen', await q.evaluate(()=>RR.tilstand.pause));
+  await q.goBack(); await q.waitForTimeout(300);
+  sant('og en gang til går ut', !/\/(index\.html)?$/.test(q.url()));
+  await q.close();
+}
+
+console.log('\n=== NYTTÅR FØR SATSENE ER BYTTET ===');
+{
+  const q=await b.newPage(); const aar=await p.evaluate(()=>RR.SATSER.aar), url=process.env.RR_URL||('file://'+__dirname+'/index.html');
+  const satser=async()=>{ await q.goto(url); return q.evaluate(()=>{ RR.start(); RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(x=>/Satser/.test(x.textContent)).click(); return document.getElementById('pauseinner').textContent; }); };
+  await q.clock.setFixedTime(new Date(aar+'-06-15T12:00:00Z')); sant('samme år: ingen advarsel', !/ikke oppdatert for/.test(await satser()));
+  await q.clock.setFixedTime(new Date((aar+1)+'-01-10T12:00:00Z')); sant('nytt år: spillet sier at satsene er fjorårets', (await satser()).includes('Spillet er ikke oppdatert for '+(aar+1)+' ennå'));
+  await q.close();
+}
+
 await b.close();
 console.log('\n'+'='.repeat(58));
 console.log(feil? ('✗ '+feil+' feil av '+(ok+feil)) : ('✓ alle '+ok+' sjekker OK'));

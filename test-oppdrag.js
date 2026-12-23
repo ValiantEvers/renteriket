@@ -65,6 +65,7 @@ const alleOppdrag=await p.evaluate(()=>RR.OPPDRAG.map(o=>o.id));
 console.log('\n=== A — Den første lønnsslippen ===');
 {
   await apne(p,'A');
+  sant('A starter på brutto, ikke nesten på svaret', await p.evaluate(()=>+document.getElementById('gjett').value===RR.tilstand.bruttoAar/12));
   sant('A åpner med gjetteskyver', await p.evaluate(()=>!!document.getElementById('gjett')));
   // gjett nøyaktig riktig
   const netto=await p.evaluate(()=>RR.F.lonnsskatt(RR.tilstand.bruttoAar).netto/12);
@@ -76,6 +77,11 @@ console.log('\n=== A — Den første lønnsslippen ===');
   sant('slippen viser trinnskatt', /Trinnskatt/.test(t));
   sant('slippen viser trygdeavgift', /Trygdeavgift/.test(t));
   sant('gjetningen ble godkjent som god', /Godt truffet/.test(t));
+  const konto=await p.evaluate(()=>{ const s=RR.F.lonnsskatt(RR.tilstand.bruttoAar), m=RR.SATSER.trekkmaaneder;
+    const tall=[...document.querySelectorAll('#spillinner table')].pop().innerText.match(/[\d\s\u00a0]+(?= ?kr|\u00a0kr)/g).map(x=>+x.replace(/\D/g,''));
+    return {tall, netto:s.netto, m}; });
+  sant('ti vanlige måneder, desember og feriemåneden blir årslønna etter skatt ('+konto.tall.join(' / ')+')',
+    konto.tall.length===3 && Math.abs(10*konto.tall[0]+konto.tall[1]+konto.tall[2]-konto.netto)<12);
   // marginalskatt-spørsmålet: velg riktig beløp
   const marg=await p.evaluate(()=>RR.F.marginalskatt(RR.tilstand.bruttoAar));
   const riktig=Math.round((1-marg)*1000);
@@ -285,7 +291,7 @@ console.log('\n=== G — Kurven som lurer ===');
         // kort 0 er ledeteksten ikke er et kort — målene er de tre første .kort
         return k[i].textContent;
       },i);
-      const antallOk=(kortTekst.match(/✓ holder/g)||[]).length;
+      const antallOk=(kortTekst.match(/✓ ja\s*holder/g)||[]).length;
       if (antallOk===2){ traff=w; break; }
     }
     valgt.push(traff);
@@ -302,7 +308,7 @@ console.log('\n=== G — Kurven som lurer ===');
     for (let w=0;w<=100;w+=10){
       await skyv(p,'a'+i,w); await p.waitForTimeout(25);
       const k=await p.evaluate(i=>document.querySelectorAll('#spillinner .kort')[i].textContent,i);
-      if ((k.match(/✓ holder/g)||[]).length===2) pass.push(w);
+      if ((k.match(/✓ ja\s*holder/g)||[]).length===2) pass.push(w);
     }
     return pass;
   };
@@ -398,6 +404,7 @@ console.log('\n=== J — Panikkprøven ===');
   console.log('    fire krakk med SELG: '+valgRunder+' valg tatt');
   sant('panikkprøven stopper ved fire krakk', valgRunder===4);
   sant('å selge fire ganger gir ikke seier', !(await harSeier(p)));
+  sant('uten kjøp får ingen ros for å ha kjøpt', !/krevde at du kjøpte/.test(await tekst(p)));
   const tSelg=await tekst(p);
   sant('resultattabellen viser antall ganger man solgte', /Antall ganger du solgte/.test(tSelg));
 
@@ -440,7 +447,9 @@ console.log('\n=== K — Kontoen som sparer skatt ===');
   await p.waitForTimeout(60);
   sant('to gale svar gir én forklaring, den siste', (await feilsvar())===1);
   sant('forklaringen bærer symbol og ord', /✗\s*Feil/.test(await p.evaluate(()=>document.querySelector('#spillinner .feilsvar').textContent)));
+  fasit.push(fasit[0]);                  // Mari ble bommet på, så hun kommer igjen til slutt
   for (let i=0;i<fasit.length;i++){
+    if (i===5) sant('saken du bommet på, kommer om igjen', /OM IGJEN — MARI/.test(await tekst(p)));
     const fant=await p.evaluate(k=>{
       const b=document.querySelector('#spillinner .valgkort[data-konto="'+k+'"]');
       if (!b||b.disabled) return false; b.click(); return true;
@@ -453,6 +462,7 @@ console.log('\n=== K — Kontoen som sparer skatt ===');
     await p.waitForTimeout(110);
   }
   const t=await tekst(p);
+  sant('K sier hvem du måtte ta om igjen', /Alle fem sitter nå\. Mari måtte du ta om igjen/.test(t) && !/første forsøk/.test(t));
   sant('K viser hva utsatt skatt er verdt i kroner', /HVA UTSATT SKATT ER VERDT/.test(t));
   sant('K gir rekkefølgen for hvor pengene bør gå', /Nedbetal dyr gjeld/.test(t));
   sant('K sier hva som IKKE får ligge på ASK', /rentefond/.test(t));
@@ -811,7 +821,7 @@ console.log('\n=== G: INGEN AV DE TRE MÅLENE STARTER RIKTIG ===');
   // Et mål er oppfylt når kortet viser BEGGE kravene grønne — median og 5.-persentil.
   const perMaal=await p.evaluate(()=>{
     const k=[...document.querySelectorAll('#spillinner .kort')].slice(0,3);
-    return k.map(x=>(x.textContent.match(/✓ holder/g)||[]).length);
+    return k.map(x=>(x.textContent.match(/✓ ja\s*holder/g)||[]).length);
   });
   console.log('    grønne krav per mål ved åpning: '+perMaal.join(' / ')+' (av 2 hver)');
   sant('ingen av de tre målene er oppfylt ved åpning', perMaal.every(x=>x<2));
@@ -973,8 +983,8 @@ console.log('\n=== J: BANEN GJØR DET FASITEN PÅSTÅR ===');
       const m=RR.minispillTekst().match(/Måned (\d+) av 360/); return m?+m[1]:-1;
     });
   }
-  console.log('    første valg kommer i måned '+mnd1+' (fallet starter i 42, bunner i 48)');
-  sant('valget kommer på bunnen av fallet, ikke etter', mnd1===48);
+  console.log('    første valg kommer i måned '+mnd1+' (fallet er måned 42 til 48, så alle sju er talt i 49)');
+  sant('valget kommer på bunnen av fallet: alle sju fallmånedene er bak deg, og ingen oppgang', mnd1===49);
   await p.evaluate(()=>RR.lukkAlt());
 }
 
@@ -1126,10 +1136,69 @@ console.log('\n=== L: FASITEN FØLGER SKRANKEN SOM BINDER, ALLE TRE ===');
     await p.waitForTimeout(160);
     const t=await tekst(p);
     sant('lønn '+l+': fasiten forklarer '+skranke, lForklarer(t,skranke) && /Riktig/.test(t));
+    // Krøniken sa «Gjeldsgraden bandt» til den som nettopp hadde svart betjeningsevnen, og ble ikke lest av noen test.
+    const kron=await p.evaluate(()=>RR.OPPDRAG.find(o=>o.id==='L').kron());
+    sant('lønn '+l+': krøniken sier det samme som fasiten', kron.toLowerCase().startsWith({gjeldsgrad:'gjeldsgraden',betjeningsevne:'betjeningsevnen',egenkapital:'egenkapitalen'}[skranke]));
     sant('lønn '+l+': ingen NaN eller undefined i fasiten', !/NaN|undefined|Infinity/.test(t));
     await p.evaluate(()=>RR.lukkAlt());
   }
   await p.evaluate(x=>{ RR.sett({bruttoAar:x}); },start);
+}
+
+console.log('\n=== L: SVARET STÅR IKKE OVER SPØRSMÅLET ===');
+{
+  await apne(p,'L');
+  sant('L viser ikke hvilket krav som binder før du har svart', !/Bindende/.test(await tekst(p)));
+  const riktig=await p.evaluate(()=>RR.F.laaneramme(RR.tilstand.bruttoAar,300000,undefined,RR.tilstand.gjeld).bindende);
+  const klikk=v=>p.evaluate(x=>document.querySelector('#spillinner .valgkort[data-v="'+x+'"]').click(),v);
+  const gale=['egenkapital','gjeldsgrad','betjeningsevne'].filter(v=>v!==riktig);
+  await klikk(gale[0]); sant('første bom gir et spørsmål, ikke oppskriften', /Hvilket av de tre lånene får du/.test(await tekst(p)));
+  await klikk(gale[1]); sant('andre bom gir oppskriften', /finn det laveste/.test(await tekst(p)));
+  await klikk(riktig); await p.waitForTimeout(80);
+  sant('etter svaret vises kravet som binder', /Bindende/.test(await tekst(p)));
+  await p.evaluate(()=>RR.lukkAlt());
+}
+
+console.log('\n=== H: ALLE FEM ÅRENE TELLER, IKKE BARE DET SISTE ===');
+{
+  await apne(p,'H');
+  const sett=async v=>{ for (let i=0;i<6;i++) await skyv(p,'v'+i,v[i]); };
+  await sett([100,0,0,0,0,0]); for (let i=0;i<4;i++) await klikkTekst(p,'Neste år');
+  sant('spilleren får vite det underveis', /Du har alt hatt 100 % i én sektor/.test(await tekst(p)));
+  await sett([0,0,0,0,0,100]); await klikkTekst(p,'Neste år');
+  sant('fire år i én sektor og så indeks gir ikke seier', !(await harSeier(p)));
+  await klikkTekst(p,'Start på nytt'); for (let i=0;i<5;i++) await klikkTekst(p,'Neste år');
+  sant('indeks alle fem årene gir seier', await harSeier(p));
+  await p.evaluate(()=>RR.lukkAlt());
+}
+
+console.log('\n=== J: Å SELGE LØNNER SEG ALDRI ===');
+// Valget kom én måned for tidlig, så den som solgte i krakk 3, slapp unna den siste fallmåneden og slo benken
+// med 31 000 kr. Alle 81 valgrekker spilles med spillets egne knapper; bare ventetiden er tatt bort.
+{
+  const q=await b.newPage({viewport:{width:1280,height:680}});
+  await q.addInitScript(()=>{ window.setInterval=f=>{ const h={}; const l=()=>{ if (!h.stopp){ f(); Promise.resolve().then(l); } }; Promise.resolve().then(l); return h; };
+    window.clearInterval=h=>{ h.stopp=true; }; });
+  await q.goto(process.env.RR_URL||('file://'+__dirname+'/index.html'));
+  const ut=await q.evaluate(async ()=>{
+    const V=['selg','hold','kjop'], r={vinnere:0,medSalg:[],rosUtenKjop:0}, vent=()=>new Promise(k=>setTimeout(k,0));
+    for (let n=0;n<81;n++){
+      const rekke=[n%3,Math.floor(n/3)%3,Math.floor(n/9)%3,Math.floor(n/27)].map(x=>V[x]);
+      RR.aapneMinispill('J',RR.MINI.J);
+      [...document.querySelectorAll('#spillinner button')].find(x=>/Start de tretti/.test(x.textContent)).click();
+      for (const v of rekke){ await vent(); const k=document.querySelector('#spillinner .valgkort[data-v="'+v+'"]'); if (!k) return {feil:'ingen valg i '+rekke}; k.click(); }
+      await vent();
+      const ja=!!document.querySelector('#spillinner .fasit.ja'), tekst=RR.minispillTekst();
+      if (ja){ r.vinnere++; if (rekke.includes('selg')) r.medSalg.push(rekke.join('-')); }
+      if (/krevde at du kjøpte/.test(tekst) && !rekke.includes('kjop')) r.rosUtenKjop++;
+      RR.lukkAlt();
+    }
+    return r; });
+  console.log('    81 valgrekker: '+JSON.stringify(ut));
+  sant('ingen valgrekke med salg slår benken', !ut.feil && ut.medSalg.length===0);
+  sant('alle seksten rekker uten salg holder', ut.vinnere===16);
+  sant('ros for kjøp bare til den som kjøpte', ut.rosUtenKjop===0);
+  await q.close();
 }
 
 console.log('\n=== EN SEIER ER EN SEIER, UANSETT HVORDAN RUTA LUKKES ===');
