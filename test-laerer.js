@@ -29,7 +29,7 @@ console.log('\n=== LÆRERSIDEN MOT SPILLET ===');
   await p.goto(BASE);
   const OPP=await p.evaluate(()=>RR.OPPDRAG.map(o=>({id:o.id,navn:o.navn})));
   await p.close();
-  const rader=[...side.matchAll(/<tr><td class="id">([A-Z])<\/td><td>([^<]+)(?:<span class="ny">ny<\/span>)?<\/td>/g)]
+  const rader=[...side.matchAll(/<tr><td class="id">([A-Z])<\/td><td><a href="\/renteriket\/\?laerer&amp;oppdrag=\1">([^<]+)<\/a>(?:<span class="ny">ny<\/span>)?<\/td>/g)]
     .map(m=>({id:m[1],navn:m[2].trim()}));
   sant('én rad per oppdrag ('+rader.length+' mot '+OPP.length+')', rader.length===OPP.length);
   OPP.forEach((o,i)=>{
@@ -52,6 +52,14 @@ console.log('\n=== LÆRERSIDEN MOT SPILLET ===');
   sant('oppg. 3: 1 prosentpoeng, '+((5-4)/4*100)+' %', fasit.includes('1 prosentpoeng, men '+((5-4)/4*100)+' %'));
   sant('oppg. 4: 25 000 / 1,03^5 = '+krTekst(25000/1.03**5)+' kr', fasit.includes('≈ '+krTekst(25000/1.03**5)+' kr'));
 
+  // Åpningsspørsmålet har svar: Ada 2 000 kr i 10 år, Bodil det oppdrag D krever i 32.
+  const D=await (async()=>{ const q=await b.newPage(); await q.goto(BASE); const r=await q.evaluate(()=>{ const m=RR.F.mndRente(RR.SATSER.realAksjer);
+    const slutt=RR.F.sluttverdi(RR.F.sluttverdiSerie(2000,m,120,true),RR.SATSER.realAksjer,32); return {b:RR.F.sparebehov(slutt,0,m,32*12,true),r:RR.SATSER.realAksjer}; }); await q.close(); return r; })();
+  const bod=D.b*12*32, tusen=x=>krTekst(Math.round(x/1e4)*1e4);
+  sant('åpningsspørsmålet: Bodil '+Math.round(D.b)+' kr i måneden, '+Math.round(bod)+' til sammen, '+Math.round(bod-240000)+' mer',
+    side.replace(/\s+/g,' ').includes('rundt '+krTekst(Math.round(D.b/50)*50)+' kr i måneden i 32 år, til sammen rundt '+tusen(bod)+' kr') &&
+    side.replace(/\s+/g,' ').includes('omtrent '+tusen(bod-240000)+' kr mer') && side.includes((D.r*100).toFixed(1).replace('.',',')+' % avkastning'));
+
   // Siden sier at spillet teller besøk, og hva som telles. Selv sender lærersiden ingenting.
   sant('siden sier at spillet teller besøk, og lover ikke lenger at ingenting sendes',
     /Spillet teller besøk: side, land, PC eller mobil, og nettstedet besøket kom fra/.test(side) && !/sender ingen data/i.test(side));
@@ -69,6 +77,35 @@ console.log('\n=== LÆRERSIDEN MOT SPILLET ===');
   for (const t of ['Nullstill all fremgang','Satser og kilder'])
     sant('menyen har «'+t+'»', spill.includes(t));
   sant('M slår musikken av og på', /k===['"]m['"]/.test(spill));
+}
+
+console.log('\n=== LÆRERSIDEN PÅ PAPIR OG PÅ TELEFON ===');
+{
+  const p=await b.newPage(); const url=BASE.replace(/index\.html$/,'laerer.html');
+  await p.goto(url); await p.emulateMedia({media:'print'});
+  const synlig=await p.evaluate(()=>{ const d=document.querySelector('details'); const r=document.createRange(); r.selectNodeContents(d.querySelector('ol')); return {h:r.getBoundingClientRect().height, apen:d.open}; });
+  sant('fasiten er med på utskriften selv om den er lukket på skjermen', !synlig.apen && synlig.h>60);
+  await p.emulateMedia({media:'screen'});
+  for (const w of [390,360]){ await p.setViewportSize({width:w,height:800});
+    sant('ingen sideveis rulling på '+w+' px', await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)); }
+  await p.close();
+}
+
+console.log('\n=== LENKE RETT TIL ETT OPPDRAG ===');
+{
+  const k=await b.newContext(); const p=await k.newPage(); const feilP=[]; p.on('pageerror',e=>feilP.push(e.message));
+  await p.goto(BASE); await p.evaluate(()=>{ localStorage.clear(); localStorage.setItem('rr-xp','777'); });
+  const skille=BASE.includes('?')?'&':'?', apnet=[];
+  for (const id of 'ABCDEFGHIJKLMNOP'){ await p.goto(BASE+skille+'laerer&oppdrag='+(id==='D'?'d':id)); await p.click('#startknapp');
+    apnet.push(await p.evaluate(()=>RR.tilstand.mAapen+(RR.tilstand.dAapen?'!':''))); }
+  sant('alle seksten åpnes rett fra START ('+apnet.join('')+')', apnet.join('')==='ABCDEFGHIJKLMNOP');
+  sant('merkelappen sier øving', /ØVING/.test(await p.innerText('#laererchip')));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(60);
+  sant('den som lukker, får vite hvordan man går', /Gå med/.test(await p.evaluate(()=>RR.dialogTekst())));
+  for (const q of ['laerer&oppdrag=Z','laerer&oppdrag=__proto__','oppdrag=N']){ await p.goto(BASE+skille+q); await p.click('#startknapp'); await p.waitForTimeout(700);
+    sant('?'+q+' åpner ikke noe oppdrag', await p.evaluate(()=>!RR.tilstand.mAapen && RR.tilstand.dAapen)); if (q==='laerer&oppdrag=Z') sant('elevens lagring er urørt', await p.evaluate(()=>localStorage.getItem('rr-xp')==='777' && !localStorage.getItem('rr-gjort'))); }
+  sant('ingen sidefeil', feilP.length===0);
+  await k.close();
 }
 
 console.log('\n=== LÆRERMODUS RØRER IKKE ELEVENS FREMGANG ===');

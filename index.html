@@ -571,6 +571,9 @@ const GAATEKST = BARE_FINGER ? 'Gå med <b>pilene</b> nede til venstre.' :
 // oppdrag N på en elev-PC, skal ikke overskrive elevens fremgang, og skal heller
 // ikke starte midt i den.
 const LAERER = new URLSearchParams(location.search).has('laerer');
+// ?laerer&oppdrag=D åpner bare ett oppdrag, så en lærer kan dele det med klassen. Bare i lærermodus:
+// der lagres ingenting, og kravene til rekkefølgen gjelder ikke.
+const RETT = LAERER ? (new URLSearchParams(location.search).get('oppdrag')||'').toUpperCase() : '';
 let foreldet=false;                // en annen fane har lagret siden denne leste (se avtrykk)
 let lagringFeil=false;             // nettleseren nekter å lagre
 const store = LAERER ? (()=>{
@@ -2105,7 +2108,11 @@ function aapneMinispill(id,bygg){
 let vunnet=null;                  // det som er bokført i seier() og skal feires når ruta lukkes
 function lukkMinispill(){ mAapen=null; spillEl.style.display='none'; innerEl.innerHTML='';
   dempMusikk(false); oppdaterHud(); lagre();
-  if (vunnet){ const s=vunnet; vunnet=null; feir(s); } }
+  if (vunnet){ const s=vunnet; vunnet=null; feir(s); }
+  // Den som kom rett inn i ett oppdrag, har ikke sett byen før og vet ikke hvordan man går.
+  if (rettVelkomst){ rettVelkomst=false; snakk('RENTERIKET','#2fbf7a',['Dette er byen oppdraget ligger i. '+GAATEKST+
+    ' Trykk <b>'+OKORD+'</b> når noe står i stripa nederst. Flere oppdrag ligger i menyen.']); } }
+let rettVelkomst=false;
 
 // Hjelper for «du klarte det»-avslutningen i et minispill
 function seier(vert,id,tekst,laer,ekstraXp){
@@ -6395,12 +6402,14 @@ function start(){
     // merkelapp der havnet oppå oppdragsboksen på 360 px (målt i test-laerer.js).
     // På mobil står bare ordet; at ingenting lagres, har velkomsten sagt.
     if (!document.getElementById('laererchip')){
-      const c=U.el('span','chip',ER_TOUCH?'<b>LÆRERMODUS</b>':'<b>LÆRERMODUS</b> · lagres ikke');
+      const navn=oppdrag(RETT)?'ØVING':'LÆRERMODUS';
+      const c=U.el('span','chip',ER_TOUCH?'<b>'+navn+'</b>':'<b>'+navn+'</b> · lagres ikke');
       c.id='laererchip';
       if (ER_TOUCH) document.querySelector('#ctl .hoy').prepend(c);
       else document.getElementById('hud').appendChild(c);
     }
-    setTimeout(()=>{
+    if (oppdrag(RETT)){ aktivt=RETT; oppdaterHud(); rettVelkomst=true; aapneMinispill(RETT,MINI[RETT]); }
+    else setTimeout(()=>{
       snakk('LÆRERMODUS','#f0b429',[
         'Alle seksten oppdrag er åpne, og ingenting lagres: lukker du fanen, er alt borte. '+
         'Fremgangen som ligger lagret på denne maskinen, er ikke rørt.',

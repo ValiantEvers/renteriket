@@ -323,6 +323,10 @@ overskrive elevens fremgang og heller ikke starte midt i den. Merkelappen LÆRER
 står i HUD-en på skrivebord og over MENY-knappen på berøringsskjerm: på 360 px med gjeld
 synlig er HUD-en tre rader høy, og der havnet den oppå oppdragsboksen.
 
+**Rett til ett oppdrag:** `?laerer&oppdrag=D` åpner Rentetrappa med en gang, uten oppdragene foran. Navnene i tabellen
+på lærersiden er slike lenker. Parameteren virker bare sammen med `laerer`, så den kan ikke brukes til å hoppe over
+rekkefølgen i et spill som lagres. På papir får regneoppgavene ett ark og fasiten et eget.
+
 ## Julekalenderen
 
 `julekalender.html` (evers.no/renteriket/julekalender.html) er sesongvare for desember
@@ -343,8 +347,8 @@ spillet står på 2026, sjekkes det i tillegg at satsene er like spillets.
 lærer regnestykket med ett fast tilfelle; her øver man på å **holde** grensen når budrundene er ulike hver gang.
 Hver sak (frø i `?sak=`) har prisantydning, finansieringsbevis og egenkapital. Spilleren regner ut sitt høyeste bud
 (sjekket mot `maksBud`, en kopi av `F.maksBud`), og byr så mot én til tre motbydere med skjulte grenser, hoppbud og
-korte frister, med 20 sekunders betenkningstid eller uten tidspress. Etterpå: utfallet med symbol og ord (kjøpt
-innenfor grensen, riktig å tape, bød over grensen, ga opp før grensen), budjournalen anonymisert og en øvingslogg
+korte frister, med 20 sekunders betenkningstid (12 når fristen er kort) eller uten tidspress. Etterpå: utfallet med symbol og ord (kjøpt
+innenfor grensen, riktig å tape, holdt grensen, bød over grensen, ga opp før grensen), motbydernes grenser, budjournalen anonymisert og en øvingslogg
 for fanen. Motbyderne er en modell, og siden sier det. Ingenting lagres, og ingenting sendes. Fasiten i oppdrag O
 lenker hit.
 
