@@ -849,12 +849,15 @@ console.log('\n=== BYEN GJØR DET SKJERMENE SIER ===');
     CanvasRenderingContext2D.prototype.fillText=function(s,x,y){ if (this.canvas.classList.contains('graf')){ const w=this.measureText(s).width, a=this.textAlign;
       const v=a==='right'?x-w:a==='center'?x-w/2:x, m=this.getTransform().a; __tekst.push({s:String(s),v,h:v+w,W:this.canvas.width/m,px:parseFloat(this.font.match(/([\d.]+)px/)[1])*this.canvas.clientWidth*m/this.canvas.width}); }
       return f.apply(this,arguments); }; });
-  for (const [w,h] of [[1440,900],[390,844]]){
-    await p.setViewportSize({width:w,height:h}); await p.evaluate(()=>{ __tekst.length=0; });
+  // Siste runde bytter til en bred skrift, som på Linux og noen Android-telefoner: der stakk et langt serienavn ut.
+  for (const [w,h,bred] of [[1440,900],[390,844],[390,844,true]]){
+    await p.setViewportSize({width:w,height:h}); await p.evaluate(x=>{ __tekst.length=0; if (!x) return;
+      const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font');
+      Object.defineProperty(CanvasRenderingContext2D.prototype,'font',{get:d.get,set(v){ d.set.call(this,v.replace(/-apple-system.*$/,'Verdana,"DejaVu Sans",sans-serif')); }}); },bred);
     for (const id of ['D','F','I','J','N']) await p.evaluate(i=>{ RR.lukkAlt(); RR.aapneMinispill(i,RR.MINI[i]); },id);
     await p.evaluate(()=>{ const s=[...document.querySelectorAll('#spillinner input[type=range]')][0]; s.value=s.max; s.dispatchEvent(new Event('input')); });
     const g=await p.evaluate(()=>({n:__tekst.length,ute:__tekst.filter(t=>t.v<0||t.h>t.W+.5).map(t=>t.s),liten:Math.min(...__tekst.map(t=>t.px))}));
-    sant('graftekst på '+w+' px: '+g.n+' tekster, ingen utenfor, minst '+g.liten.toFixed(1)+' px', g.n>20 && !g.ute.length && g.liten>=10.9);
+    sant('graftekst på '+w+' px'+(bred?' med bred skrift':'')+': '+g.n+' tekster, ingen utenfor, minst '+g.liten.toFixed(1)+' px', g.n>20 && !g.ute.length && g.liten>=10.9);
     if (g.ute.length) console.log('      utenfor: '+g.ute.slice(0,6).join(' | '));
   }
   await p.evaluate(()=>RR.lukkAlt());
