@@ -172,20 +172,26 @@ console.log('\n=== TO FANER SKRIVER IKKE OVER HVERANDRE ===');
   const lastet=s=>s.waitForFunction(()=>window.RR && !RR.tilstand.kjorer,null,{timeout:5000}).then(()=>true,()=>false);
   const gjort=s=>s.evaluate(()=>RR.tilstand.gjort.slice().sort().join());
 
-  const gml=await ny(); await gml.evaluate(()=>{ RR.start(); RR.loesOppdrag('A'); });
+  // En skjult fane får ingen rammer, så spillet står stille der. Hodeløs Chromium holder alle fanene
+  // synlige, og da spilte og lagret den «gamle» fanen videre midt i testen.
+  const skjul=s=>s.evaluate(()=>{ window.requestAnimationFrame=()=>0; });
+
+  const gml=await ny(); await gml.evaluate(()=>{ RR.start(); RR.loesOppdrag('A'); }); await skjul(gml); await gml.waitForTimeout(60);
   const venter=await ny();                                                // lastet, men ikke startet
   const n=await ny(); await n.evaluate(()=>{ RR.start(); RR.loesOppdrag('B'); RR.loesOppdrag('C'); });
-  await lagre(gml);
+  // Chromium synker localStorage mellom fanenes prosesser med litt forsinkelse. Ingen bytter fane så fort.
+  const synk=()=>n.waitForTimeout(400);
+  await synk(); await lagre(gml); await synk();
   sant('den gamle fanen skriver ikke over den nye', await lagret(n)==='A,B,C');
   sant('den laster på nytt og viser den nye fremgangen', await lastet(gml) && await gjort(gml)==='A,B,C');
   await venter.evaluate(()=>RR.start()).catch(()=>{}); await venter.waitForTimeout(400);
   sant('en fane som sto på tittelsiden, starter ikke med gammel fremgang', await lastet(venter) && await gjort(venter)==='A,B,C');
 
   await n.evaluate(()=>{ RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(x=>/Lyd/.test(x.textContent)).click(); });
-  const gml2=await ny(); await gml2.evaluate(()=>RR.start());
+  const gml2=await ny();                                                  // har den gamle fremgangen i minnet
   for (const re of ['Nullstill all','Trykk igjen']) await n.evaluate(t=>[...document.querySelectorAll('#pauseinner button')].find(x=>x.textContent.startsWith(t)).click(),re);
-  await lagre(n); await lagre(gml2);
-  sant('nullstilt i én fane kommer ikke tilbake fra en annen', await lagret(n)==='');
+  await lagre(n); await synk(); await gml2.evaluate(()=>RR.start()).catch(()=>{}); await gml2.waitForTimeout(400);
+  sant('nullstilt i én fane kommer ikke tilbake fra en annen', await lastet(gml2) && await gjort(gml2)==='' && await lagret(n)==='');
   await k.close();
 }
 
