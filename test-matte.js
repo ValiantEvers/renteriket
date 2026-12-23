@@ -33,8 +33,8 @@ er('aksjeskatt = 22 % × 1,72', S.alminnelig*S.oppjustering, 0.3784, 1e-12);
 er('aksjeskatt-getter', await K(()=>RR.SATSER.aksjeskatt), 0.3784, 1e-12);
 er('BSU maks fradrag = 10 % av 27 500', await K(()=>RR.SATSER.bsuMaksFradrag), 2750, 1e-9);
 er('belåningsgrad + egenkapital = 1', S.belaaningsgrad+S.egenkapital, 1, 1e-12);
-er('IPS-tak 2026', S.ipsMaks, 25000, 0);
-er('frikort 2026', S.frikort, 100000, 0);
+er('IPS-tak 2027', S.ipsMaks, 25000, 0);
+er('frikort 2027', S.frikort, 100000, 0);
 er('grunnbeløp 1. mai 2026', S.grunnbelop, 136549, 0);
 er('folketrygdtak 7,1 × snitt-G', S.folketrygdTak*S.grunnbelopSnitt, 954374.9, 1);
 er('styringsrente oktober 2026', S.styringsrente, 0.045, 1e-12);
@@ -144,6 +144,12 @@ for (const brutto of [90000,100000,150000,250000,456000,500000,700000,900000,150
   sant('netto er aldri over brutto ved '+brutto, g.netto<=brutto+1e-9);
   sant('skatt er aldri negativ ved '+brutto, g.sum>=-1e-9);
 }
+// Fasiten over leser satsene fra spillet, så en skrivefeil i SATSER ville gått begge veier.
+// Disse to er regnet for hånd fra Stortingets skattevedtak for 2027 (vedtatt 14.12.2026):
+//  600 000: (600 000 − 99 550 − 121 155) × 22 % = 83 444,90; trinn 95 900 × 1,7 % + 268 950 × 4 %
+//  = 12 388,30; trygd 7,5 % = 45 000. 1 600 000: 303 444,90 + 153 768,85 + 120 000.
+er('skatt på 600 000 i 2027, regnet for hånd', (await K(()=>RR.F.lonnsskatt(600000))).sum, 140833.20, 0.01);
+er('skatt på 1 600 000 i 2027, regnet for hånd', (await K(()=>RR.F.lonnsskatt(1600000))).sum, 577213.75, 0.01);
 // Frikortgrensen: ved 100 000 kr skal skatten være omtrent null
 {
   // Ved nøyaktig frikortgrensen gir modellen 87,50 kr i trygdeavgift fra
@@ -198,29 +204,29 @@ console.log('\n=== SKATT PÅ SPARING ===');
 { // formuesskatt
   er('under bunnfradraget: ingen formuesskatt',
      await K(()=>RR.F.formuesskatt(1000000,500000,0,0)), 0, 1e-9);
-  // 5 mill i aksjer verdsettes til 80 % = 4 mill; over bunnfradrag 1,9 mill → 2,1 mill × 1 %
+  // 5 mill i aksjer verdsettes til 80 % = 4 mill; over bunnfradrag 1,99 mill → 2,01 mill × 1 %
   er('aksjerabatt 20 % og sats 1 %',
-     await K(()=>RR.F.formuesskatt(5000000,0,0,0)), (5000000*0.8-1900000)*0.01, 0.01);
+     await K(()=>RR.F.formuesskatt(5000000,0,0,0)), (5000000*0.8-1990000)*0.01, 0.01);
   // primærbolig verdsettes til 25 %
   er('primærbolig verdsettes til 25 %',
-     await K(()=>RR.F.formuesskatt(0,0,8000000,0)), (8000000*0.25-1900000)*0.01, 0.01);
+     await K(()=>RR.F.formuesskatt(0,0,8000000,0)), (8000000*0.25-1990000)*0.01, 0.01);
   er('gjeld trekkes fra grunnlaget',
-     await K(()=>RR.F.formuesskatt(8000000,0,0,2000000)), (8000000*0.8-2000000-1900000)*0.01, 0.01);
+     await K(()=>RR.F.formuesskatt(8000000,0,0,2000000)), (8000000*0.8-2000000-1990000)*0.01, 0.01);
   er('gjeld som spiser hele grunnlaget gir null, ikke negativ skatt',
      await K(()=>RR.F.formuesskatt(5000000,0,0,4000000)), 0, 1e-9);
   // sktl. § 4-10 (2): 25 % opp til 14 mill., 70 % av det overskytende. Var flat 25 %
   // før 16.08.2026, som ga 55 % for lav skatt på en bolig over grensen.
   er('primærbolig under trinnet: fortsatt flat 25 %',
-     await K(()=>RR.F.formuesskatt(0,0,14000000,0)), (14000000*0.25-1900000)*0.01, 0.01);
+     await K(()=>RR.F.formuesskatt(0,0,14000000,0)), (14000000*0.25-1990000)*0.01, 0.01);
   er('primærbolig over trinnet: 70 % av det overskytende',
      await K(()=>RR.F.formuesskatt(0,0,15000000,0)),
-     (14000000*0.25 + 1000000*0.70 - 1900000)*0.01, 0.01);
+     (14000000*0.25 + 1000000*0.70 - 1990000)*0.01, 0.01);
   sant('boligtrinnet gir høyere skatt enn flat rabatt ville gitt',
      (await K(()=>RR.F.formuesskatt(0,0,15000000,0))) >
-     (15000000*0.25-1900000)*0.01 + 1);
+     (15000000*0.25-1990000)*0.01 + 1);
   sant('trinn 2 gir høyere sats',
      (await K(()=>RR.F.formuesskatt(40000000,0,0,0))) >
-     (40000000*0.8-1900000)*0.01 - 1);
+     (40000000*0.8-1990000)*0.01 - 1);
 }
 
 console.log('\n=== INFLASJON OG REALRENTE ===');
@@ -245,13 +251,14 @@ console.log('\n=== LÅNERAMME OG BOLIG ===');
   er('egenkapital-skranke = ek/0,10 − ek', r.belaaning, 300000/0.10-300000, 0.01);
   er('lånerammen er den laveste av de tre', r.laan, Math.min(r.gjeldsgrad,r.belaaning,r.betjening), 0.01);
   er('maks pris = lån + egenkapital', r.maksPris, r.laan+300000, 0.01);
-  // Hvilken skranke som binder ved 456 000 avhenger av renta. Vippepunktet er ~5,18 %:
-  // junirenta 2026 (5,09 %) gir gjeldsgraden, augustrenta (5,31 %) betjeningsevnen.
-  const rJuni=await K(()=>RR.F.laaneramme(456000,300000,0.0509));
-  const rAug=await K(()=>RR.F.laaneramme(456000,300000,0.0531));
-  sant('gjeldsgraden binder ved 456 000 og 5,09 % (juni 2026)', rJuni.bindende==='gjeldsgrad');
-  er('… og lånet er da 5 × inntekten', rJuni.laan, 456000*5, 0.01);
-  sant('betjeningsevnen binder ved 456 000 og 5,31 % (august 2026)', rAug.bindende==='betjeningsevne');
+  // Hvilken skranke som binder ved 456 000 avhenger av renta og av skatten. Vippepunktet er
+  // ~5,35 % med 2027-satsene (5,18 % med 2026-satsene): oktoberrenta 2026 (5,31 %) gir så vidt
+  // gjeldsgraden, og en tenkt rente på 5,40 % gir betjeningsevnen.
+  const rOkt=await K(()=>RR.F.laaneramme(456000,300000,0.0531));
+  const rOver=await K(()=>RR.F.laaneramme(456000,300000,0.0540));
+  sant('gjeldsgraden binder ved 456 000 og 5,31 % (oktober 2026)', rOkt.bindende==='gjeldsgrad');
+  er('… og lånet er da 5 × inntekten', rOkt.laan, 456000*5, 0.01);
+  sant('betjeningsevnen binder ved 456 000 og 5,40 % (tenkt)', rOver.bindende==='betjeningsevne');
   // egenkapitalen binder når inntekten er høy nok
   const r2=await K(()=>RR.F.laaneramme(2000000,300000));
   sant('egenkapitalen binder ved høy inntekt', r2.bindende==='egenkapital');
