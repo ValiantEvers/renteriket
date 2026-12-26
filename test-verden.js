@@ -272,7 +272,7 @@ console.log('\n=== HVER FIGUR SNAKKER ===');
 
 console.log('\n=== LANDEMERKENE SVARER ===');
 for (const [x,y,navn] of [[1620,1290,'statuen'],[1470,1170,'Rentetreet'],
-                          [1790,1408,'oppslagstavla'],[1960,1756,'postkassa']]){
+                          [1790,1408,'oppslagstavla'],[1992,1756,'postkassa']]){
   await p.evaluate(()=>RR.lukkAlt());
   await p.evaluate(([x,y])=>RR.flyttTil(x,y),[x,y]);
   await p.waitForTimeout(60);
@@ -734,6 +734,35 @@ console.log('\n=== HVER BYDEL HAR SIN EGEN MUSIKK ===');
   sant('alle melodier har åtte takter på fire slag'+(d.takter.length?': '+d.takter:''), d.takter.length===0);
   sant('Kasino Fortuna og Kryptokjelleren har egen musikk utenfor døra', d.hus.join()==='kasino,krypto');
   sant('resten av Bakgata har bakgatemusikken', d.langt==='bakgata');
+}
+
+console.log('\n=== FIGURENE ===');
+{
+  const d=await p.evaluate(()=>{ const ut={mangler:RR.FOLK.filter(f=>!RR.UTSEENDE[f.id]||!(RR.TULL[f.id]||[]).length).map(f=>f.id), kuttet:[], like:[]}; const sett={};
+    for (const id of ['spiller',...RR.FOLK.map(f=>f.id)]){ const a=RR.arkFor(id), g=a.getContext('2d'), b=a.width/3, h=a.height/3;
+      for (let r=0;r<3;r++) for (let k=0;k<3;k++){ const q=g.getImageData(k*b,r*h,b,1).data; if (q.some((v,i)=>i%4===3&&v)) ut.kuttet.push(id+r+k); }
+      const n=a.toDataURL(); if (sett[n]) ut.like.push(id); sett[n]=1; }
+    return ut; });
+  sant('alle figurene har eget utseende og egne åpninger'+(d.mangler.length?': '+d.mangler:''), d.mangler.length===0);
+  sant('ingen figur er kuttet i toppen av ruta'+(d.kuttet.length?': '+d.kuttet:''), d.kuttet.length===0);
+  sant('ingen to figurer er like', d.like.length===0);
+}
+
+console.log('\n=== TRAFIKKEN ===');
+// Bilene er pynt: de skal holde seg i gata, stoppe for spilleren og aldri låse seg.
+{
+  const d=await p.evaluate(()=>{ RR.lukkAlt(); RR.flyttTil(400,300); let ute=0; const vei=new Map(RR.biler.map(b=>[b,0]));
+    for (let i=0;i<20*240;i++){ const f=RR.biler.map(b=>[b.x,b.y]); RR.oppdaterTrafikk(.05);
+      RR.biler.forEach((b,j)=>{ vei.set(b,vei.get(b)+Math.hypot(b.x-f[j][0],b.y-f[j][1]));
+        if (!RR.GATER.some(g=>b.x>g.x&&b.x<g.x+g.w&&b.y>g.y&&b.y<g.y+g.h)) ute++; }); }
+    const b=RR.biler.find(x=>x.d===0||x.d===2)||RR.biler[0], dx=[1,0,-1,0][b.d], dy=[0,1,0,-1][b.d];
+    RR.flyttTil(b.x+dx*70,b.y+dy*70); const x0=b.x,y0=b.y; for (let i=0;i<60;i++) RR.oppdaterTrafikk(.05);
+    return {ute, kortest:Math.min(...vei.values()), kjørte:Math.hypot(b.x-x0,b.y-y0), sperrer:RR.PROPS.filter(p=>p.navn&&p.t!=='kum'&&RR.GATER.some(g=>{ const f=RR.FORTAU; return p.x>g.x+f&&p.x<g.x+g.w-f&&p.y>g.y+f&&p.y<g.y+g.h-f; })).map(p=>p.navn),
+      hus:RR.BYGG.filter(h=>RR.GATER.some(g=>h.x<g.x+g.w&&h.x+h.w>g.x&&h.y<g.y+g.h&&h.y+h.h>g.y)).map(h=>h.navn)}; });
+  sant('bilene holder seg i gatene gjennom fire minutter', d.ute===0);
+  sant('ingen bil står fast (korteste kjøretur '+Math.round(d.kortest)+' px)', d.kortest>4000);
+  sant('en bil stopper før den når deg (rullet '+Math.round(d.kjørte)+' px)', d.kjørte<62);
+  sant('ingen hus eller ting står i kjørebanen'+(d.sperrer.concat(d.hus).length?': '+d.sperrer.concat(d.hus):''), d.sperrer.length+d.hus.length===0);
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');

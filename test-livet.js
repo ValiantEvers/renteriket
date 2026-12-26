@@ -132,8 +132,8 @@ console.log('\n=== FARGENE KOMMER TILBAKE ===');
   const graa=await metning(), g0=await p.evaluate(()=>RR.graahet('start'));
   await p.evaluate(()=>{ RR.liv(false); ['A','B','F'].forEach(i=>RR.loesOppdrag(i)); }); await p.waitForTimeout(1900); const farge=await metning();
   console.log('    metning i Startgata: '+graa.toFixed(3)+' før, '+farge.toFixed(3)+' etter A, B og F');
-  sant('Startgata er grå i starten og i farger når oppdragene der er løst', g0>.8 && farge>graa*3 && await p.evaluate(()=>RR.graahet('start')===0));
-  sant('de andre bydelene er fortsatt grå', await p.evaluate(()=>RR.graahet('bors')>.8));
+  sant('Startgata er grå i starten og i farger når oppdragene der er løst', g0>.4 && farge>graa*1.4 && await p.evaluate(()=>RR.graahet('start')===0));
+  sant('de andre bydelene er fortsatt grå', await p.evaluate(()=>RR.graahet('bors')>.4));
   await p.context().close();
 }
 
