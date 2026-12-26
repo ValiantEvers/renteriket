@@ -794,6 +794,53 @@ console.log('\n=== HUSENE ===');
   hver('arket bakes bare én gang',x=>x.samme);
   hver('stien fører fram til dørpunktet, også når døra er bak huset',x=>x.dor);
   hver('minst ett vindu lyser om natta, og flere når det er åpent',x=>x.stengt>0&&x.aapent>x.stengt);
+
+console.log('\n=== TINGENE I BYEN PYNTER, DE STENGER IKKE ===');
+{
+  const d=await p.evaluate(()=>{
+    RR.lukkAlt(); const ut={};
+    // til fots fra START_POS, med samme kollisjon som spilleren og i steg på åtte
+    const S=8, N=400, sett=new Uint8Array(N*N), ko=[[Math.round(RR.START_POS.x/S),Math.round(RR.START_POS.y/S)]]; sett[ko[0][1]*N+ko[0][0]]=1;
+    for (let i=0;i<ko.length;i++) for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=ko[i][0]+dx, y=ko[i][1]+dy;
+      if (x<0||y<0||x>=N||y>=N||sett[y*N+x]||RR.blokkert(x*S,y*S)) continue; sett[y*N+x]=1; ko.push([x,y]); }
+    const naar=(x,y,r)=>{ for (let a=-r;a<=r;a+=S) for (let b=-r;b<=r;b+=S){ if (Math.hypot(a,b)>r) continue;
+      if (sett[Math.round((y+b)/S)*N+Math.round((x+a)/S)]) return true; } return false; };
+    ut.dører=RR.BYGG.filter(b=>{ const q=RR.dor(b); return !naar(q.x,q.y,16); }).map(b=>b.navn);
+    ut.folk=RR.FOLK.filter(f=>!f.skjul&&!naar(f.x,f.y,40)).map(f=>f.navn);
+    ut.kort=RR.KORT.filter(k=>!naar(k.x,k.y,24)).map(k=>k.n);
+    ut.navn=RR.PROPS.filter(q=>q.navn&&!naar(q.x,q.y,Math.max(46,q.r+34)-6)).map(q=>q.navn);
+    const n=q=>q.t+' '+q.x+','+q.y, alle=RR.PROPS.filter(q=>q.t!=='kum');
+    ut.vei=alle.filter(q=>RR.GATER.some(g=>q.x>g.x+RR.FORTAU&&q.x<g.x+g.w-RR.FORTAU&&q.y>g.y+RR.FORTAU&&q.y<g.y+g.h-RR.FORTAU)).map(n);
+    // rammen rundt bildet mot det som ligger bak: et kort, en dør, en figur
+    const over=(a,x,y,w,h)=>a.x<x+w&&a.x+a.w>x&&a.y<y+h&&a.y+a.h>y;
+    ut.dekker=alle.flatMap(q=>{ const b=RR.tingBoks(q); return RR.KORT.filter(k=>q.y>k.y-10&&over(b,k.x-10,k.y-12,20,24)).map(k=>n(q)+' over kort '+k.n); });
+    const smaa=alle.filter(q=>!q.navn&&q.t!=='lykt');
+    ut.smaa=smaa.flatMap(q=>{ const b=RR.tingBoks(q); return [...RR.BYGG.filter(h=>{ const e=RR.dor(h); return over(b,e.x-14,e.y-14,28,28); }).map(h=>n(q)+' foran '+h.navn),
+      ...RR.FOLK.filter(f=>q.y>f.y&&over(b,f.x-12,f.y-50,24,50)).map(f=>n(q)+' foran '+f.navn)]; });
+    ut.soner=RR.SONER.filter(s=>smaa.filter(q=>RR.sonenPaa(q.x,q.y)===s).length<8).map(s=>s.navn);
+    ut.typer=[...new Set(alle.map(q=>q.t))].filter(t=>t!=='maake'&&!RR.TING[t]);
+    ut.antall=smaa.length; return ut; });
+  const ingen=(t,l)=>sant(t+(l.length?': '+l.join(' · '):''), l.length===0);
+  ingen('alle dører kan nås til fots fra START_POS', d.dører);
+  ingen('alle figurer kan nås til fots fra START_POS', d.folk);
+  ingen('alle kort kan nås til fots fra START_POS', d.kort);
+  ingen('alt som viser «mellomrom», kan nås til fots fra START_POS', d.navn);
+  ingen('ingen ting står i kjørebanen, heller ikke pynten', d.vei);
+  ingen('ingen ting dekker et kunnskapskort', d.dekker);
+  ingen('ingen pynt dekker en dør eller en figur', d.smaa);
+  ingen('hver bydel har minst åtte småting ('+d.antall+' i alt)', d.soner);
+  ingen('alle typer har et pikselbilde', d.typer);
+}
+{ // det som viser en tilstand, viser den fortsatt
+  const d=await p.evaluate(()=>{ const T=RR.TING, u=c=>c.toDataURL(), rad=c=>{ const g=c.getContext('2d'), q=g.getImageData(0,0,c.width,c.height).data; let n=0; for (let i=3;i<q.length;i+=4) n+=q[i]>0; return n; };
+    const gull=(()=>{ const c=T.rentesoyle(), q=c.getContext('2d').getImageData(9,0,1,46).data; let n=0; for (let i=0;i<46;i++) if (q[i*4]>200&&q[i*4+2]<90) n++; return n; })();
+    return {tre:[0,6,12,18,24].map(n=>rad(T.tre(n))), okse:u(T.okse(true))!==u(T.okse(false)), bjorn:u(T.bjorn(true))!==u(T.bjorn(false)),
+      ticker:new Set([['100',true],['100',false],['101',true]].map(a=>u(T.ticker(...a)))).size, lykt:u(T.lykt(true))!==u(T.lykt(false)), gull}; });
+  const andel=await p.evaluate(()=>SATSER.styringsrente/.08);
+  sant('rentetreet blir større for hvert steg i formuen', d.tre.every((x,i)=>!i||x>d.tre[i-1]));
+  sant('oksen, bjørnen og lyktene har et eget bilde når de lyser', d.okse&&d.bjorn&&d.lykt);
+  sant('tickersøyla viser både tallet og retningen', d.ticker===3);
+  sant('rentesøyla står på styringsrenta ('+d.gull+' av 40 piksler)', Math.abs(d.gull-andel*40)<=1.5);
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
