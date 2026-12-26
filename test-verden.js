@@ -726,14 +726,31 @@ console.log('\n=== HVER BYDEL HAR SIN EGEN MUSIKK ===');
 {
   const d=await p.evaluate(()=>{ const T=RR.TEMA;
     return {soner:RR.SONER.map(s=>s.tema), finnes:RR.SONER.every(s=>T[s.tema]),
-      takter:Object.entries(T).filter(([,t])=>t.takter.length!==8||t.linjer.length!==8||
+      takter:Object.entries(T).filter(([,t])=>t.takter.length!==32||t.linjer.length!==32||
         t.linjer.some(l=>l.reduce((a,x)=>a+x.d,0)!==8)||t.linjer.flat().some(x=>x.n!==null&&!Number.isFinite(x.n))).map(x=>x[0]),
       hus:['kasino','krypto'].map(id=>{ const q=RR.dor(RR.BYGG.find(b=>b.id===id)); return RR.temaPaa(q.x,q.y,'bakgata'); }),
       langt:RR.temaPaa(2850,1900,'bakgata')}; });
   sant('åtte bydeler, åtte ulike temaer', d.finnes && new Set(d.soner).size===8);
-  sant('alle melodier har åtte takter på fire slag'+(d.takter.length?': '+d.takter:''), d.takter.length===0);
+  sant('alle melodier har 32 takter på fire slag'+(d.takter.length?': '+d.takter:''), d.takter.length===0);
   sant('Kasino Fortuna og Kryptokjelleren har egen musikk utenfor døra', d.hus.join()==='kasino,krypto');
   sant('resten av Bakgata har bakgatemusikken', d.langt==='bakgata');
+  // Formen A A' B A': delene skal være ulike, melodien skal hvile to takter ett sted, og slag 1 og 3 skal treffe akkorden.
+  const f=await p.evaluate(()=>Object.entries(RR.TEMA).map(([id,t])=>{
+    const del=(l,k)=>JSON.stringify(l.slice(k*8,k*8+8)), stille=t.linjer.map(l=>l.every(x=>x.n===null));
+    let treff=0, alle=0;
+    t.linjer.forEach((l,i)=>{ let n=0; l.forEach(x=>{ if (x.n!==null&&n%4===0){ alle++; if (t.takter[i].toner.some(a=>(x.n-a)%12===0)) treff++; } n+=x.d; }); });
+    return {id, b:del(t.linjer,2)!==del(t.linjer,0)&&del(t.takter,2)!==del(t.takter,0),
+      a2:del(t.linjer,1)!==del(t.linjer,0)&&del(t.linjer,3)!==del(t.linjer,0)&&del(t.linjer,1)!==del(t.linjer,3)
+        &&[3,7].every(i=>JSON.stringify(t.linjer[24+i])!==JSON.stringify(t.linjer[i])),
+      hvil:stille.filter(Boolean).length===2&&stille.some((x,i)=>x&&stille[i+1]), andel:treff/alle}; }));
+  const mangler=k=>f.filter(x=>!k(x)).map(x=>x.id).join();
+  sant('B-delen har egne akkorder og egen melodi: '+mangler(x=>x.b), !mangler(x=>x.b));
+  sant('A\' er en variasjon, ikke en kopi: '+mangler(x=>x.a2), !mangler(x=>x.a2));
+  sant('melodien hviler i to takter på rad, ett sted: '+mangler(x=>x.hvil), !mangler(x=>x.hvil));
+  sant('melodien treffer akkorden på minst 85 % av slag 1 og 3 (Bakgata har blåtoner): '+f.map(x=>x.id+' '+x.andel.toFixed(2)).join(), f.every(x=>x.andel>=.85));
+  const l=await p.evaluate(()=>{ settTema('bank'); const foer=erLav; planleggTakt(temaStart+60); const midt=erLav;
+    planleggTakt(temaStart+LAVT_ETTER+1); const etter=erLav; settTema('torg'); return {foer,midt,etter,ny:erLav,start:temaBuss.gain.value}; });
+  sant('musikken legger seg når du blir stående, og kommer opp igjen i neste bydel', !l.foer&&!l.midt&&l.etter&&!l.ny&&l.start===1);
 }
 
 console.log('\n=== FIGURENE ===');
@@ -841,6 +858,30 @@ console.log('\n=== TINGENE I BYEN PYNTER, DE STENGER IKKE ===');
   sant('oksen, bjørnen og lyktene har et eget bilde når de lyser', d.okse&&d.bjorn&&d.lykt);
   sant('tickersøyla viser både tallet og retningen', d.ticker===3);
   sant('rentesøyla står på styringsrenta ('+d.gull+' av 40 piksler)', Math.abs(d.gull-andel*40)<=1.5);
+
+console.log('\n=== LYDENE ===');
+{
+  const s=await b.newPage(); await s.goto(process.env.RR_URL||('file://'+__dirname+'/index.html'));
+  const d=await s.evaluate(()=>{
+    // Teller alt som kobles rett til høyttaleren. Bare hovedbryteren (master) skal gjøre det, ellers virker ikke M.
+    const utenom=[], ekte=AudioNode.prototype.connect; let koblet=0;
+    AudioNode.prototype.connect=function(til){ koblet++; if (til instanceof AudioDestinationNode) utenom.push(this); return ekte.apply(this,arguments); };
+    sfx('klikk'); blipp('vera'); fottrinn(500,1800); settTema('torg'); hymne(); const foer=AC===null&&koblet===0;
+    RR.start(); RR.lukkAlt();
+    const lyder={}; for (const n of ['maake','kasino','klikk']){ const k=koblet; sfx(n); lyder[n]=koblet>k; }
+    for (const [n,g] of [['blipp',()=>blipp('vera')],['trinn',()=>fottrinn(500,1800)]]){ const k=koblet; g(); lyder[n]=koblet>k; }
+    const m0=dempet; dempet=false; settVol(); dispatchEvent(new KeyboardEvent('keydown',{key:'m'})); const stum=dempet&&master.gain.value===0;
+    if (dempet!==m0) dispatchEvent(new KeyboardEvent('keydown',{key:'m'}));
+    return {foer, lyder, stum, bareMaster:utenom.length===1&&utenom[0]===master,
+      stemmer:RR.FOLK.filter(f=>!RR.STEMME[f.id]).map(f=>f.id), ulike:new Set(Object.values(RR.STEMME)).size===Object.keys(RR.STEMME).length,
+      lav:Object.entries(RR.STEMME).sort((a,b)=>a[1]-b[1]).map(x=>x[0]),
+      under:[[500,1800],[600,1200],[1600,1300],[1700,1900],[1300,1300]].map(q=>RR.underlagPaa(...q)).join()}; });
+  sant('ingen lyd før START', d.foer);
+  sant('måka, kasinoet, replikkene og føttene lager lyd: '+JSON.stringify(d.lyder), Object.values(d.lyder).every(Boolean));
+  sant('all lyd går gjennom hovedbryteren, og M skrur den til null', d.bareMaster && d.stum);
+  sant('hver figur har sin egen stemme, Bjarne lavest og Vera høyest'+d.stemmer, !d.stemmer.length && d.ulike && d.lav[0]==='bjarne' && d.lav.at(-1)==='vera');
+  sant('føttene hører gress, stein og asfalt: '+d.under, d.under==='gress,stein,stein,asfalt,asfalt');
+  await s.close();
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
