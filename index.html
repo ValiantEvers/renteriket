@@ -214,6 +214,7 @@ table.tab td{padding:7px 9px 7px 0;border-top:1px solid rgba(255,255,255,.09);
   font-variant-numeric:tabular-nums}
 table.tab td.n{font-family:var(--tall);text-align:right;white-space:nowrap}
 table.tab td.t{text-align:left}
+@media(max-width:370px){table.tab td.n{letter-spacing:-.4px}}
 @media(max-width:430px){table.tab{font-size:12px} table.tab th{letter-spacing:.2px;font-size:9.5px} table.tab th,table.tab td{padding-right:6px}}
 .pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800;
   letter-spacing:.4px}
@@ -2298,7 +2299,9 @@ function visNesteLinje(){
   dEl.querySelector('.n1').textContent=dKø.length?dKø.length+' igjen':'';
   dEl.querySelector('.n2').textContent=OKORD+' →';
 }
+let valgTid=0;                     // når valget kom opp, eller sist du trykket mens det var ferskt
 function visValg(){
+  valgTid=performance.now();
   const vEl=dEl.querySelector('.valg');
   dEl.querySelector('.n1').textContent=''; dEl.querySelector('.n2').textContent='';
   vEl.innerHTML='';
@@ -2309,7 +2312,10 @@ function visValg(){
     vEl.appendChild(b);
   });
   const f=dValg; dValg=null;
-  setTimeout(()=>{ const b=vEl.querySelector('button'); if (b && !vEl.contains(document.activeElement)) b.focus(); },280);   // så den som hamrer på mellomrom, ikke sier ja uten å lese
+  // Fokus først når du har sluppet tasten en stund: den som hamrer på mellomrom, skal ikke si ja uten å lese.
+  const fokus=()=>{ const b=vEl.querySelector('button'); if (!dAapen || !b || vEl.contains(document.activeElement)) return;
+    if (performance.now()-valgTid<300) setTimeout(fokus,50); else b.focus(); };
+  setTimeout(fokus,300);
 }
 function lukkDialog(){ dEl.style.display='none'; dAapen=false; dKø=[]; dValg=null; }
 
@@ -2373,12 +2379,13 @@ const U={                         // små byggeklosser
     return c;
   },
   tab(kolonner,rader){
+    const tallcelle=c=>{ const t=String(c).replace(/<[^>]*>/g,''); return t.length<6 || (t.length<19 && /\d/.test(t)); };   // resten er tekst og får brytes
     const t=U.el('table','tab'), tr=U.el('tr');
     kolonner.forEach(k=>tr.appendChild(U.el('th',null,k)));
     const th=U.el('thead'); th.appendChild(tr); t.appendChild(th);
     const tb=U.el('tbody');
     rader.forEach(r=>{ const x=U.el('tr');
-      r.forEach((c,i)=>x.appendChild(U.el('td',i===0?null:/\d|^—$/.test(String(c))||String(c).length<4?'n':'t',c))); tb.appendChild(x); });
+      r.forEach((c,i)=>x.appendChild(U.el('td',i===0?null:tallcelle(c)?'n':'t',c))); tb.appendChild(x); });
     t.appendChild(tb); return t;
   },
   tips(html){ return U.el('div','tips',html); }
@@ -2401,6 +2408,7 @@ function fasit(ok,tekst,laer){
   return f;
 }
 function aapneMinispill(id,bygg){
+  bEl.classList.remove('vis');          // banneret ligger der oppdragsknappen er
   mAapen=id; vunnet=null; feilNaa=0; innerEl.innerHTML=''; sikreTilbake();
   spillEl.style.display='block';        // før byggingen, så grafene vet hvor brede de er
   bygg(innerEl);
@@ -2484,7 +2492,7 @@ MINI.A=(v)=>{
       ['− minstefradrag (46 %, maks '+kr(SATSER.minstefradragMaks)+')','−'+kr(s.minstefradrag/12)],
       ['− personfradrag','−'+kr(s.personfradrag/12)],
       ['= alminnelig inntekt',kr(s.alminneligInntekt/12)],
-      ['Skatt på alminnelig inntekt (22 %)','−'+kr(s.skattAlminnelig/12)],
+      ['Skatt på alminnelig inntekt ('+pst0(SATSER.alminnelig)+')','−'+kr(s.skattAlminnelig/12)],
       ['Trinnskatt','−'+kr(s.trinnskatt/12)],
       ['Trygdeavgift ('+pst2(SATSER.trygdeavgift)+')','−'+kr(s.trygdeavgift/12)],
       ['SUM SKATT','−'+kr(s.sum/12)],
@@ -2531,7 +2539,7 @@ MINI.A=(v)=>{
           b.classList.add('valgt'); fjernFeilsvar(g);
           seier(svar,'A','Riktig. Marginalskatten din er <b>'+pst2(marg)+'</b>, '+
             'ikke gjennomsnittssatsen på '+pst2(s.snittsats)+'.',
-            'Marginalskatten er 22 % alminnelig skatt + trinnskatt i ditt trinn + '+
+            'Marginalskatten er '+pst0(SATSER.alminnelig)+' alminnelig skatt + trinnskatt i ditt trinn + '+
             pst2(SATSER.trygdeavgift)+' trygdeavgift. Den bestemmer hva en ekstravakt eller '+
             'en lønnsøkning er verdt. Et vanlig fradrag er derimot bare verdt '+pst0(SATSER.alminnelig)+', fordi det trekkes fra i alminnelig inntekt.');
           g.querySelectorAll('button').forEach(x=>{ x.disabled=true; });          // én riktig fasit holder
@@ -2728,7 +2736,7 @@ MINI.C=(v)=>{
       if (mndTilNull>600){ vokser=true; break; }
     }
     tab.innerHTML='';
-    tab.appendChild(U.tab(['Mnd','Hendelse','Kostnad','Buffer','Forbrukslån'],
+    tab.appendChild(U.tab(['Mnd','Hendelse','Kostnad','Buffer','Forbruks<wbr>lån'],
       logg.map(l=>[l.m,l.h,l.k?kr(l.k):'—',kr(l.buf),l.laan>1?kr(l.laan):'—'])));
     // Begge sider etter skatt, ellers er de ikke sammenlignbare — oppdrag F sier
     // det selv om nøyaktig dette. Aksjealternativet sto før skatt her, og
@@ -2775,7 +2783,7 @@ MINI.C=(v)=>{
       ' det siste året. Har du ikke det, får du som regel ingenting, og da er tre måneders utgifter et minimum.'+
       (ok?'':'<br><br>Prøv igjen med en annen buffer. Knappen står der fortsatt.')));
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'C',
-      'Tolv måneder, tre uten jobb, ingen lån.','Nå kan du gå videre, men kom gjerne '+
+      'Tolv måneder, tre uten jobb, '+(logg.some(l=>l.laan>1)?'og lånet er borte.':'ingen lån.'),'Nå kan du gå videre, men kom gjerne '+
       'tilbake og prøv en buffer på null, bare for å se hva som skjer.'); }
     visNytt(svar);
   });
@@ -5660,7 +5668,7 @@ const TULL={
     'Bente har stylet en busk. «Den ble solgt på åtte minutter.»','Bente tenner et duftlys. Det lukter sørvendt.'],
   bjarne:['«Nils fikk bollen. Jeg ga meg på fire hundre.» Bjarne svelger. «For en bolle.»','Bjarne byr på jakka di. «To hundre. TRE hundre. Jeg er i siget nå.»','Bjarne la inn bud på en parkeringsbot i går. Han vant.',
     '«Jeg var bare ute etter brød,» sier Bjarne. Han eier nå et bakeri.','Bjarne klør seg på nesa og stivner. «Kjøpte jeg noe nå?»'],
-  odd:['«Måkas slips er strikket,» sier Odd. «Da kan vi utelukke måka.»','Odd avhører en postkasse. «Den vet noe.»','Odd viser legitimasjon. Det er et bibliotekkort. «Prøvde bare. Du skal alltid sjekke.»',
+  odd:['«Måkas slips er strikket,» sier Odd. «Da kan vi utelukke alle uten strikkepinner.»','Odd avhører en postkasse. «Den vet noe.»','Odd viser legitimasjon. Det er et bibliotekkort. «Prøvde bare. Du skal alltid sjekke.»',
     '«Måka er mistenkt,» sier Odd. «Jeg kan ikke si for hva. Jeg vet ikke.»','Odd har sperret av seg selv. «Ingen går herfra før jeg vet hvorfor jeg kom.»'],
   signe:['Signe har plantet et tre for hvert dårlig råd hun har fått. Hun peker på skogen.','«Det graves under byen,» sier Signe. «Sist var det meg.»','«Da jeg var ung, var denne byen bare en rente og en hest.»',
     'Signe vinner over en benk i sjakk. «Den tenker for kortsiktig.»','«Jeg har vært eldst i byen siden jeg var tolv,» sier Signe.'],
@@ -5671,7 +5679,7 @@ const TULL={
 };
 // Hvor mange ganger du har vært her. Ligger i rr-stat, ellers sier alle det samme etter hver omlasting.
 function gangNr(id){ const s=stat.gang && typeof stat.gang==='object' && !Array.isArray(stat.gang) ? stat.gang : (stat.gang={});
-  const n=Number.isInteger(s[id]) && s[id]>=0 ? s[id] : 0; s[id]=n+1; return n; }
+  const n=Number.isInteger(s[id]) && s[id]>=0 ? s[id] : 0; s[id]=n+1; lagre(); return n; }
 function tull(id){ const l=TULL[id]; if (!l) return []; const n=gangNr(id); return n%2 ? [] : [l[n/2%l.length]]; }
 // Én linje øverst når du går inn i et hus. Tre per hus, på omgang, og aldri i et oppdrag.
 const HUSTULL={
@@ -5952,7 +5960,7 @@ const TING={
   reklame:(v,...l)=>{ const w=Math.max(...l.map(skriftBredde))+12, F=['#8a2f5a','#2a5a8a','#2f6a4a'][v]; return lagTing(w,46,({px,midt})=>{
     px(10,28,3,17,'#5f6874'); px(w-13,28,3,17,'#5f6874'); px(1,5,w-2,25,'#39404a'); px(3,7,w-6,21,F); px(3,7,w-6,1,mork(F,1.4)); px(3,24,w-6,4,mork(F));
     l.forEach((s,i)=>midt(s,w/2,9+i*7,i===l.length-1?'#ffffff':'#ffe27a')); for (let x=8;x<w-8;x+=12){ px(x,2,4,2,'#ffe7a8'); px(x+1,4,1,1,'#5f6874'); } }); },
-  avisstativ:()=>lagTing(22,26,({px,midt})=>{ px(3,22,2,3,'#2a2f38'); px(17,22,2,3,'#2a2f38'); px(2,8,18,14,'#3f7fd0'); px(16,8,4,14,'#2f5f9f'); px(4,1,14,9,'#f4f1e8'); midt('UFF',11,2,OMRISS); px(5,8,11,1,'#9aa2ac');
+  avisstativ:()=>lagTing(22,26,({px,midt})=>{ px(3,22,2,3,'#2a2f38'); px(17,22,2,3,'#2a2f38'); px(2,8,18,14,'#3f7fd0'); px(16,8,4,14,'#2f5f9f'); px(4,1,14,9,'#f4f1e8'); midt('HUFF',11,2,OMRISS); px(5,8,11,1,'#9aa2ac');
     px(4,12,11,7,'#f4f1e8'); px(5,13,9,2,OMRISS); px(5,16,4,2,'#9aa2ac'); px(10,16,4,1,'#9aa2ac'); }),
   due:b=>lagTing(14,12,({px})=>{ const G='#8e9ab2', M='#66728c';                                               // 0 står, 1 pikker, 2 og 3 flakser
     if (b<2){ px(3,5,6,4,G); px(1,5,3,2,M); px(4,6,4,2,M); if (b){ px(8,7,3,3,M); px(11,9,1,1,GULL[1]); } else { px(8,2,3,4,M); px(8,5,3,1,'#5fb0a0'); px(9,3,1,1,'#ffffff'); px(11,4,1,1,GULL[1]); } px(5,9,1,2,'#e0846a'); px(7,9,1,2,'#e0846a'); }
@@ -6986,14 +6994,14 @@ function ruteTil(id){
   for (let i=0;i<RW*RH;i++){ const x=(i%RW+.5)*VEIRUTE, y=(Math.floor(i/RW)+.5)*VEIRUTE, l=dist(x,y,d.x,d.y)+(fritt[i]&&friSikt(x,y,d.x,d.y)?0:200); if (fritt[i]&&l<bd){ bd=l; best=i; } }
   return ruter[id]=bredde(best);
 }
-function friSikt(x,y,mx,my){ const l=dist(x,y,mx,my), n=Math.ceil(l/6);
-  for (let i=1;i<n;i++) if (blokkert(x+(mx-x)*i/n,y+(my-y)*i/n,i*6>36?17:14)) return false; return true; }
+function friSikt(x,y,mx,my,smalt){ const l=dist(x,y,mx,my), n=Math.ceil(l/6);
+  for (let i=1;i<n;i++) if (blokkert(x+(mx-x)*i/n,y+(my-y)*i/n,i*6>(smalt?36:12)?17:14)) return false; return true; }
 function veipunkt(id){
   const d=dor(bygg(id)); if (friSikt(sp.x,sp.y,d.x,d.y)) return d;
   const f=ruteTil(id), midt=k=>({x:(k%RW+.5)*VEIRUTE,y:(Math.floor(k/RW)+.5)*VEIRUTE}), her=Math.floor(sp.y/VEIRUTE)*RW+Math.floor(sp.x/VEIRUTE);
   let i=-1, b=1e9;                                               // begynn i ruta med kortest vei fram, av dem du kan gå rett til
   for (let y=-3;y<=3;y++) for (let x=-3;x<=3;x++){ const k=her+y*RW+x; if (!(f[k]>=0)) continue;
-    const q=midt(k), l=dist(q.x,q.y,sp.x,sp.y), v=f[k]*VEIRUTE+l+(l<4||friSikt(sp.x,sp.y,q.x,q.y)?0:1e5+l*1e3); if (v<b){ b=v; i=k; } }
+    const q=midt(k), l=dist(q.x,q.y,sp.x,sp.y), v=f[k]*VEIRUTE+l+(l<4||friSikt(sp.x,sp.y,q.x,q.y)?0:friSikt(sp.x,sp.y,q.x,q.y,true)?1e4:1e5+l*1e3); if (v<b){ b=v; i=k; } }
   if (i<0) return d;
   let pkt=midt(i);
   for (let n=0;n<26&&f[i]>0;n++){ i=[i+1,i-1,i+RW,i-RW].find(k=>f[k]===f[i]-1);
@@ -7004,7 +7012,7 @@ let vpId=null, vpTid=-1, vp=null;
 function veiviser(){
   const b=maalet(); if (!b) return null;
   const d=dor(b), l=dist(sp.x,sp.y,d.x,d.y), n=naermeste();
-  if (vpId!==b.id || Math.abs(spilltid-vpTid)>.12 || dist(sp.x,sp.y,vp.fx,vp.fy)>30){ const q=veipunkt(b.id); vp={x:q.x,y:q.y,fx:sp.x,fy:sp.y}; vpId=b.id; vpTid=spilltid; }
+  if (vpId!==b.id || vpTid<0 || (dist(sp.x,sp.y,vp.fx,vp.fy)>8 && Math.abs(spilltid-vpTid)>.12) || dist(sp.x,sp.y,vp.fx,vp.fy)>30){ const q=veipunkt(b.id); vp={x:q.x,y:q.y,fx:sp.x,fy:sp.y}; vpId=b.id; vpTid=spilltid; }
   return {id:b.id, avstand:l, vinkel:Math.atan2(vp.y-sp.y,vp.x-sp.x), synlig:!(n&&n.type==='bygg'&&n.b.id===b.id)};   // borte når stripa viser døra
 }
 // Ringen ligger på bakken rundt spilleren. Pila går rundt den og peker rett mot døra.
@@ -7074,7 +7082,7 @@ addEventListener('keydown',e=>{
   if (iTekstfelt(e)) return;
   const k=e.key.toLowerCase();
   if (dAapen && (k==='arrowdown'||k==='arrowup')){ const l=[...dEl.querySelectorAll('.valg button')], n=l.indexOf(document.activeElement);
-    if (l.length){ e.preventDefault(); l[(n+(k==='arrowdown'?1:l.length-1)+l.length)%l.length].focus(); return; } }
+    if (l.length){ e.preventDefault(); l[n<0?0:(n+(k==='arrowdown'?1:l.length-1))%l.length].focus(); return; } }
   tast[k]=true;
   if (k===' '||k==='enter'){
     // A focused button or link owns the key. A held key counts once: no repeats, neither on the button nor in the town.
@@ -7104,7 +7112,8 @@ document.querySelectorAll('#ctl .pad button[data-k]').forEach(b=>{
 document.querySelector('#ctl .pad').addEventListener('pointermove',e=>{ if (!e.buttons) return; e.preventDefault();
   const el=document.elementFromPoint(e.clientX,e.clientY), b=el&&el.closest('#ctl .pad button[data-k]'); if (!b) return;
   for (const k in touch) touch[k]=k===b.dataset.k; });
-document.querySelector('#ctl .pad').addEventListener('pointerup',()=>{ for (const k in touch) touch[k]=false; });
+const slippPad=()=>{ for (const k in touch) touch[k]=false; };
+['pointerup','pointercancel'].forEach(n=>document.querySelector('#ctl .pad').addEventListener(n,slippPad)); window.addEventListener('blur',slippPad);
 document.querySelectorAll('#ctl .hoy button[data-t]').forEach(b=>{
   b.addEventListener('pointerdown',e=>{ e.preventDefault();
     if (b.dataset.t==='ok') handle(); else vekslePause(); });
@@ -7185,7 +7194,7 @@ function handle(){
   if (pauseEl.style.display==='block') return;
   if (dAapen){
     const valg=dEl.querySelector('.valg button');
-    if (valg) valg.focus(); else visNesteLinje();   // a choice is only closed by choosing
+    if (valg){ if (performance.now()-valgTid<400) valgTid=performance.now(); else valg.focus(); } else visNesteLinje();   // a choice is only closed by choosing
     return;
   }
   const n=naermeste();
@@ -7472,10 +7481,11 @@ function tegnKonfetti(){
 // --- tre måneder senere
 const skyldig=()=>Array.isArray(stat.ko) ? stat.ko.filter(x=>typeof x==='string' && oppdrag(x)) : [];
 let livPaa=true, koVent=0;
+let ubVent=30;                     // lukker du et valg, spør byen igjen, men sjeldnere for hver gang
 function ventKvartal(dt){
   const ub=!!oppdrag(stat.ubesvart);
   if (LAERER || !livPaa || !(ub||skyldig().length)){ koVent=0; return; }
-  koVent+=dt; if (koVent>(ub?12:2.8)){ koVent=0; visKvartal(); }
+  koVent+=dt; if (koVent>(ub?ubVent:2.8)){ koVent=0; visKvartal(); }
 }
 const endring=(n,ikon)=>'<span class="pill '+(n>=0?'opp':'ned')+'">'+ikon+' '+(n>=0?'+':'−')+(ikon==='♥'?nf0.format(Math.abs(n)):kr(Math.abs(n)))+'</span>';
 function tabellKort(foerPlass,foerFormue){
@@ -7504,10 +7514,10 @@ function visKvartal(){
     if (/^(Lønn etter skatt|Faste utgifter|Porteføljen|Renter)/.test(h.t)) sum[h.t]=(sum[h.t]||0)+h.v;
     else uhell.push(h.v ? h.t+' '+(h.v<0?'−':'+')+kr(Math.abs(h.v)) : h.t); });
   const kort=LIVET[id]; if (!igjen) girTrivsel(-HVERDAG);
-  stat.ubesvart=kort?id:null;
+  stat.ubesvart=kort?id:null; ubVent=igjen?ubVent*3:30;
   sjekkMerker(); lagre();
   aapneMinispill('kvartal',v=>{
-    v.appendChild(U.hode(datoLang().toUpperCase(),'Tre måneder senere',
+    v.appendChild(igjen ? U.hode(datoLang().toUpperCase(),'Du skylder byen et svar','Du gikk før du hadde bestemt deg. Ingen måneder har gått, og spørsmålet er det samme.') : U.hode(datoLang().toUpperCase(),'Tre måneder senere',
       'Formuen gikk fra '+kr(fra)+' til <b>'+kr(formue())+'</b>.'+(uhell.length?' Og så skjedde dette: <b>'+uhell.join(' · ')+'</b>.':'')));
     const regn=U.el('div','regnlinje'); Object.keys(sum).forEach(k=>{ regn.appendChild(U.el('span',null,k+' <b>'+(sum[k]<0?'−':'+')+kr(Math.abs(sum[k]))+'</b>')); });
     if (!igjen) regn.appendChild(U.el('span',null,'Hverdagen <b>♥ −'+HVERDAG+'</b>'));

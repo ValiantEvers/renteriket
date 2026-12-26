@@ -964,6 +964,14 @@ console.log('\n=== DET PRØVESPILLEREN FANT ===');
   sjekk('oppdragsknappen synes uten å bla på 1280 × 720', skjult.length, 0); if (skjult.length) console.log(skjult.join(' '));
   await friskt(); const kv=await q.evaluate(()=>{ RR.sett({harJobb:true,kontanter:60000}); RR.settStat({ko:['B']}); RR.lukkAlt(); RR.visKvartal(); const m1=RR.tilstand.mnd; RR.lukkAlt(); RR.visKvartal(); const m2=RR.tilstand.mnd, valg=document.querySelectorAll('[data-liv]').length; document.querySelector('[data-liv=a]').click(); RR.lukkAlt(); RR.visKvartal(); return {m1,m2,valg,aapen:!!document.querySelector('[data-liv]:not([disabled])')}; });
   sjekk('lukker du valget med Esc, kommer det igjen', kv.valg, 2); sjekk('… uten at månedene kjøres på nytt', kv.m2, kv.m1); sjekk('… og bare til du har svart', kv.aapen, false);
+  await friskt(); await q.evaluate(()=>{ RR.tilFigur('solveig'); });
+  for (let i=0;i<30;i++){ await q.keyboard.press('Space'); await q.waitForTimeout(90); }
+  sjekk('hamrer du på mellomrom, sier du ikke ja uten å ha lest', await q.evaluate(()=>RR.tilstand.mAapen||RR.dialogValg().length), 2);
+  await q.waitForTimeout(600); await q.keyboard.press('Space'); await q.waitForTimeout(150);
+  sjekk('… og ett rolig trykk starter oppdraget', await q.evaluate(()=>RR.tilstand.mAapen), 'A');
+  await q.setViewportSize({width:360,height:740});
+  const bred=await q.evaluate(()=>{ const ut=[]; for (const b of RR.BYGG){ RR.lukkAlt(); if (!RR.HUS[b.id]) continue; RR.aapneMinispill('hus-'+b.id,RR.HUS[b.id]); document.querySelectorAll('#spillinner table.tab').forEach(t=>{ if (t.getBoundingClientRect().right>t.parentElement.getBoundingClientRect().right+1) ut.push(b.id+' '+t.rows[0].innerText.replace(/\s+/g,' ')); }); } return ut; });
+  sjekk('ingen tabell i husene stikker ut av rammen på 360 px', bred.length, 0); if (bred.length) console.log(bred);
   sjekk('ingen JavaScript-feil', feil.length, 0); if (feil.length) console.log(feil); await q.close();
 }
 
