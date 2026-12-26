@@ -718,8 +718,8 @@ console.log('\n=== PILA PEKER MOT NESTE OPPDRAG ===');
     for (const [x,y] of [[300,1600],[2900,950],[1300,160],[1650,1550]]){ RR.flyttTil(x,y); const v=RR.veiviser();
       prov.push(Math.abs(Math.atan2(m.y-y,m.x-x)-v.vinkel)<1e-6 && v.synlig); }
     RR.flyttTil(m.x,m.y); return {prov, framme:RR.veiviser().synlig}; });
-  sant('pila peker mot døra til målet fra fire kanter av byen', d.ingen || d.prov.every(Boolean));
-  sant('pila er borte når du står ved døra', d.ingen || !d.framme);
+  sant('pila peker mot døra til målet fra fire kanter av byen', !d.ingen && d.prov.every(Boolean));
+  sant('pila er borte når du står ved døra', !d.ingen && !d.framme);
 }
 
 console.log('\n=== HVER BYDEL HAR SIN EGEN MUSIKK ===');
@@ -763,6 +763,14 @@ console.log('\n=== TRAFIKKEN ===');
   sant('ingen bil står fast (korteste kjøretur '+Math.round(d.kortest)+' px)', d.kortest>4000);
   sant('en bil stopper før den når deg (rullet '+Math.round(d.kjørte)+' px)', d.kjørte<62);
   sant('ingen hus eller ting står i kjørebanen'+(d.sperrer.concat(d.hus).length?': '+d.sperrer.concat(d.hus):''), d.sperrer.length+d.hus.length===0);
+}
+
+console.log('\n=== REDUSERT BEVEGELSE ===');
+{
+  const q=await p.context().browser().newPage({reducedMotion:'reduce'}); await q.goto(p.url().split('?')[0]); await q.click('#startknapp'); await q.waitForTimeout(700);
+  const les=()=>q.evaluate(()=>[...RR.gjengere,...RR.biler].map(x=>[x.x,x.y])); const a=await les(); await q.waitForTimeout(500); const b=await les();
+  sant('fotgjengere og biler er på plass, men står stille', a.every(x=>x[0]>100&&x[1]>100) && JSON.stringify(a)===JSON.stringify(b));
+  await q.close();
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');

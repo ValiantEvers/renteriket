@@ -7435,6 +7435,7 @@ addEventListener('keydown',e=>{
   if (!kjorer && (e.key===' '||e.key==='Enter') && !(e.target.closest && e.target.closest('a[href]'))){ e.preventDefault(); start(); }
 });
 byggBakke();
+oppdaterTrafikk(0);                 // gir alle en plass, også når redusert bevegelse holder dem i ro
 oppdaterHud();
 
 // =====================================================================
