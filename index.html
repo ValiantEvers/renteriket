@@ -6979,10 +6979,12 @@ function maalet(){
 // Pila peker på det lengste punktet langs veien du kan gå rett mot. Før pekte den gjennom hus.
 const VEIRUTE=40, RW=VW/VEIRUTE, RH=VH/VEIRUTE, ruter={};
 let fritt=null;
+// To ledige ruter kan ha et bål mellom seg: midt på streken må også være fri.
+const stengt=(i,n)=>blokkert((i%RW+.5+(n===1?.5:n===-1?-.5:0))*VEIRUTE,(Math.floor(i/RW)+.5+(n===RW?.5:n===-RW?-.5:0))*VEIRUTE,17);
 function bredde(fra){                                             // bredde først fra én rute: antall ruter dit, −1 der du ikke kommer
   const f=new Int16Array(RW*RH).fill(-1), ko=[fra]; f[fra]=0;
   for (let q=0;q<ko.length;q++){ const i=ko[q], x=i%RW;
-    [[1,x<RW-1],[-1,x>0],[RW,i+RW<RW*RH],[-RW,i>=RW]].forEach(([n,ok])=>{ if (ok&&fritt[i+n]&&f[i+n]<0){ f[i+n]=f[i]+1; ko.push(i+n); } }); }
+    [[1,x<RW-1],[-1,x>0],[RW,i+RW<RW*RH],[-RW,i>=RW]].forEach(([n,ok])=>{ if (ok&&fritt[i+n]&&f[i+n]<0&&!stengt(i,n)){ f[i+n]=f[i]+1; ko.push(i+n); } }); }
   return f;
 }
 function ruteTil(id){
