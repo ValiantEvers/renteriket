@@ -773,6 +773,57 @@ console.log('\n=== REDUSERT BEVEGELSE ===');
   await q.close();
 }
 
+console.log('\n=== HUMOREN ===');
+// Tullet skal være kort, helt og uten gjentakelser, og aldri stå i veien for den som bare vil videre.
+{
+  const d=await p.evaluate(()=>{ const alle=[], rent=x=>{ const e=document.createElement('div'); e.innerHTML=x; return e.textContent.trim(); };
+    const ta=(hvor,x)=>alle.push({hvor,t:typeof x==='string'?rent(x):String(x)});
+    for (const k in RR.TULL) RR.TULL[k].forEach(x=>ta('TULL.'+k,x));
+    for (const k in RR.HUSTULL) RR.HUSTULL[k].forEach(x=>ta('HUSTULL.'+k,x));
+    RR.ROP.forEach(x=>ta('ROP',x)); RR.HONK.forEach(x=>ta('HONK',x));
+    for (const k in RR.PROPPRAT) RR.PROPPRAT[k].forEach(f=>f().forEach(x=>ta('PROPPRAT.'+k,x)));
+    for (const k in RR.ETTER) RR.ETTER[k]().forEach(x=>ta('ETTER.'+k,x));
+    const sett={}, dobbel=[]; alle.forEach(x=>{ if (sett[x.t]) dobbel.push(x.hvor+': '+x.t); sett[x.t]=1; });
+    return {n:alle.length, dobbel, rare:alle.filter(x=>!x.t||/undefined|NaN|null|\[object/.test(x.t)).map(x=>x.hvor),
+      lange:alle.filter(x=>x.t.length>160).map(x=>x.hvor+' '+x.t.length),
+      hus:RR.BYGG.filter(b=>(RR.HUSTULL[b.id]||[]).length!==3).map(b=>b.id), ukjent:Object.keys(RR.HUSTULL).filter(k=>!RR.BYGG.some(b=>b.id===k)),
+      faa:Object.keys(RR.TULL).filter(k=>RR.TULL[k].length<5), props:Object.keys(RR.PROPPRAT).filter(k=>RR.PROPPRAT[k].length<2)}; });
+  sant('alle 25 hus har tre innledninger'+(d.hus.length?': '+d.hus:''), d.hus.length===0 && d.ukjent.length===0);
+  sant('alle figurer har fem åpninger, og alle ting har minst to linjer'+d.faa.concat(d.props), d.faa.length+d.props.length===0);
+  sant('ingen av de '+d.n+' replikkene er dobbel'+(d.dobbel.length?': '+d.dobbel.join(' | '):''), d.dobbel.length===0);
+  sant('ingen replikk er tom eller har undefined/NaN'+(d.rare.length?': '+d.rare:''), d.rare.length===0);
+  sant('ingen replikk er over 160 tegn'+(d.lange.length?': '+d.lange.join(' | '):''), d.lange.length===0);
+
+  // Huset: én linje, ny for hver gang, aldri i et oppdrag, og ingen dialog å trykke bort.
+  const h=await p.evaluate(()=>{ const les=()=>[...document.querySelectorAll('#spillinner .hustull')].map(e=>e.textContent), feil=[];
+    for (const b of RR.BYGG){ const s=[]; for (let i=0;i<4;i++){ RR.lukkAlt(); RR.gaaTil(b.id); RR.handle(); const l=les();
+        if (l.length!==1||RR.tilstand.dAapen||RR.tilstand.mAapen!=='hus-'+b.id) feil.push(b.id); s.push(l[0]); }
+      if (new Set(s).size!==3||s[0]!==s[3]) feil.push(b.id+' går ikke på omgang'); }
+    const opp=RR.OPPDRAG.filter(o=>{ RR.lukkAlt(); RR.aapneMinispill(o.id,RR.MINI[o.id]); return les().length; }).map(o=>o.id);
+    RR.lukkAlt(); return {feil,opp}; });
+  sant('hvert hus viser én innledning, på omgang, uten ekstra trykk'+(h.feil.length?': '+h.feil:''), h.feil.length===0);
+  sant('ingen oppdrag har innledning'+(h.opp.length?': '+h.opp:''), h.opp.length===0);
+
+  // Figurene: tull første gang, så annenhver gang, aldri mer enn én linje, og tellingen overlever en omlasting.
+  // Egen side, for resten av fila bygger på tilstanden i denne.
+  const c=await p.context().browser().newContext(), q=await c.newPage(); await q.goto(p.url().split('?')[0]);
+  const snakk=()=>q.evaluate(()=>{ const ut={};
+    for (const f of RR.FOLK){ if (f.skjul) continue; RR.lukkAlt(); RR.tilFigur(f.id); RR.handle(); const l=[];
+      for (let i=0;i<9&&RR.dialogTekst()&&!RR.dialogValg().length;i++){ l.push(RR.dialogTekst()); RR.handle(); }
+      const t=l.map(x=>RR.TULL[f.id].some(y=>{ const e=document.createElement('div'); e.innerHTML=y; return e.textContent===x; }));
+      ut[f.id]={n:t.filter(Boolean).length, forst:t[0], linje:l[0], fag:l.length-t.filter(Boolean).length}; }
+    RR.lukkAlt(); return ut; });
+  await q.click('#startknapp'); await q.waitForTimeout(700);
+  const a=await snakk(), b2=await snakk(); await q.reload(); await q.click('#startknapp'); await q.waitForTimeout(700); const e=await snakk();
+  const alle=(x,f)=>Object.values(x).every(f);
+  sant('første gang: én absurd åpning, og så det faglige', Object.keys(a).length>=15 && alle(a,x=>x.n===1&&x.forst&&x.fag>0));
+  sant('andre gang: rett på sak', alle(b2,x=>x.n===0&&x.fag>0));
+  sant('tredje gang: en ny åpning, også etter omlasting', alle(e,x=>x.n===1&&x.forst) && Object.keys(a).every(k=>a[k].linje!==e[k].linje));
+  await q.evaluate(()=>{ RR.settStat({gang:'tull'}); RR.tilFigur('gro'); RR.handle(); });
+  sant('en ødelagt teller velter ikke samtalen', (await q.evaluate(()=>RR.dialogTekst())).length>15);
+  await c.close();
+}
+
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
 // Alt det nye koster noe. Budsjettet ved 60 fps er 16,7 ms.
 {

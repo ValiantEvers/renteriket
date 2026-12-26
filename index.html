@@ -145,6 +145,7 @@ body.touch #hud{right:112px}
 .mtit{margin:0;outline:none;font-size:clamp(21px,4.4vw,30px);font-weight:900;letter-spacing:-.5px}
 .mlead{font-size:14.5px;line-height:1.62;color:#c3ceda;margin:10px 0 18px;max-width:66ch}
 .mlead b{color:#fff}
+.hustull{font-size:13.5px;line-height:1.45;font-style:italic;color:var(--dim);margin:4px 0 0;max-width:66ch}
 .kort{background:var(--ink2);border:1px solid var(--line);border-radius:13px;
   padding:17px 18px;margin-bottom:14px}
 .kort h3{margin:0 0 11px;font-size:12px;font-weight:850;letter-spacing:1.2px;
@@ -1310,7 +1311,7 @@ const BYGG=[
   {id:'jobb',      navn:'JOBBSENTERET',     x:640, y:1750,w:240,h:170,f:'#3f5b6b',d:'s',sone:'start',
    info:'Lønn, skattekort og den første slippen.'},
   {id:'kafe',      navn:'KAFÉ KRONA',       x:980, y:1790,w:180,h:130,f:'#7a4b3c',d:'s',sone:'start',
-   info:'Kaffe til 52 kroner. Det er et poeng i seg selv.'},
+   info:'Kaffen koster mer enn før. Det er et poeng i seg selv.'},
   {id:'butikk',    navn:'BUTIKKEN',         x:380, y:2000,w:200,h:120,f:'#4a5b4a',d:'n',sone:'start',
    info:'Alt du kan bruke penger på i stedet for å spare dem.'},
   // --- BANKGATA ---
@@ -1319,7 +1320,7 @@ const BYGG=[
   {id:'kvikklaan', navn:'KVIKKLÅN AS',      x:730, y:1070,w:200,h:140,f:'#6b3a3a',d:'s',sone:'bank',
    info:'«Penger på konto i dag!» Les hva det koster.'},
   {id:'bsu',       navn:'BSU-LUKA',         x:730, y:1310,w:200,h:120,f:'#3f6b5b',d:'n',sone:'bank',
-   info:'For deg under 34 som skal kjøpe bolig.'},
+   info:'For ungdom som skal kjøpe bolig. Luka måler deg.'},
   {id:'forsikring',navn:'VERN & VAKT',      x:1000,y:1110,w:190,h:160,f:'#4a4f6b',d:'s',sone:'bank',
    info:'Forsikring er ikke sparing. Det er nedsidebeskyttelse.'},
   // --- BOLIGFELTET ---
@@ -1337,14 +1338,14 @@ const BYGG=[
   {id:'ask',       navn:'ASK-KONTORET',     x:1420,y:640, w:240,h:150,f:'#3f5b58',d:'s',sone:'skatt',
    info:'Aksjesparekonto. Utsatt skatt er ikke fritatt skatt.'},
   {id:'ips',       navn:'IPS-HVELVET',      x:1720,y:600, w:150,h:190,f:'#58503f',d:'v',sone:'skatt',
-   info:'Låst til 62. Det er både ulempen og poenget.'},
+   info:'Låst til pensjonsalderen. Det er både ulempen og poenget.'},
   // --- PENSJONSHØYDEN ---
   {id:'pensjon',   navn:'PENSJONSTÅRNET',   x:2400,y:320, w:230,h:280,f:'#4a5b6b',d:'s',sone:'pensjon',
    info:'Toppetasjen ser førti år fram.'},
   {id:'tid',       navn:'TIDSMASKINEN',     x:2090,y:630, w:210,h:170,f:'#3f4f5b',d:'n',sone:'pensjon',
-   info:'Hva er tusen kroner i 2056 verdt i dag?'},
+   info:'Hva er tusen kroner om tretti år verdt i dag?'},
   {id:'nav',       navn:'TRYGDEKONTORET',   x:2720,y:660, w:200,h:150,f:'#4f5b4a',d:'n',sone:'pensjon',
-   info:'18,1 prosent av lønna, uten at du merker det.'},
+   info:'En del av lønna går hit, uten at du merker det.'},
   // --- BØRSTORGET ---
   {id:'bors',      navn:'BØRSHUSET',        x:2090,y:1070,w:330,h:240,f:'#3a4658',d:'s',sone:'bors',
    info:'MEGA-SKJERMEN over inngangen viser markedet akkurat nå.'},
@@ -2253,6 +2254,7 @@ function aapneMinispill(id,bygg){
   mAapen=id; vunnet=null; feilNaa=0; innerEl.innerHTML=''; sikreTilbake();
   spillEl.style.display='block';        // før byggingen, så grafene vet hvor brede de er
   bygg(innerEl);
+  if (id.startsWith('hus-')) husTull(id);
   const av=U.knapp('Lukk',()=>lukkMinispill(),'sek');
   av.style.marginTop='8px';
   innerEl.appendChild(U.el('div','mfot')).appendChild(av);
@@ -5469,27 +5471,84 @@ const PRAT_NESTE={
   P:['«Jeg har en til deg! I borettslaget. Prisantydningen er så lav at du ikke tror det.»',
     'Hun nevner ikke fellesgjelden før du spør. «Å, den. Den er det borettslaget som tar seg av.»']
 };
-// Én absurd åpning før det faglige. De går på omgang, og hver figur har sin egen greie. Måka går igjen.
+// Én absurd åpning før det faglige, første gang og så annenhver gang (tull()). De går på omgang, og hver figur har sin egen greie.
+// Tre tråder går på tvers av byen. Ingen forteller hele historien, så en ny linje må ikke motsi dem:
+//   SLIPSET: Offisielt har ingen gitt måka slipset. Odd vet at det er strikket, Halvard og Tobias har dårlige alibier, i
+//     Fondsbutikken triller et nøste, og Fru Åkre strikker det neste. Det var henne.
+//   GREVLINGEN: Likviditet bor i Gros hvelv og graver om natta. Spor hos Kjell, Amina, Bente og Signe, på byggeplassen og ved
+//     containeren. Tunnelen går mot IPS-hvelvet: likviditet prøver å komme inn der pengene er låst.
+//   BOLLEN: Ingrid lånte den bort til Bjarne, som tapte budrunden om den mot Nils. Rolf tok den i pant, og måka i slips hentet den. Tomt fat på
+//     kafeen, smuler på slipset. Vera har regnet det ut.
 const TULL={
-  solveig:['Solveig stempler deg i panna. «Sånn. Nå finnes du.»','«Har du CV?» Hun leser den opp ned. «Imponerende. Du har ledet en fisk.»','«Vi har én ledig stilling som måke. Du er dessverre overkvalifisert.»'],
-  halvard:['Halvard smiler. Så sjekker han en notatbok. «Det var dagens siste. Neste smil er på torsdag.»','Halvard har satt navnelapp på hver ert i fryseren.','«Jeg har budsjettert med denne samtalen. Du har førti sekunder.»'],
-  gro:['Gro hvisker: «Hvelvet er ikke tomt. Det bor en grevling der. Vi kaller den Likviditet.»','«Hysj. Grevlingen sover.»','Gro teller mynter, stopper og begynner på nytt. «Du pustet.»'],
-  rolf:['Rolf kommer ut av en busk han har leid. «TILFELDIGVIS! Nettopp deg!»','Rolf har tre telefoner. Alle er bananer. «Kjempetilbud på linja!»','Rolf blunker med begge øynene samtidig. «Det betyr dobbelt tilbud.»'],
-  ingrid:['Ingrid serverer deg en kopp med en mindre kopp i. «Inflasjon,» sier hun.','«Havremelk koster ekstra. Vanlig havre er gratis, men du må tygge.»','På tavla står det «DAGENS: I GÅR». Den er halv pris.'],
-  tobias:['Tobias snakker i telefonen. «Selg! Kjøp! Nei, mamma, ikke deg.»','Tobias har åtte skjermer. Sju av dem viser måka.','«Markedet er nervøst i dag.» Han klapper Børshuset på veggen. «Så, så.»'],
-  aakre:['Fru Åkre strikker et skjerf. Det er formet som en avkastningskurve. «Det er langt,» sier hun. «Det skal det være.»','«Jeg har eid samme paraply siden 1974. Totalavkastning: tørr.»','Fru Åkre har en pose karameller fra 38 land. «Aldri bare én sort, vennen.»'],
-  kjell:['Kjell hysjer på en bok. «Den snakker om kryptovaluta.»','«Denne boka er levert tilbake førti år for sent. Med renters rente eier jeg nå låneren.»'],
-  nils:['«HVA SKJEDDE?» roper Nils. Ingenting skjedde. «Det er det som er så skummelt.»','Nils har på seg sykkelhjelm. «For kursene.»','Nils solgte nettopp skoene sine. Han kjøpte dem tilbake dyrere.'],
-  amina:['Amina finner et fradrag bak øret ditt. «Du bør vaske deg bedre.»','«Jeg drømte om et skjema i natt.» Hun smiler. «Alle feltene var fylt ut.»','Amina hilser på en lyktestolpe. «Kollega,» forklarer hun.'],
-  bente:['«Velkommen til visning!» Dere står på et fortau. «Romslig entré. Åpen himmelløsning.»','«Naboen er rolig.» Det er en container. «Veldig rolig.»','Bente har stylet en busk. «Den ble solgt på åtte minutter.»'],
-  bjarne:['Bjarne byr på jakka di. «To hundre. TRE hundre. Jeg er i siget nå.»','Bjarne la inn bud på en parkeringsbot i går. Han vant.','«Jeg var bare ute etter brød,» sier Bjarne. Han eier nå et bakeri.'],
-  odd:['Odd avhører en postkasse. «Den vet noe.»','Odd viser legitimasjon. Det er et bibliotekkort. «Prøvde bare. Du skal alltid sjekke.»','«Måka er mistenkt,» sier Odd. «Jeg kan ikke si for hva. Jeg vet ikke.»'],
-  signe:['Signe har plantet et tre for hvert dårlig råd hun har fått. Hun peker på skogen.','«Da jeg var ung, var denne byen bare en rente og en hest.»','Signe vinner over en benk i sjakk. «Den tenker for kortsiktig.»'],
-  vera:['«Jeg har åtte steiner og en froskeplan,» sier Vera.','«Hvem eier månen, og hva er renta der?»','Vera har startet bank. Den tar bare imot kongler.'],
-  primus:['Primus passer på statuen. Statuen passer på Primus. Ingen av dem er helt sikre på hvem som begynte.','«Hun beveget seg i 2011,» hvisker Primus. «Det var vinden. Men likevel.»','Primus pusser statuens lommebok. Den er også av stein.']
+  solveig:['Solveig stempler deg i panna. «Sånn. Nå finnes du.»','«Måka fikk jobben,» sier Solveig. «Den var den eneste søkeren i slips.»','«Har du CV?» Hun leser den opp ned. «Imponerende. Du har ledet en fisk.»',
+    '«Vi har én ledig stilling som måke. Du er dessverre overkvalifisert.»','«Kaktusen hadde bedre referanser enn deg. Men den vil ikke jobbe mandager.»'],
+  halvard:['Halvard smiler. Så sjekker han en notatbok. «Det var dagens siste. Neste smil er på torsdag.»','«Jeg eier ett slips. Jeg har kvittering.» Ingen har spurt Halvard om slips.','Halvard har satt navnelapp på hver ert i fryseren.',
+    '«Jeg har budsjettert med denne samtalen. Du har førti sekunder.»','Halvard nikker til postkassa. «Vi er bare på nikk. Å hilse er ikke i budsjettet.»'],
+  gro:['Gro hvisker: «Hvelvet er ikke tomt. Det bor en grevling der. Vi kaller den Likviditet.»','«Likviditet var ute i natt,» hvisker Gro. «Den kom hjem med jord på nesa.»','«Hysj. Grevlingen sover.»',
+    'Gro teller mynter, stopper og begynner på nytt. «Du pustet.»','«God natt!» roper Gro inn i hvelvet. Hvelvet svarer.'],
+  rolf:['Rolf kommer ut av en busk han har leid. «TILFELDIGVIS! Nettopp deg!»','«Jeg tok en bolle i pant. Så kom en måke i slips og sa den var fra hovedkontoret.»','Rolf har tre telefoner. Alle er bananer. «Kjempetilbud på linja!»',
+    'Rolf blunker med begge øynene samtidig. «Det betyr dobbelt tilbud.»','«Busken er på prøve,» sier Rolf. «Går det bra, får jeg et tre.»'],
+  ingrid:['«Bjarne lånte en bolle i mars,» sier Ingrid. «Han skulle bare se om den steg.»','Ingrid serverer deg en kopp med en mindre kopp i. «Inflasjon,» sier hun.','«Havremelk koster ekstra. Vanlig havre er gratis, men du må tygge.»',
+    'På tavla står det «DAGENS: I GÅR». Den er halv pris.','Ingrid skriver «KUNDE» på koppen din. «Så det ikke blir personlig.»'],
+  tobias:['Tobias snakker i telefonen. «Selg! Kjøp! Nei, mamma, ikke deg.»','«Måka og jeg kom i samme slips i dag,» sier Tobias. «Ingen av oss ville skifte.»','Tobias har åtte skjermer. Sju av dem viser måka.',
+    '«Markedet er nervøst i dag.» Han klapper Børshuset på veggen. «Så, så.»','Tobias ringer med en bjelle. Ingenting åpner. «Det føles bare riktig.»'],
+  aakre:['Fru Åkre strikker et slips i størrelse måke. «Den har bare det ene fra i fjor.»','Fru Åkre strikker et skjerf. Det er formet som en avkastningskurve. «Det er langt,» sier hun. «Det skal det være.»','«Jeg har eid samme paraply siden 1974. Totalavkastning: tørr.»',
+    'Fru Åkre har en pose karameller fra 38 land. «Aldri bare én sort, vennen.»','Fru Åkre venter på bussen. «Den kommer innen tjue år,» sier hun, helt rolig.'],
+  kjell:['Kjell hysjer på en bok. «Den snakker om kryptovaluta.»','«„Tunneler for nybegynnere“ er utlånt,» sier Kjell. «Kortet er signert med en pote.»','«Denne boka er levert tilbake førti år for sent. Med renters rente eier jeg nå låneren.»',
+    '«Hysj,» sier Kjell. Du har ikke sagt noe. «Du tenkte i store bokstaver.»','«Hylla for spenning er tom,» sier Kjell stolt. «Vi har bare indeksfond.»'],
+  nils:['«HVA SKJEDDE?» roper Nils. Ingenting skjedde. «Det er det som er så skummelt.»','«Bollen sank sammen over natta!» Nils skjelver. «Jeg ga den til Rolf og løp.»','Nils har på seg sykkelhjelm. «For kursene.»',
+    'Nils solgte nettopp skoene sine. Han kjøpte dem tilbake dyrere.','Nils følger med på en lyktestolpe. «Den står,» hvisker han. «Foreløpig.»'],
+  amina:['Amina finner et fradrag bak øret ditt. «Du bør vaske deg bedre.»','«Grevlingen har levert reiseregning for en tunnel,» sier Amina. «Pent ført.»','«Jeg drømte om et skjema i natt.» Hun smiler. «Alle feltene var fylt ut.»',
+    'Amina hilser på en lyktestolpe. «Kollega,» forklarer hun.','Amina gir deg visittkortet sitt. Det har tre vedlegg.'],
+  bente:['«Velkommen til visning!» Dere står på et fortau. «Romslig entré. Åpen himmelløsning.»','«Ettroms under bakken, nygravd,» sier Bente. «Selger er en grevling.»','«Naboen er rolig.» Det er en container. «Veldig rolig.»',
+    'Bente har stylet en busk. «Den ble solgt på åtte minutter.»','Bente tenner et duftlys. Det lukter sørvendt.'],
+  bjarne:['«Nils fikk bollen. Jeg ga meg på fire hundre.» Bjarne svelger. «For en bolle.»','Bjarne byr på jakka di. «To hundre. TRE hundre. Jeg er i siget nå.»','Bjarne la inn bud på en parkeringsbot i går. Han vant.',
+    '«Jeg var bare ute etter brød,» sier Bjarne. Han eier nå et bakeri.','Bjarne klør seg på nesa og stivner. «Kjøpte jeg noe nå?»'],
+  odd:['«Måkas slips er strikket,» sier Odd. «Da kan vi utelukke måka.»','Odd avhører en postkasse. «Den vet noe.»','Odd viser legitimasjon. Det er et bibliotekkort. «Prøvde bare. Du skal alltid sjekke.»',
+    '«Måka er mistenkt,» sier Odd. «Jeg kan ikke si for hva. Jeg vet ikke.»','Odd har sperret av seg selv. «Ingen går herfra før jeg vet hvorfor jeg kom.»'],
+  signe:['Signe har plantet et tre for hvert dårlig råd hun har fått. Hun peker på skogen.','«Det graves under byen,» sier Signe. «Sist var det meg.»','«Da jeg var ung, var denne byen bare en rente og en hest.»',
+    'Signe vinner over en benk i sjakk. «Den tenker for kortsiktig.»','«Jeg har vært eldst i byen siden jeg var tolv,» sier Signe.'],
+  vera:['«Jeg har åtte steiner og en froskeplan,» sier Vera.','«Alle skylder hverandre den samme bollen,» sier Vera. «Men bare måka er mett.»','«Hvem eier månen, og hva er renta der?»',
+    'Vera har startet bank. Den tar bare imot kongler.','«Når jeg blir stor, skal jeg bli sju og et halvt,» sier Vera.'],
+  primus:['Primus passer på statuen. Statuen passer på Primus. Ingen av dem er helt sikre på hvem som begynte.','«Hun vet hvem som ga måka slipset,» sier Primus. Statuen sier ingenting. «Der ser du.»','«Hun beveget seg i 2011,» hvisker Primus. «Det var vinden. Men likevel.»',
+    'Primus pusser statuens lommebok. Den er også av stein.','«Jeg har stått her i tretti år,» sier Primus. «Hun begynte før meg.»']
 };
-const tullNr={};
-function tull(id){ const l=TULL[id]; if (!l) return []; const n=tullNr[id]||0; tullNr[id]=n+1; return [l[n%l.length]]; }
+// Hvor mange ganger du har vært her. Ligger i rr-stat, ellers sier alle det samme etter hver omlasting.
+function gangNr(id){ const s=stat.gang && typeof stat.gang==='object' && !Array.isArray(stat.gang) ? stat.gang : (stat.gang={});
+  const n=Number.isInteger(s[id]) && s[id]>=0 ? s[id] : 0; s[id]=n+1; return n; }
+function tull(id){ const l=TULL[id]; if (!l) return []; const n=gangNr(id); return n%2 ? [] : [l[n/2%l.length]]; }
+// Én linje øverst når du går inn i et hus. Tre per hus, på omgang, og aldri i et oppdrag.
+const HUSTULL={
+  leilighet:['Sofaen later som den ikke hørte deg komme.','Planten har flyttet nærmere vinduet. Den vurderer flere tilbud.','Kjøleskapet brummer. Dere er uenige om noe, men ingen vet hva.'],
+  jobb:['Du trekker kølapp nummer fire. De betjener nå «mandag».','Månedens ansatte henger på veggen. Det er en stiftemaskin.','Venterommet har én stol. Den er inne til intervju.'],
+  kafe:['Dagens suppe er kaffe.','I glassmonteren står et tomt fat: «BOLLE. SE EGEN SAK.»','En gjest krangler med en skje. Skja leder.'],
+  butikk:['«TA TRE, BETAL FOR TRE!» Det er kø helt ut.','Handlekurven trekker mot venstre. Den har ikke hjul.','Døra sier pling. Du får det med på kvitteringen.'],
+  bank:['Pennen er lenket fast. Den prøvde seg i 2009.','Det snorker i hvelvet. Alle later som ingenting.','«Du er nummer én i køen,» sier høyttaleren. «Dessverre.»'],
+  kvikklaan:['På dørmatta står det «VELKOMMEN TILBAKE». Du har aldri vært her.','Konfettikanonen går av. Den går av for alle.','Sofaen er så myk at ingen kommer seg opp. Den er bestilt sånn.'],
+  bsu:['Luka er så lav at du må bøye deg. Det holder de voksne ute.','En sparegris ser deg rett i øynene. Den blunker ikke først.','Bak luka sitter en mann med festhatt. «Boligfest,» sier han. Han er alene.'],
+  forsikring:['Resepsjonen er polstret. Resepsjonisten også.','Blomstervasen har redningsvest.','Et skilt advarer: «TØRT GULV». De ville bare være på den sikre siden.'],
+  megler:['Det lukter nybakt. Lukta kommer fra en boks med spray.','Alle bildene av kontoret er tatt liggende på gulvet.','Bente har målt kontoret på nytt. Det har vokst.'],
+  visning:['Eplene i skåla er av plast. Skåla er av eple.','Tolv personer står på badet og nikker til en kran.','Du får blå skotrekk. Nå er du også stylet.'],
+  byggbo:['«Gang fjorten,» sier en ansatt. Butikken har fire ganger.','Noen kjøpte akkurat det de kom for. De blir klappet ut.','Den siste som spurte om hjelp her, jobber her nå.'],
+  borettslag:['Årsmøtet er i gang. Sak 1: Hvem har tatt sak 2?','Dugnadslista er full. Alle har skrevet «Halvard».','På vaskerommet henger en lapp med ni utropstegn og ingen tekst.'],
+  skatteetat:['Bak skranken sitter en mann og stempler et stempel.','Køautomaten vil se kvitteringen for kølappen.','På veggen henger en plakat av en binders. Den er signert.'],
+  ask:['Dørklokka er utsatt. Den ringer når du går.','To aksjer deler en stol. De skal ingen steder.','Utgangen har egen resepsjon. Den har ventet på deg.'],
+  ips:['Vaktmesteren har mistet nøkkelen. «Det haster ikke,» sier han.','Det graves bak veggen. Noe lite, med veldig god tid.','Klokka på veggen viser bare tiår.'],
+  pensjon:['Heisen stopper i hvert tiår. Speilet henger med.','Heismusikken er én sang. Den er ikke halvveis.','På en knagg henger en lue: «Til meg selv, senere.»'],
+  tid:['Du møter deg selv i døra. Dere nikker kort.','Maskinen er i ustand fram til i går.','På en knapp står det «IKKE TRYKK». Under står det «Jo. Hilsen deg».'],
+  nav:['«Straks tilbake», står det i skranken. Skiltet er gravert i messing.','Arkivskapet åpner seg, sier navnet ditt og lukker seg igjen.','En palme sitter på venterommet. Den kom som frø.'],
+  bors:['Svingdøra har tatt tre meglere siden mandag.','Noen roper «KJØP!» Noen roper «SELG!» Noen vil bare ha lunsj.','Bjella ringer. Alle klapper. Ingen spør hvorfor.'],
+  fond:['Et garnnøste triller over gulvet. Det er slipsfarget.','«Litt av alt?» spør ekspeditøren. Det er allerede pakket inn.','I prøverommet står noen og ser hvordan de kler risiko.'],
+  bibliotek:['En bok faller ned fra hylla. De andre later som de ikke så det.','Stillheten er fra 1924. De tar den bare fram når det kommer folk.','Bøkene står sortert etter hvor skuffet de er.'],
+  krypto:['Trappa ned har tretten trinn. I går hadde den fjorten.','Det er helt mørkt, men skjermene er optimistiske.','Noen hvisker passordet i døra. Det er «passord».'],
+  kiosk:['Røret er fortsatt varmt. Noen har nettopp vært banken din.','Telefonkatalogen har ett navn. Det er ditt.','«RING MEG», står det på veggen. Det er nummeret hit.'],
+  kasino:['Teppet er mønstret sånn at ingen finner utgangen.','Du spør en vakt hva klokka er. «Natt,» sier han.','Rulettkula er syk. De bruker en ert i dag. Halvard savner en ert.'],
+  pyramide:['Resepsjonisten er direktør. Vaktmesteren er direktør. Planten er direktør.','Møtebordet er en trekant. Alle vil sitte øverst.','Navneskiltet ditt er klart. Det står «DIAMANTPARTNER». Du kom nettopp.']
+};
+function husTull(id){                                                // under tittelen, så skjermleseren leser den som resten av huset
+  const l=HUSTULL[id.slice(4)], h=innerEl.querySelector('.mhead'); if (!l || !h) return;
+  h.after(U.el('p','hustull',l[gangNr(id)%l.length]));
+}
 function oppdragFor(p){
   return OPPDRAG.find(o=>o.figur===p.id && !gjort(o.id) && laastOpp(o)) ||
     (p.oppdrag?oppdrag(p.oppdrag):null);
@@ -6316,12 +6375,18 @@ function lagBil(t){                                                 // to bilder
   return {side, foran:ende(true), bak:ende(false)};
 }
 const HONK=['TUT!','«Jeg har firmabil!»','«Leasing er IKKE gjeld!»','«Flytt deg, jeg taper kjøretid!»','«Bompenger, bompenger, bompenger …»',
-  '«Den er betalt med kredittpoeng!»','«Restverdien, menneske!»','«Jeg skal bare på visning!»'];
+  '«Den er betalt med kredittpoeng!»','«Restverdien, menneske!»','«Jeg skal bare på visning!»',
+  '«Jeg hadde grønt i går!»','«Måka har forkjørsrett!»','«Bilen er leid! Hornet er mitt!»','«GPS-en sier at du er en rundkjøring!»',
+  '«Står du der, må du betale leie!»','«Jeg leter etter parkering! Siden mandag!»'];
 const ROP=['«Er det salg på salg?»','«Jeg diversifiserer. Jeg har to sokker.»','«Månedskort? I DENNE renta?»','«Måka så på meg. Den visste.»',
   '«Jeg har budsjett. Det er et følelsesmessig dokument.»','«Hva er egentlig en obligasjon? Ikke svar.»','«Fetteren min kjenner en som eide en aksje.»',
-  '«Jeg sparer. Mest til siste liten.»','«Grandiosa er en eiendel.»','«Jeg er langsiktig fram til torsdag.»','«Noen har pantet hatten min.»',
+  '«Jeg sparer. Mest til siste liten.»','«Jeg er langsiktig fram til torsdag.»','«Noen har pantet hatten min.»',
   '«Bufferen min er en potet.»','«Jeg fikk renter. Legen sier det går over.»','«Vi har felleskost i ekteskapet.»','«Har du sett måka? Den skylder meg en bolle.»',
-  '«Jeg kjøpte på topp. Utsikten er fin.»','«Kalenderen min er i minus.»','«Ikke snakk til meg før jeg har fått feriepenger.»'];
+  '«Jeg kjøpte på topp. Utsikten er fin.»','«Kalenderen min er i minus.»','«Ikke snakk til meg før jeg har fått feriepenger.»',
+  '«Unnskyld, er dette køen til køen?»','«Katten min har fastrente.»','«Slipset? Jeg har ikke hørt om noe slips.»',
+  '«Jeg har lagt lunsjen i et holdingselskap.»','«Noe graver under huset mitt. Det har rutiner.»','«Jeg runder av til nærmeste onsdag.»',
+  '«Vi eier en hekk i sameie. Og en konflikt.»','«Jeg leier ut skyggen min i juli.»','«Jeg fant en krone. Nå har jeg rådgiver.»',
+  '«Har du vekslepenger til en tjueøring?»','«Jeg går ikke. Jeg amortiserer.»','«Jeg ba banken om tid. De hadde åpent til tre.»'];   // 29, et primtall: da rekker hoppene i trafikken innom alle
 const bilArk=BILTYPER.map(lagBil);
 const RX=[1,0,-1,0], RY=[0,1,0,-1];                                  // 0 øst, 1 sør, 2 vest, 3 nord
 const biler=[], gjengere=[];
@@ -6550,6 +6615,7 @@ const PROPPRAT={
   maake:[()=>['Måka har på seg slips.','Ingen har gitt den slipset.'],
       ()=>['«Kra,» sier måka.','Tobias på Børstorget noterer det.'],
       ()=>['Måka har spist samme sted hver dag i elleve år. Den har aldri byttet benk på grunn av en overskrift.','Den er byens beste forvalter. Den er også en måke.'],
+      ()=>['Det er smuler på slipset.','Måka har ingen kommentar til bollesaken.'],
       ()=>['Du spør måka om råd.','Den ser på bollen din. Du har ingen bolle.','Den ser på bollen din.']],
   postkasse:[()=>['Tre reklamebrev, en faktura du ikke kjenner igjen, og et brev som sier at du har '+
         'vunnet 1,2 millioner i et lotteri du aldri har spilt.',
@@ -6581,9 +6647,12 @@ const PROPPRAT={
   soppel:[()=>['Øverst ligger en kvittering for tyggis. Betalt på avdrag.'],
       ()=>['En brosjyre fra OPPTUR NETTVERK. Søppelkassa er visst med i teamet nå.']],
   container:[()=>['Fire skjermkort og en plakat med «NESTE x100». Kryptokjelleren har hatt ryddedag.'],
-      ()=>['Noen har kastet en hel perm merket «SIKKER GEVINST». Den er tom.']],
-  sykkel:[()=>['En sykkel. Drivstoff: frokost. Verditap: allerede tatt.']],
-  sperreband:[()=>['Byggearbeid. Ferdig «til våren». Det står ikke hvilken.']]
+      ()=>['Noen har kastet en hel perm merket «SIKKER GEVINST». Den er tom.'],
+      ()=>['Noen har spist seg gjennom en kontrakt.','Sporene etterpå er små, har klør og går mot Bankgata.']],
+  sykkel:[()=>['En sykkel. Drivstoff: frokost. Verditap: allerede tatt.'],
+      ()=>['På styret henger en lapp: «Til salgs. Bare brukt i nedoverbakke.»']],
+  sperreband:[()=>['Byggearbeid. Ferdig «til våren». Det står ikke hvilken.'],
+      ()=>['Nede i hullet ligger en hjelm.','Størrelse: grevling.']]
 };
 function handle(){
   if (mAapen) return;
@@ -7503,7 +7572,7 @@ window.RR={
   lys(){ return lys(); },
   apentNaa(id){ const b=bygg(id); return b?apentNaa(b):null; },
   lyser(t){ return severdighetLyser(t); },
-  PROPS, PROPPRAT, TULL, UTSEENDE, biler, gjengere, arkFor, oppdaterTrafikk, TEMA, GATER, FORTAU, temaPaa, veiviser, naermeste,
+  PROPS, PROPPRAT, TULL, HUSTULL, ROP, HONK, ETTER, UTSEENDE, biler, gjengere, arkFor, oppdaterTrafikk, TEMA, GATER, FORTAU, temaPaa, veiviser, naermeste,
   get temaId(){ return temaId; }, LIVET, NABOER, MERKER, tabell, visKvartal, visSlutt, delTekst, graahet, stjernerFor,
   liv(paa){ livPaa=paa; },              // av i tester som måler noe annet enn livet i byen
   settStat(o){ Object.assign(stat,o); },
