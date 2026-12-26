@@ -42,8 +42,11 @@ Feilene bak reglene står i README, «Testing». Der står også hva hver testfi
 - Alt med `navn` i `PROPS` viser «mellomrom» i stripa, og må ha en oppføring i `PROPPRAT` (statuen og oppslagstavla har egne ruter i `handle()`). Lykter står på fortauet, aldri i kjørebanen.
 - Figurene tegnes i kode av `lagArk()` etter `UTSEENDE`, tre bilder i tre retninger, og skaleres bare til hele skjermpiksler. En ny figur trenger også
   åpninger i `TULL`. Bare egne figurer: ingen kjente skikkelser fra andre spill.
+- Husene tegnes av `lagHus()` etter `HUSTEGN`, og tingene av `lagTing()` etter `TING`. Et nytt hus trenger også tre linjer i `HUSTULL`,
+  og en ny figur en stemme i `STEMME`. Figurene står minst 52 px fra nærmeste dør, ellers kjemper de om stripa.
+- Pila følger veien (`veiviser()`), ikke luftlinja. En ny ting som sperrer, må ikke stenge en dør: `test-verden.js` går dit pila peker.
 - Biler og fotgjengere er pynt. De sperrer aldri veien, og står stille med redusert bevegelse. Hus og ting med navn står utenfor kjørebanen.
-- Musikken er noter i `TEMA`: åtte takter, og hver takt går opp i åtte åttendedeler. Bare egne melodier.
+- Musikken er noter i `TEMA`, i formen A A' B A' (32 takter), og hver takt går opp i åtte åttendedeler. Bare egne melodier.
 - Severdigheter bør vise en tilstand, som klokketårnet og tickersøyla. Tegnebudsjettet måles i `test-verden.js`.
 - Behold nødutgangen i `oppdater()` *før* akse-testene, og vaktposten i `start()`. Uten dem kan spilleren sitte fast i en vegg.
 
