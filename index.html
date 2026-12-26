@@ -1379,8 +1379,8 @@ const PROPS=[
   {t:'tre',    x:1470,y:1120,r:30, navn:'RENTETREET'},
   {t:'tavle',  x:1790,y:1360,r:24, navn:'OPPSLAGSTAVLA'},
   {t:'benk',   x:1700,y:1100,r:16,navn:'BENKEN'},{t:'benk',x:1560,y:1400,r:16,navn:'BENKEN'},
-  {t:'lykt',   x:1400,y:1050,r:9}, {t:'lykt',x:1850,y:1050,r:9},
-  {t:'lykt',   x:1400,y:1450,r:9}, {t:'lykt',x:1850,y:1450,r:9},
+  {t:'lykt',   x:1430,y:1050,r:9}, {t:'lykt',x:1760,y:1050,r:9},
+  {t:'lykt',   x:1430,y:1450,r:9}, {t:'lykt',x:1820,y:1450,r:9},
   {t:'busk',   x:900, y:1650,r:14},{t:'busk',x:1150,y:1980,r:14},
   {t:'busk',   x:600, y:600, r:14},{t:'busk',x:1150,y:700, r:14},
   {t:'busk',   x:2850,y:400, r:14},{t:'busk',x:2200,y:480, r:14},
@@ -1401,7 +1401,7 @@ const PROPS=[
   {t:'bjorn', x:2320,y:1420,r:30, navn:'BJØRNEN'},
   {t:'ticker',x:2830,y:1420,r:16, navn:'TICKERSØYLA'},
   {t:'tiger', x:1420,y:2060,r:28, navn:'TIGEREN'},
-  {t:'klokke',x:1810,y:1060,r:20, navn:'KLOKKETÅRNET'},
+  {t:'klokke',x:1810,y:1098,r:20, navn:'KLOKKETÅRNET'},
   {t:'rentesoyle',x:1410,y:1300,r:16, navn:'RENTESØYLA'},
 
   // ── BYMØBLER, ett vokabular per bydel ────────────────────────────────────
@@ -1415,6 +1415,48 @@ const PROPS=[
   {t:'maake', x:1560,y:1215,r:9, navn:'MÅKA'},
   {t:'sykkel', x:915,y:2075,r:11,navn:'SYKKELEN'}                  // klar av kort 4
 ];
+
+// Småting uten `navn`: [type, radius, variant, steder]. De gir bydelene liv og svarer ikke på mellomrom. Stedene er regnet ut så
+// ingen av dem dekker et kort, en dør, en figur eller en annen ting, og test-verden.js måler det på nytt.
+const SMAATING=[
+  ['parasoll',18,0,[[1130,2076],[1215,1860]]],
+  ['parasoll',18,1,[[1010,2060]]],
+  ['handlevogn',10,undefined,[[620,2060],[350,2150],[1620,2060],[2560,2120]]],
+  ['skilt',8,['KAFFE','OG ANGER'],[[930,1900]]],
+  ['planter',15,undefined,[[620,1700],[900,1720],[680,1250],[960,1250],[280,1330],[2380,690],[2640,690],[1560,1090],[1500,1300],[1760,1260],[2050,1290],[2470,1260],[2928,1200]]],
+  ['due',5,undefined,[[700,2070],[1050,2120],[1022,2134],[560,1440],[590,1450],[620,1436],[1644,860],[2400,800],[2432,790],[1660,1370],[1690,1380],[1560,1340],[1540,1160],[2180,1440],[2210,1452],[2388,1460],[2480,1330],[2800,1240],[2820,1270]]],
+  ['benk',16,undefined,[[540,1740],[600,1400],[1090,1360],[2290,850],[2560,850],[2480,270],[2860,1160]]],
+  ['skilt',8,['ALT PÅ SALG','UNNTATT DEG'],[[300,2040]]],
+  ['hekk',12,undefined,[[720,700],[768,700],[886,700],[934,700],[982,700],[1030,700],[1078,700],[640,330],[640,364]]],
+  ['postkasser',14,undefined,[[860,682]]],
+  ['nisse',5,undefined,[[960,740],[1000,742],[610,540],[2960,600]]],
+  ['skilt',8,['TIL SALGS','IGJEN'],[[1022,866]]],
+  ['skilt',8,['VI SELGER','UTSIKT TIL','ANDRES HUS'],[[640,380]]],
+  ['bytre',9,2,[[850,790],[940,850],[1060,330],[560,350],[246,680],[810,892],[1150,892]]],
+  ['busk',14,2,[[700,790],[960,480]]],
+  ['skilt',8,['LÅN NÅ!','GRÅT SENERE'],[[988,1440]]],
+  ['papir',8,0,[[540,1360],[2560,1990]]],
+  ['papir',9,2,[[1602,884],[1721,308]]],
+  ['papir',9,1,[[1720,560],[1560,300]]],
+  ['papir',9,0,[[1380,610],[1500,300]]],
+  ['arkivskap',12,undefined,[[1720,378],[1380,700]]],
+  ['kikkert',9,undefined,[[2450,850],[2640,270]]],
+  ['bytre',9,1,[[2330,440],[2720,450],[2850,560],[2060,520],[1210,2172],[246,1600],[246,1980],[2954,390],[1480,892],[1800,892],[2630,892],[1490,1492],[1770,1492],[1376,530],[1376,1170],[1376,1390],[1224,1670],[1224,1970],[1874,290],[1874,570],[2026,680],[1874,1010],[1874,1280]]],
+  ['skilt',8,['UTSIKT TIL','NESTE FREDAG'],[[2560,780]]],
+  ['avisstativ',9,undefined,[[2160,1358],[2480,1200],[2860,1280]]],
+  ['skilt',8,['SOLGT','FOR TIDLIG'],[[2470,1420]]],
+  ['reklame',26,[0,'LÅN TIL LÅNET','DU ALT HAR','KVIKKLÅN AS'],[[1790,1830]]],
+  ['reklame',26,[1,'NOEN VINNER','ALLTID!','- KASINOET'],[[2410,1960]]],
+  ['reklame',26,[2,'BLI DIN EGEN','SJEF SIN SJEF','SIN SJEF'],[[2820,1960]]],
+  ['baal',10,undefined,[[1440,1960],[2896,2047],[2380,1770]]],
+  ['esker',12,undefined,[[1430,1800],[1750,2000],[2372,1821],[2480,2070]]],
+  ['dekk',9,undefined,[[1405,1880],[2790,2060],[2030,1900]]],
+  ['dodtre',9,undefined,[[1740,1700],[2450,1690],[2852,2096],[2110,2120],[1620,2172],[2000,2172],[2320,2172],[2954,1740],[1874,1730]]],
+  ['skilt',8,['GRATIS RÅD','DYRT Å FØLGE'],[[1530,2040]]],
+  ['bytre',9,0,[[290,2172],[640,2172],[980,2172],[246,530],[246,1170],[246,1830],[2954,1020],[2954,1290],[230,892],[220,1492],[490,1492],[1220,1492],[2130,1492],[1224,370],[1224,850],[1224,1020],[1224,1280]]],
+  ['gran',9,undefined,[[2954,560],[2190,892],[2500,892],[2820,892]]]
+];
+SMAATING.forEach(([t,r,v,steder])=>steder.forEach(([x,y])=>PROPS.push(v===undefined?{t,x,y,r}:{t,x,y,r,v})));
 
 // Lyktestolper langs alle gatene, generert fra GATER. Før sto det ti stykker i
 // hele byen, og fem av åtte bydeler hadde ingen — inkludert Bakgata, den
@@ -1442,6 +1484,8 @@ function iKryss(g,langs,luft){ const v=g.w>g.h;
 
 // Kollisjon: bygninger blokkerer, med litt margin. Rekvisitter blokkerer i radius.
 // Kanten av verden blokkerer også.
+// Små ting går du forbi: de skal pynte, aldri stenge.
+const GAAFORBI=new Set(['lykt','kum','soppel','due','nisse','skilt','papir','avisstativ','esker','dekk','handlevogn','kikkert']);
 function blokkert(x,y,m){
   m=m||14;
   if (x<140||y<140||x>VW-140||y>VH-140) return true;
@@ -1457,7 +1501,7 @@ function blokkert(x,y,m){
     }
   }
   for (const p of PROPS){
-    if (p.t==='lykt'||p.t==='kum'||p.t==='soppel') continue;   // gå forbi
+    if (GAAFORBI.has(p.t)) continue;
     if (dist(x,y,p.x,p.y) < p.r+m*0.7) return true;
   }
   return false;
@@ -1591,6 +1635,11 @@ const KORT=[
   {n:40,x:2930,y:1980, t:'Aldri lån for å investere',
    s:'Blir du bedt om å ta opp lån for å «investere mer», er det ikke en investering. Det er sluttfasen av en svindel.'}
 ];
+// Ingen lyktestolpe foran et kort: den flyttes bort langs fortauet.
+PROPS.forEach(l=>{ if (l.t!=='lykt') return;
+  const k=KORT.find(k=>Math.abs(k.x-l.x)<32&&l.y>k.y-18&&l.y-88<k.y+18); if (!k) return;
+  const g=GATER.find(g=>g.w>g.h&&l.y>g.y&&l.y<g.y+g.h), v=l.x>=k.x?1:-1;
+  l.x=k.x+(g&&iKryss(g,k.x+v*32,14)?-v:v)*32; });
 
 // =====================================================================
 //  §6  ROLLEGALLERIET
@@ -5579,7 +5628,264 @@ function bakkeMoenster(g,s){
       g.fillStyle='rgba(0,0,0,.20)'; g.fillRect(s.x+x,s.y+y,b,1.6); g.fillRect(s.x+x,s.y+y,1.6,h);
     }
   }
+  bakkePynt(g,s);
   g.restore();
+}
+// --- tingene i byen, i piksler ---
+// Samme regler som figurene: rutenett, begrenset palett, omriss til slutt, hele skjermpiksler. Hver ting bakes én gang
+// til et eget lerret. Det som viser en tilstand (rentetreet, klokka, tickeren, okse og bjørn), har ett bilde per tilstand.
+const STEIN=['#c3cad2','#9aa2ac','#737b86','#525a65'], VED=['#b98450','#8f5f36','#6b4426','#4c2f1a'], GULL=['#ffe27a','#f0b429','#b57a16'],
+  LOV=['#9bd672','#55ad58','#2f7f4e','#1f5a41'], LOV2=['#c3dc6e','#8bb84a','#5a8a3c','#3b6433'], BAR=['#6fb07a','#3f7f56','#2a5c42','#1c4133'],
+  BRONSE=['#b3a184','#8c7a62','#675848','#4a3f35'], PAAOPP=['#c4e6ff','#5ab0ef','#3a86c0','#265c86'], PAANED=['#ffd0b0','#f08050','#bf5a32','#863c20'];
+// 3×5-skrift: ett oktalt siffer per rad
+const SKRIFT={A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',I:'72227',J:'11152',K:'55655',L:'44447',N:'65555',
+  O:'25552',P:'65644',Q:'25573',R:'65655',S:'34216',T:'72222',U:'55557',V:'55522',X:'55255',Y:'55222',Z:'71247','Æ':'36767','Ø':'35756','Å':'25755',
+  0:'75557',1:'26227',2:'61247',3:'61216',4:'55711',5:'74616',6:'34757',7:'71122',8:'75757',9:'75716','?':'61202','!':'22202','.':'00002',',':'00024','-':'00700',':':'02020','%':'51245'};
+const BRED={M:[17,27,21,17,17],W:[17,17,21,21,10]};                 // disse to trenger fem i bredden
+const skriftBredde=s=>[...s].reduce((a,b)=>a+(BRED[b]?6:4),-1);
+function lagTing(w,h,tegn,fro){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'), r=lagRnd(fro||7);
+  const px=(x,y,b,q,f)=>{ g.fillStyle=f; g.fillRect(x,y,b,q); };
+  const oval=(cx,cy,rx,ry,f)=>{ for (let y=Math.ceil(cy-ry);y<=cy+ry;y++){ const b=Math.floor(rx*Math.sqrt(Math.max(0,1-((y-cy)/(ry+.4))**2))+.3); px(Math.round(cx-b),y,2*b+1,1,f); } };
+  // runde former med lys ovenfra og fra venstre. `ujevn` gir løvverk, 0 gir støpt metall
+  const form=(ov,pal,ujevn)=>{ for (let y=0;y<h;y++) for (let x=0;x<w;x++){ let t=null;
+    for (const [cx,cy,rx,ry] of ov){ const a=(x-cx)/rx, b=(y-cy)/ry; if (a*a+b*b<=1.05) t=-(a*.45+b*.9); }
+    if (t===null) continue; t+=(r()-.5)*(ujevn||0); px(x,y,1,1,pal[t>.55?0:t>.02?1:t>-.55?2:3]); } };
+  const tekst=(s,x,y,f)=>{ for (const b of s){ const m=SKRIFT[b], M=BRED[b];
+    if (M){ for (let q=0;q<5;q++) for (let k=0;k<5;k++) if (M[q]&(16>>k)) px(x+k,y+q,1,1,f); x+=6; continue; }
+    if (b==='Å') px(x+1,y-2,1,1,f);
+    if (m) for (let q=0;q<5;q++) for (let k=0;k<3;k++) if (+m[q]&(4>>k)) px(x+k,y+q,1,1,f); x+=4; } };
+  const midt=(s,cx,y,f)=>tekst(s,Math.round(cx-skriftBredde(s)/2),y,f);
+  tegn({px,oval,form,tekst,midt,r});
+  const im=g.getImageData(0,0,w,h), d=im.data, a=new Uint8Array(w*h);
+  for (let i=0;i<w*h;i++) a[i]=d[i*4+3]>0?1:0;
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++){ const i=y*w+x; if (a[i]) continue;
+    if ((x&&a[i-1])||(x<w-1&&a[i+1])||(y&&a[i-w])||(y<h-1&&a[i+w])){ d[i*4]=21; d[i*4+1]=24; d[i*4+2]=31; d[i*4+3]=255; } }
+  g.putImageData(im,0,0);
+  // gråutgaven, til bydeler som ennå ikke har fått fargene tilbake: tingene sorteres med figurene og tegnes etter `tegnGraatt()`
+  const gr=document.createElement('canvas'); gr.width=w; gr.height=h;
+  for (let i=0;i<d.length;i+=4) d[i]=d[i+1]=d[i+2]=Math.round(.3*d[i]+.59*d[i+1]+.11*d[i+2]);
+  gr.getContext('2d').putImageData(im,0,0); c.graa=gr;
+  return c;
+}
+const sokkel=(o,x,y,b,h)=>{ o.px(x,y,b,h,STEIN[2]); o.px(x,y,b,2,STEIN[1]); o.px(x+b-3,y+2,3,h-2,STEIN[3]); };
+const TING={
+  tre:n=>lagTing(62,70,o=>{                                          // n: 0–24, hvor langt formuen har vokst
+    const v=n/24, r=7+v*15, cx=30, hs=Math.round(9+v*8), b=3+Math.round(v*4), cy=68-hs-r*.75;
+    o.px(cx-7-Math.round(v*5),66,15+Math.round(v*10),3,VED[3]);
+    o.px(cx-(b>>1),68-hs-4,b,hs+3,VED[1]); o.px(cx-(b>>1)+b-1-(v>.4?1:0),68-hs-4,v>.4?2:1,hs+3,VED[2]);
+    if (n<4){ o.px(cx+5,52,2,15,VED[0]); o.px(cx,58,6,1,'#f4f1e8'); }   // et lite tre trenger en pinne
+    o.form([[cx,cy-r*.45,r*.72,r*.62],[cx-r*.6,cy,r*.62,r*.55],[cx+r*.6,cy+r*.05,r*.62,r*.55],[cx,cy+r*.2,r*.7,r*.55]],LOV,.5);
+    for (let i=0;i<n;i++){ const a=i*2.4, d=r*.95*Math.sqrt((i+.6)/25), x=Math.round(cx+Math.cos(a)*d*1.02), y=Math.round(cy-r*.1+Math.sin(a)*d*.78);
+      o.px(x-1,y-1,3,3,GULL[1]); o.px(x-1,y-1,1,2,GULL[0]); o.px(x+1,y+1,1,1,GULL[2]); } },31),
+  statue:()=>lagTing(34,52,o=>{ const {px,oval}=o;
+    sokkel(o,5,38,24,10); px(2,47,30,4,STEIN[2]); px(2,47,30,1,STEIN[1]); px(11,41,11,4,GULL[2]); px(12,42,9,1,GULL[1]);
+    px(11,22,12,16,STEIN[1]); px(19,22,4,16,STEIN[2]); px(10,33,14,5,STEIN[1]); px(19,33,5,5,STEIN[2]); px(16,24,1,13,STEIN[3]);
+    px(12,12,10,10,STEIN[1]); px(12,12,6,3,STEIN[0]); px(19,13,3,9,STEIN[2]); px(14,16,1,2,STEIN[3]); px(18,16,1,2,STEIN[3]); px(15,20,3,1,STEIN[3]);
+    px(23,20,3,5,STEIN[2]); px(24,12,3,9,STEIN[1]); oval(26,8,4,4,GULL[1]); px(23,6,2,4,GULL[0]); px(26,6,1,5,GULL[2]);   // mynten han aldri brukte
+    oval(9,29,4,3,'#d79aa4'); px(5,28,1,2,'#b06a78'); px(8,26,3,1,'#5a3a44'); px(7,32,1,2,'#b06a78'); px(11,32,1,2,'#b06a78'); px(10,24,3,5,STEIN[2]);
+    px(13,8,6,4,'#7f8ca6'); px(11,9,2,2,'#5f6b84'); px(18,6,3,4,'#5f6b84'); px(21,7,1,1,GULL[1]); px(19,7,1,1,'#ffffff'); px(13,12,2,3,'#f4f4f6'); }),
+  tavle:()=>lagTing(36,36,({px})=>{
+    px(4,8,3,26,VED[2]); px(29,8,3,26,VED[2]); px(3,8,30,20,VED[1]); px(5,10,26,16,'#c9a06a');
+    px(1,4,34,3,'#c0483e'); px(3,2,30,2,'#d8665a'); px(1,7,34,1,'#8a2f2a');
+    px(6,11,7,8,'#f4f1e8'); px(7,13,5,1,'#8b93a0'); px(7,15,4,1,'#8b93a0'); px(9,11,1,1,'#d8394a');
+    px(14,12,6,6,'#ffe27a'); px(15,14,4,1,'#8a6a2a'); px(17,12,1,1,'#3f7fd0'); px(21,11,9,6,'#a9cfe6'); px(22,15,2,1,'#2f5f8a'); px(24,14,2,1,'#2f5f8a'); px(26,12,2,2,'#2f5f8a');
+    px(7,20,8,5,'#f29ab8'); px(8,22,6,1,'#8a3a5a'); px(17,19,6,6,'#f4f1e8'); px(18,21,4,1,'#8b93a0'); px(18,23,3,1,'#8b93a0'); px(25,18,5,7,'#9bd672'); px(26,20,3,1,'#2c5a3a'); }),
+  benk:()=>lagTing(34,18,({px})=>{
+    px(2,2,30,3,VED[0]); px(2,4,30,1,VED[2]); px(2,6,30,3,VED[1]); px(2,8,30,1,VED[2]); px(4,2,2,14,'#4b535e'); px(28,2,2,14,'#4b535e');
+    px(1,10,32,3,VED[0]); px(1,12,32,1,VED[2]); px(3,13,2,4,'#39404a'); px(29,13,2,4,'#39404a'); }),
+  lykt:tent=>lagTing(14,42,({px})=>{
+    px(4,38,6,3,'#4b535e'); px(5,36,4,2,'#5f6874'); px(6,14,2,23,'#5f6874'); px(7,14,1,23,'#454d58'); px(4,13,6,1,'#5f6874');
+    px(4,5,6,8,tent?'#ffe7a8':'#8fa0b2'); px(5,6,2,6,tent?'#ffffff':'#b9c7d4'); px(3,3,8,2,'#454d58'); px(5,1,4,2,'#5f6874'); }),
+  busk:v=>lagTing(22,17,o=>{ o.form([[7,9,6,6],[14,10,6,5.5],[10,8,5,6]],LOV,.6);
+    const f=['#e0524f','#f3d35c','#f29ab8'][v]; [[5,8],[10,5],[14,9],[9,12],[17,11]].forEach(([x,y])=>o.px(x,y,2,2,f)); },11+v),
+  gran:()=>lagTing(30,46,({px,r})=>{ px(13,38,4,7,VED[2]); px(16,38,1,7,VED[3]);
+    [[4,11,5],[11,14,8],[19,15,11],[27,13,13]].forEach(([y,h,b])=>{ for (let q=0;q<h;q++){ const w=Math.max(1,Math.round((q+1)/h*b)-(q===h-1?0:q%4===3?1:0));
+      px(15-w,y+q,w*2,1,q>h-4?BAR[3]:BAR[2]); px(15-w,y+q,Math.max(1,Math.round(w*.9)),1,q>h-4?BAR[2]:BAR[1]); if (q<h-3&&w>2) px(15-w+1,y+q,2,1,BAR[0]); } });
+    for (let i=0;i<9;i++) px(6+Math.floor(r()*18),30+Math.floor(r()*8),2,1,BAR[3]); }),
+  bytre:v=>lagTing(36,48,o=>{ const {px,form}=o;
+    px(12,44,12,3,'#5b4632'); px(16,28,4,17,VED[1]); px(19,28,1,17,VED[3]); px(13,30,4,2,VED[2]);
+    form([[18,9,9,8],[10,16,9,8],[26,17,9,8],[18,21,11,9]],v===1?LOV2:LOV,.55);
+    if (v===2) [[9,12],[17,6],[25,12],[13,21],[21,17],[28,20],[20,26]].forEach(([x,y])=>{ px(x,y,3,3,'#d8394a'); px(x,y,1,1,'#ffb0a8'); }); },21+v),
+  dodtre:()=>lagTing(34,44,({px})=>{ const M='#6a5f58', D='#4a423e'; px(11,41,13,2,'#4c4038'); px(15,18,4,24,M); px(18,18,1,24,D);
+    [[13,20,2,2],[11,17,2,4],[9,13,2,5],[7,10,2,3],[12,12,1,5],[19,23,3,2],[22,19,2,5],[24,15,2,5],[26,11,1,5],[22,14,1,5],[16,8,2,11],[14,4,2,5],[18,5,2,5],[20,2,1,4]].forEach(q=>px(...q,M));
+    px(21,24,1,3,'#c9ced6'); px(19,26,6,4,'#e6eaf0'); px(20,27,3,1,'#9aa6b4'); }),                          // en pose har satt seg fast
+  soppel:()=>lagTing(20,24,({px})=>{ px(3,9,13,13,'#4f7a5e'); px(12,9,4,13,'#3a5c47'); [5,8,11].forEach(x=>px(x,11,1,9,'#3a5c47'));
+    px(4,4,9,5,'#e8dcc0'); px(5,6,5,1,'#c0483e'); px(12,5,3,3,'#f3d35c'); px(14,8,2,6,'#f3d35c'); px(1,8,8,2,'#6b9a7c'); }),
+  postkasse:()=>lagTing(16,28,({px})=>{ px(6,19,4,8,'#4b535e'); px(2,3,12,17,'#d8394a'); px(3,2,10,1,'#f0675f'); px(11,3,3,17,'#a92a3a'); px(4,6,8,2,OMRISS);
+    px(4,10,7,5,'#f4f1e8'); px(5,11,1,1,'#a92a3a'); px(9,11,1,1,'#a92a3a'); px(6,12,3,1,'#a92a3a'); px(5,3,5,4,'#f4f1e8'); }),
+  kum:()=>lagTing(16,10,({px,oval})=>{ oval(7,4,6,3,'#4a515b'); px(4,3,7,1,'#6b737d'); px(3,5,9,1,'#6b737d'); }),
+  okse:paa=>lagTing(48,42,o=>{ const {px,form}=o, P=paa?PAAOPP:BRONSE, H=paa?'#ffffff':'#e8e2cf';
+    sokkel(o,3,31,42,9); px(23,33,2,1,GULL[0]); px(22,34,4,1,GULL[0]); px(21,35,6,1,GULL[0]); px(23,36,2,3,GULL[0]);   // pil opp
+    px(10,22,5,9,P[2]); px(16,23,4,8,P[3]); px(28,22,5,9,P[2]); px(34,23,4,8,P[3]);
+    form([[17,17,11,8],[28,15,10,10],[38,18,6,6]],P,0);
+    px(41,20,4,4,P[1]); px(43,23,1,2,GULL[1]); px(39,16,2,2,OMRISS); px(39,16,1,1,'#ffffff');
+    [[33,11,2,3],[32,7,2,4],[33,4,2,3],[41,11,2,3],[43,7,2,5],[42,4,2,3]].forEach(q=>px(...q,H));
+    px(5,12,2,5,P[2]); px(3,7,2,6,P[2]); px(2,3,4,4,P[3]); }),
+  bjorn:paa=>lagTing(48,42,o=>{ const {px,form}=o, P=paa?PAANED:BRONSE;
+    sokkel(o,3,31,42,9); px(23,33,2,3,GULL[0]); px(21,36,6,1,GULL[0]); px(22,37,4,1,GULL[0]); px(23,38,2,1,GULL[0]);   // pil ned
+    px(34,22,6,9,P[2]); px(27,23,5,8,P[3]); px(18,22,6,9,P[2]);
+    form([[30,16,13,10],[20,15,10,10],[12,12,8,7]],P,0);
+    px(5,3,4,4,P[2]); px(14,2,4,4,P[2]); px(6,4,2,2,P[3]); px(15,3,2,2,P[3]);
+    px(3,13,7,5,P[0]); px(3,13,3,2,OMRISS); px(8,10,2,2,OMRISS); px(8,10,1,1,'#ffffff'); px(8,19,6,8,P[1]); px(7,25,2,3,'#f4f1e8'); px(10,26,2,3,'#f4f1e8'); px(13,25,1,3,'#f4f1e8'); }),
+  tiger:()=>lagTing(48,36,o=>{ const {px,form}=o, P=['#ffc46a','#e8923a','#b9682a','#7f431c'], S='#2a1c18';
+    sokkel(o,4,27,40,8); px(11,19,5,8,P[1]); px(17,20,4,7,P[2]); px(28,19,5,8,P[1]); px(34,20,3,7,P[2]);
+    form([[16,14,10,7],[26,14,10,7],[36,11,7,7]],P,0);
+    px(4,12,4,2,P[1]); px(2,6,3,8,P[1]); px(2,4,4,3,S); px(3,9,2,1,S);
+    px(31,2,3,4,P[1]); px(39,2,3,4,P[1]); px(38,13,6,4,'#fff3dc'); px(42,12,2,2,S);
+    [[10,8,2,6],[15,7,2,7],[20,7,2,6],[25,7,2,7],[12,20,3,1],[29,21,3,1],[33,8,2,2],[36,4,2,3]].forEach(q=>px(...q,S));
+    px(35,9,8,3,OMRISS); px(36,9,2,1,'#7a8698'); px(40,9,2,1,'#7a8698');                                       // solbriller, selv om natta
+    px(30,17,8,2,GULL[1]); px(33,19,3,3,GULL[0]); }),
+  klokke:()=>lagTing(29,56,o=>{ const {px,oval}=o;
+    px(2,50,25,5,STEIN[2]); px(2,50,25,1,STEIN[0]); px(5,10,19,41,STEIN[1]); px(19,10,5,41,STEIN[2]); px(5,30,19,2,STEIN[3]);
+    [[7,34,4,2],[14,37,5,2],[8,41,4,2],[16,45,4,2]].forEach(q=>px(...q,STEIN[2]));
+    px(11,40,7,10,VED[2]); px(12,41,2,8,VED[1]); for (let q=0;q<7;q++) px(11-q,3+q,7+2*q,1,q%2?'#3f8f7e':'#55ab97'); px(13,1,3,2,GULL[1]);
+    oval(14,20,8,8,'#7a5a2a'); oval(14,20,7,7,'#fbf4df'); px(14,13,1,1,OMRISS); px(14,27,1,1,OMRISS); px(7,20,1,1,OMRISS); px(21,20,1,1,OMRISS); }),
+  rentesoyle:()=>lagTing(28,54,o=>{ const {px,tekst}=o, TOPP=.08, H=40, n=Math.round(clamp(SATSER.styringsrente/TOPP,0,1)*H);
+    sokkel(o,2,46,24,7); px(5,3,11,43,STEIN[2]); px(6,4,2,41,STEIN[0]); px(7,5,7,H,'#232a33');
+    px(7,5+H-n,7,n,GULL[1]); px(7,5+H-n,2,n,GULL[0]); px(12,5+H-n,2,n,GULL[2]); px(7,5+H-n,7,1,'#ffffff');
+    for (let i=0;i<=4;i++){ const y=5+Math.round(H*(1-i/4)); px(16,y-(i?0:1),3,1,'#e6eaf0'); if (i) tekst(String(Math.round(TOPP*25*i)),20,y-(i===4?1:2),'#ffffff'); } }),
+  ticker:(tall,opp)=>lagTing(Math.max(27,tall.length*4+9),44,o=>{ const {px,midt}=o, w=Math.max(27,tall.length*4+9), F=opp?'#5ab0ef':'#f08050', m=w>>1;
+    px(m-7,38,15,5,STEIN[2]); px(m-7,38,15,1,STEIN[0]); px(m-3,26,7,13,STEIN[3]); px(m-3,26,2,13,STEIN[2]);
+    px(1,2,w-2,25,'#2b323c'); px(1,2,w-2,1,'#5f6874'); px(3,5,w-6,9,F); midt(tall,m+.5,7,'#0d1117');
+    for (let q=0;q<5;q++) px(m-(opp?q:4-q),17+q,2*(opp?q:4-q)+1,1,F); px(m-1,opp?22:15,3,2,F); }),
+  // --- bymøbler ---
+  pullert:()=>lagTing(10,16,({px})=>{ px(2,4,6,11,STEIN[1]); px(6,4,2,11,STEIN[2]); px(3,1,4,3,STEIN[0]); px(2,7,6,2,'#d8394a'); }),
+  planter:()=>lagTing(28,21,o=>{ const {px,form}=o; form([[8,8,6,6],[14,6,6,5],[20,8,6,6]],LOV,.6); px(2,11,24,9,VED[1]); px(2,11,24,2,VED[0]); px(2,15,24,1,VED[3]); px(22,11,4,9,VED[2]);
+    [['#f29ab8',5,5],['#f3d35c',11,3],['#ffffff',17,5],['#f29ab8',21,4],['#e0524f',14,8]].forEach(([f,x,y])=>{ px(x-1,y,3,1,f); px(x,y-1,1,3,f); }); }),
+  sperreband:()=>lagTing(38,24,({px})=>{ [5,30].forEach(x=>{ px(x,8,3,15,'#8d959d'); px(x-2,21,7,2,'#5f6874'); px(x,3,3,4,GULL[1]); px(x,3,1,2,GULL[0]); });
+    [8,15].forEach(y=>{ px(1,y,36,5,'#f4f1e8'); for (let x=1;x<37;x+=8) for (let q=0;q<5;q++) px(Math.min(33,x+q),y+4-q,Math.min(4,37-x-q),1,'#d8394a'); }); }),
+  sykkelstativ:()=>lagTing(32,14,({px})=>{ [2,9,16,23].forEach(x=>{ px(x,3,2,10,STEIN[1]); px(x+4,3,2,10,STEIN[2]); px(x,2,6,2,STEIN[0]); }); px(1,11,30,2,STEIN[3]); }),
+  container:()=>lagTing(46,34,({px,midt})=>{ px(5,6,17,10,'#f4f1e8'); midt('X100',13.5,8,'#d8394a'); px(24,3,8,12,'#8a5ab8'); px(25,5,6,1,'#c9a8ea'); px(34,8,7,6,VED[0]);
+    px(2,13,42,17,'#3f7f6a'); px(2,13,42,3,'#5ba38a'); [8,15,22,29,36].forEach(x=>px(x,17,2,13,'#2c5c4d')); px(2,27,42,3,'#2c5c4d'); px(5,30,5,3,'#2a2f38'); px(36,30,5,3,'#2a2f38'); }),
+  busstopp:()=>lagTing(48,46,({px,midt})=>{ px(4,14,40,28,'#7fa3b8'); px(6,16,10,24,'#a9cfe6'); px(20,16,3,24,'#a9cfe6'); px(3,12,2,32,'#4b535e'); px(43,12,2,32,'#4b535e');
+    px(1,10,46,4,'#39404a'); px(1,10,46,1,'#6b737d'); px(6,1,36,9,'#f0b429'); midt('OM LITT',24.5,3,OMRISS);
+    px(8,33,32,3,VED[1]); px(8,33,32,1,VED[0]); px(10,36,2,7,'#39404a'); px(36,36,2,7,'#39404a');
+    const B='#f4f1e8'; px(26,17,7,6,B); px(27,23,5,1,B); px(27,19,2,2,OMRISS); px(31,19,1,2,OMRISS); px(29,24,1,8,B); [25,27,29].forEach(y=>px(27,y,5,1,B)); px(25,25,1,6,B); px(33,25,1,6,B);
+    px(27,32,6,1,B); px(26,33,2,8,B); px(32,33,2,8,B); px(25,41,3,1,B); px(32,41,3,1,B); }),             // han rakk nesten den forrige
+  sykkel:()=>lagTing(30,21,({px,oval})=>{ [7,22].forEach(x=>{ oval(x,14,5,5,'#39404a'); oval(x,14,3,3,'#aeb6bf'); px(x,11,1,7,'#737b86'); px(x-3,14,7,1,'#737b86'); });
+    const F='#e0524f'; px(9,6,11,2,F); for (let q=0;q<7;q++){ px(9-(q>>2),7+q,2,1,F); px(19-q,7+q,2,1,F); px(20+(q>>1),5+q,2,1,F); } px(8,13,6,2,F); px(6,3,6,2,OMRISS); px(8,4,1,3,'#737b86'); px(19,2,5,2,'#5f6874'); px(20,3,1,3,'#5f6874'); }),
+  kort:b=>lagTing(16,20,({px})=>{ const w=[12,8,2,8][b], x=8-w/2;                                               // fire bilder: det snur seg
+    px(x,2,w,16,GULL[1]); px(x,2,w,1,GULL[0]); px(x,2,1,16,GULL[0]); px(x+w-1,3,1,15,GULL[2]); px(x,17,w,1,GULL[2]); if (b===2) return;
+    if (b===3){ px(x+2,5,w-4,10,GULL[2]); return; }
+    px(x+2,4,w-4,5,'#fff6d8'); px(7,5,2,3,GULL[2]); px(x+2,11,w-4,1,'#7a4e12'); px(x+2,13,w-4,1,'#7a4e12'); px(x+2,15,w>8?5:3,1,'#7a4e12'); }),
+  // --- småting uten navn: pynt som ikke svarer på mellomrom ---
+  parasoll:v=>lagTing(44,48,({px})=>{ const F=v?'#3f7fd0':'#d8394a';
+    px(21,14,2,30,'#e6eaf0'); px(12,31,20,3,VED[0]); px(12,33,20,1,VED[2]); px(16,43,12,3,STEIN[2]); px(15,27,4,4,'#ffffff'); px(19,28,1,2,'#ffffff'); px(15,27,4,1,'#6b4426'); px(26,28,4,3,'#e8b56a');
+    px(4,34,7,2,VED[1]); px(4,36,1,8,VED[3]); px(10,36,1,8,VED[3]); px(33,34,7,2,VED[1]); px(33,36,1,8,VED[3]); px(39,36,1,8,VED[3]);
+    for (let y=0;y<13;y++){ const b=Math.min(20,4+Math.round(Math.sqrt(y)*4.9)); for (let x=-b;x<b;x++) px(22+x,2+y,1,1,Math.floor((x/b+1)*3.5)%2?'#f4f1e8':F); }
+    for (let x=2;x<42;x+=6) px(x,15,4,2,Math.floor((x-2)/6)%2?'#f4f1e8':F); }),
+  hekk:()=>lagTing(28,20,o=>{ const {px,r}=o; px(1,3,26,16,LOV[2]); px(1,2,26,5,LOV[1]); px(1,16,26,3,LOV[3]);
+    for (let i=0;i<46;i++) px(1+Math.floor(r()*25),2+Math.floor(r()*15),2,1,LOV[Math.floor(r()*4)]); }),
+  postkasser:()=>lagTing(34,25,({px})=>{ px(4,14,2,10,VED[2]); px(28,14,2,10,VED[2]); px(1,13,32,2,VED[1]);
+    ['#4f7fc9','#e0524f','#f0b429','#6aa84f'].forEach((f,i)=>{ const x=2+i*8; px(x,5,6,8,f); px(x,5,6,1,mork(f,1.3)); px(x+4,6,2,7,mork(f)); px(x+1,7,3,1,OMRISS); });
+    px(10,2,5,5,'#f4f1e8'); px(12,1,4,5,'#ffffff'); px(19,9,2,2,'#f4f1e8'); }),                              // én av dem åpner aldri posten
+  nisse:()=>lagTing(12,17,({px})=>{ px(5,1,2,2,'#d8394a'); px(4,3,4,2,'#d8394a'); px(3,5,6,2,'#d8394a'); px(4,7,4,2,'#efc49a'); px(3,9,6,3,'#f4f4f6'); px(3,11,6,4,'#3f7fd0'); px(5,10,2,3,'#f4f4f6'); px(3,15,2,1,'#2a2320'); px(7,15,2,1,'#2a2320'); }),
+  skilt:(...l)=>{ const w=Math.max(...l.map(skriftBredde))+8, h=l.length*7+4; return lagTing(w,h+10,({px,midt})=>{
+    px(4,h,2,9,VED[2]); px(w-6,h,2,9,VED[2]); px(1,1,w-2,h,'#f4f1e8'); px(1,h-1,w-2,2,'#c9bfa8'); l.forEach((s,i)=>midt(s,w/2,3+i*7,i?'#d8394a':'#1f2d52')); }); },
+  reklame:(v,...l)=>{ const w=Math.max(...l.map(skriftBredde))+12, F=['#8a2f5a','#2a5a8a','#2f6a4a'][v]; return lagTing(w,46,({px,midt})=>{
+    px(10,28,3,17,'#5f6874'); px(w-13,28,3,17,'#5f6874'); px(1,5,w-2,25,'#39404a'); px(3,7,w-6,21,F); px(3,7,w-6,1,mork(F,1.4)); px(3,24,w-6,4,mork(F));
+    l.forEach((s,i)=>midt(s,w/2,9+i*7,i===l.length-1?'#ffffff':'#ffe27a')); for (let x=8;x<w-8;x+=12){ px(x,2,4,2,'#ffe7a8'); px(x+1,4,1,1,'#5f6874'); } }); },
+  avisstativ:()=>lagTing(22,26,({px,midt})=>{ px(3,22,2,3,'#2a2f38'); px(17,22,2,3,'#2a2f38'); px(2,8,18,14,'#3f7fd0'); px(16,8,4,14,'#2f5f9f'); px(4,1,14,9,'#f4f1e8'); midt('UFF',11,2,OMRISS); px(5,8,11,1,'#9aa2ac');
+    px(4,12,11,7,'#f4f1e8'); px(5,13,9,2,OMRISS); px(5,16,4,2,'#9aa2ac'); px(10,16,4,1,'#9aa2ac'); }),
+  due:b=>lagTing(14,12,({px})=>{ const G='#8e9ab2', M='#66728c';                                               // 0 står, 1 pikker, 2 og 3 flakser
+    if (b<2){ px(3,5,6,4,G); px(1,5,3,2,M); px(4,6,4,2,M); if (b){ px(8,7,3,3,M); px(11,9,1,1,GULL[1]); } else { px(8,2,3,4,M); px(8,5,3,1,'#5fb0a0'); px(9,3,1,1,'#ffffff'); px(11,4,1,1,GULL[1]); } px(5,9,1,2,'#e0846a'); px(7,9,1,2,'#e0846a'); }
+    else { px(3,5,7,3,G); px(9,4,3,3,M); px(12,5,1,1,GULL[1]); b===2?(px(4,1,4,4,M),px(3,1,2,2,G)):px(3,8,5,3,M); } }),
+  papir:v=>{ const n=[5,9,14][v]; return lagTing(26,n*2+13,o=>{ const {px,r}=o;
+    for (let i=0;i<n;i++){ const y=n*2+10-i*2, x=4+Math.round(Math.sin(i*.55+v)*2+r()*1.4), f=i%5===3?['#d8394a','#3f7fd0','#f0b429'][(i+v)%3]:i%2?'#ffffff':'#e3ddcc'; px(x,y,17,2,f); px(x+14,y,3,2,mork(f,.85)); }
+    const y=n*2+11-n*2, x=9; v?(px(x,y-4,5,5,'#c98fb8'),px(x+5,y-3,2,3,'#c98fb8'),px(x,y-4,5,1,'#4c2f1a')):px(x-2,y-1,9,2,'#f4f4f6'); },40+v); },
+  arkivskap:()=>lagTing(24,34,({px})=>{ px(4,8,16,25,'#8b98a5'); px(16,8,4,25,'#6b7783'); px(5,9,11,7,'#a5b2be'); px(9,12,4,1,OMRISS); px(5,25,11,7,'#a5b2be'); px(9,28,4,1,OMRISS);
+    px(2,17,17,8,'#a5b2be'); px(2,17,17,1,'#c3cad2'); px(8,20,4,1,OMRISS); px(3,12,4,5,'#ffffff'); px(7,10,5,7,'#f4f1e8'); px(8,12,3,1,'#9aa2ac'); px(13,13,4,4,'#ffe27a'); px(6,3,10,5,'#f4f1e8'); px(7,5,7,1,'#9aa2ac'); }),
+  kikkert:()=>lagTing(20,28,({px})=>{ px(8,14,3,12,STEIN[2]); px(5,25,9,2,STEIN[3]); px(4,7,11,8,'#3f7fd0'); px(4,7,11,2,'#6fa4e4'); px(1,8,3,6,STEIN[1]); px(15,8,3,3,STEIN[3]); px(8,10,3,3,GULL[1]); px(9,11,1,1,OMRISS); }),
+  esker:()=>lagTing(32,24,({px})=>{ const E='#c79a62', D='#a07642', T='#e6cfa0'; px(2,11,15,12,E); px(13,11,4,12,D); px(8,11,3,12,T); px(18,13,12,10,'#d3a870'); px(27,13,3,10,D); px(18,17,9,2,T); px(6,2,13,9,'#b98a52'); px(16,2,3,9,D); px(8,5,5,3,'#f4f1e8'); }),
+  dekk:()=>lagTing(22,21,({px,oval})=>{ [16,11,6].forEach((y,i)=>{ oval(10+(i===1?1:0),y,8,3,'#2f3540'); oval(10+(i===1?1:0),y-1,8,2,'#4a525e'); }); oval(10,5,4,1,'#1b2028'); px(9,1,3,4,'#55ad58'); px(12,2,2,2,'#9bd672'); }),
+  baal:b=>lagTing(18,34,({px})=>{ px(3,16,12,17,'#8a4a34'); px(11,16,4,17,'#64331f'); px(3,20,12,1,'#4c2517'); px(3,27,12,1,'#4c2517'); px(5,23,2,2,'#f0a429'); px(9,30,2,1,'#f0a429');
+    [[4,9,10,7],[5+b,5,5,5],[8-b,2+b,3,4],[11,6+b,2,4]].forEach(q=>px(...q,'#f08030')); px(6,10,6,6,'#ffc84a'); px(7+(b===1?1:0),7,3,4,'#ffc84a'); px(7,12,3,4,'#fff3b8'); }),
+  handlevogn:()=>lagTing(28,23,({px})=>{ px(2,2,4,2,'#d8394a'); px(5,4,2,12,STEIN[2]); px(6,6,20,9,STEIN[1]); [9,13,17,21].forEach(x=>px(x,7,2,7,'#5a626e')); px(6,10,20,1,STEIN[0]); px(8,16,16,2,STEIN[2]); px(9,3,5,4,'#6aa84f'); px(15,2,4,5,'#f0b429'); px(20,4,5,3,'#e8dcc0'); px(8,19,3,3,'#2a2f38'); px(20,19,3,3,'#2a2f38'); })
+};
+const SMALSKYGGE={lykt:6,bytre:20,dodtre:12,gran:17,parasoll:24,reklame:30,due:7,klokke:22};   // de andre får bredden av bildet
+const TINGARK={};
+const tingArk=(t,...v)=>{ const n=t+':'+v.join('|'); return TINGARK[n]||(TINGARK[n]=TING[t](...v)); };
+let tickerNr='';
+function arkForTing(pr){                                            // hvilket bilde viser tingen akkurat nå?
+  switch(pr.t){
+    case 'tre': return tingArk('tre',Math.round(clamp(formue()/2000000,0,1)*24));
+    case 'okse': case 'bjorn': return tingArk(pr.t,severdighetLyser(pr.t));
+    case 'lykt': return tingArk('lykt',nattMengde()>.3&&flimmer(pr)>.1);
+    case 'ticker':{ const n=nf0.format(indeks)+(markedStemning>=0);
+      if (n!==tickerNr){ tickerNr=n; TINGARK.ticker=TING.ticker(nf0.format(indeks).replace(/\s/g,''),markedStemning>=0); }   // bare den siste beholdes
+      return TINGARK.ticker; }
+    case 'baal': return tingArk('baal',REDUSERT?0:Math.floor(spilltid*7+pr.x)%3);
+    default: return tingArk(pr.t,...(pr.v===undefined?[0]:[].concat(pr.v)));
+  }
+}
+// Noen lykter i Bakgata stammer. Deterministisk av posisjonen, så det er alltid de samme som er i stykker.
+function flimmer(pr){
+  if (!pr.flimmer||REDUSERT) return 1;
+  const f=Math.sin(spilltid*7.3+pr.x*0.7)+Math.sin(spilltid*17.1+pr.y*0.3);
+  return f>-0.4 ? 0.55+0.45*clamp(f,0,1) : 0.06;
+}
+// Rammen rundt bildet i verdenskoordinater, på største pikselstørrelse. Sjekkene bruker den til å se om noe dekkes.
+function tingBoks(pr){ if (pr.t==='maake') return {x:pr.x-15,y:pr.y-28,w:36,h:32};
+  const a=arkForTing(pr), k=2; return {x:pr.x-a.width*k/2,y:pr.y+4-a.height*k,w:a.width*k,h:a.height*k}; }
+// Hvor grå er tingen? Samme svar som `tegnGraatt()` gir bakken under den.
+function graattVed(pr){
+  if (pr.sone===undefined) pr.sone=(sonenPaa(pr.x,pr.y)||{}).id||null;
+  if (!pr.sone) return 0;
+  if (blomst&&blomst.sone===pr.sone){ const s=SONER.find(q=>q.id===pr.sone), u=1-Math.pow(1-clamp(blomst.t,0,1),2);
+    if (dist(pr.x,pr.y,blomst.x,blomst.y)>u*Math.hypot(s.w,s.h)) return blomst.fra; }
+  return graahet(pr.sone);
+}
+// Bildet ligger ferdig i riktig størrelse, gråhet og retning, så hver ting koster ett kopieringskall per ramme.
+function ferdigTing(a,S,graa,speil){
+  const g=Math.round(graa*20), n=S*100+g*2+(speil?1:0), m=a.ferdig||(a.ferdig=new Map()); let c=m.get(n); if (c) return c;
+  if (m.size>30) m.clear();
+  c=document.createElement('canvas'); c.width=a.width*S; c.height=a.height*S; const q=c.getContext('2d'); q.imageSmoothingEnabled=false;
+  if (speil){ q.translate(c.width,0); q.scale(-1,1); }
+  q.drawImage(a,0,0,a.width*S,a.height*S); if (g){ q.globalAlpha=g/20; q.drawImage(a.graa,0,0,a.width*S,a.height*S); }
+  m.set(n,c); return c;
+}
+function tegnTing(a,x,y,z,graa,speil){
+  const k=figSkala(z), w=a.width*k, h=a.height*k, X=Math.round((x-w/2)*DPR)/DPR, Y=Math.round((y+4*z-h)*DPR)/DPR;
+  ctx.drawImage(ferdigTing(a,Math.round(k*DPR),graa,speil),X,Y,w,h);
+  return {X,Y,k};
+}
+function tegnKlokkevisere(o){                                       // hele piksler ut fra midten av skiva
+  const t=dogntid()*24, v=(vinkel,l,f)=>{ ctx.fillStyle=f; const s=Math.sin(vinkel*TAU), c=Math.cos(vinkel*TAU);
+    for (let i=0;i<=l;i++) ctx.fillRect(o.X+(14+Math.round(s*i))*o.k,o.Y+(20-Math.round(c*i))*o.k,o.k,o.k); };
+  v(t%1,6,'#d8394a'); v(t/12,4,OMRISS);
+}
+// Flate ting er en del av bakken og koster ingenting mens du spiller.
+const GRAFFITI=[['KJØP HØYT,',1500,1686,40,'#ff7ac8',-.05],['SELG I PANIKK',1528,1728,34,'#ff7ac8',-.05],['JEG VAR RIK I 11 MINUTTER',2215,1690,30,'#7ae0ff',.03],
+  ['BUFFER ER FOR FEIGINGER',2600,2020,28,'#b6f06a',-.03],['(jeg angrer)',2582,2064,22,'#f4f1e8',.02],['RENTA SER DEG',1585,1985,34,'#ffd45e',.04],
+  ['HER LÅ BUFFEREN MIN',2190,2010,26,'#f4f1e8',-.02],['MÅKA VET ALT',2830,1655,30,'#ff9a5a',-.07],['TO THE MÅNEDSSLUTT',2620,1738,28,'#c9a8ff',.03]];
+function sprayTekst(g,s,x,y,st,f,v){                                // harde kanter: hver piksel er enten malt eller ikke
+  const c=document.createElement('canvas'), q=c.getContext('2d'), h=Math.round(st*.75); q.font='italic 900 '+st/2+'px Arial,Helvetica,sans-serif';
+  c.width=Math.ceil(q.measureText(s).width)+8; c.height=h+8; q.font='italic 900 '+st/2+'px Arial,Helvetica,sans-serif'; q.textBaseline='alphabetic'; q.fillStyle=f; q.fillText(s,3,Math.round(st*.5));
+  const im=q.getImageData(0,0,c.width,c.height), d=im.data; for (let i=3;i<d.length;i+=4) d[i]=d[i]>105?255:0; q.putImageData(im,0,0);
+  const r=lagRnd(x+y); for (let i=0;i<s.length/2;i++){ const a=4+Math.floor(r()*(c.width-8)), b=Math.round(st*.5)-1; if (q.getImageData(a,b-1,1,1).data[3]) q.fillRect(a,b,1,2+r()*5); }   // malingen renner
+  g.save(); g.imageSmoothingEnabled=false; g.translate(x,y); g.rotate(v); g.globalAlpha=.55; g.fillStyle=OMRISS; g.drawImage(c,-c.width+1,-c.height+2,c.width*2,c.height*2); g.restore();
+}
+function bakkePynt(g,s){
+  const r=lagRnd(s.x+s.y*3+5), p=(x,y,w,h,f)=>{ g.fillStyle=f; g.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,w,h); };
+  // grusstier fra dørene ut til gata, der underlaget er gress
+  const sti=(x,y,w,h)=>{ p(x-2,y-2,w+4,h+4,'rgba(20,24,20,.30)'); p(x,y,w,h,'#a3957a'); for (let i=0;i<w*h/150;i++) p(x+r()*(w-6),y+r()*(h-4),4,2,r()<.5?'#b8ab8f':'#8a7d64'); };
+  const STIER={start:[[410,1942,840,30],[745,1942,30,238]],bolig:[[430,600,820,30],[790,560,30,40],[485,630,30,26],[800,630,30,270]],pensjon:[[2000,614,980,30],[2500,596,30,24],[2400,644,30,256]]};
+  (STIER[s.id]||[]).forEach(q=>sti(...q));
+  const ark=(x,y,f)=>{ p(x,y,14,18,'rgba(0,0,0,.28)'); p(x-2,y-2,14,18,f||'#e9e4d6'); p(x,y+2,10,2,'#8b93a0'); p(x,y+6,8,2,'#8b93a0'); p(x,y+10,10,2,'#8b93a0'); };
+  const avis=(x,y)=>{ p(x,y+2,26,18,'rgba(0,0,0,.28)'); p(x,y,26,18,'#dcd8cc'); p(x+2,y+2,22,4,'#3a3f48'); p(x+2,y+8,10,8,'#9aa2ac'); p(x+14,y+8,10,2,'#8b8f98'); p(x+14,y+12,8,2,'#8b8f98'); p(x+12,y,2,18,'#bdb8aa'); };
+  if (s.id==='bakgata'){
+    for (let i=0;i<44;i++){ const x=s.x+20+r()*(s.w-40), y=s.y+60+r()*(s.h-90);                    // løpesedler, men ikke oppå det noen har skrevet
+      if (!GRAFFITI.some(q=>Math.abs(x-q[1])<q[0].length*q[3]*.36+20&&Math.abs(y-q[2])<36)) ark(x,y,['#e9e4d6','#f2c14e','#d98ab0','#8fc4e0'][i%4]); }
+    for (let i=0;i<40;i++){ const x=s.x+r()*s.w, y=s.y+r()*s.h; p(x,y,6,4,r()<.5?'#6a8a5a':'#8a5a4a'); p(x+6,y,2,2,'#c9ced6'); }
+    GRAFFITI.forEach(q=>sprayTekst(g,...q));
+    // åstedet: krittstreken rundt en sparegris
+    g.save(); g.strokeStyle='rgba(244,241,232,.75)'; g.lineWidth=3; g.setLineDash([8,5]); g.beginPath(); g.ellipse(2900,1850,34,23,0,0,TAU); g.stroke();
+    g.strokeRect(2858,1842,10,14); g.strokeRect(2882,1872,8,14); g.strokeRect(2910,1872,8,14); g.beginPath(); g.moveTo(2934,1846); g.lineTo(2946,1836); g.stroke(); g.restore();
+  } else if (s.id==='bors'){ for (let i=0;i<13;i++) avis(s.x+30+r()*(s.w-70),s.y+60+r()*(s.h-90));
+    for (let i=0;i<130;i++) p(s.x+r()*s.w,s.y+r()*s.h,r()<.5?6:2,r()<.5?2:4,['#e9e4d6','#8fc4e0','#f2c14e'][i%3]);
+  } else if (s.id==='skatt'){ for (let i=0;i<30;i++) ark(s.x+20+r()*(s.w-40),s.y+60+r()*(s.h-90),i%6===5?'#f2d98a':0);
+  } else if (s.id==='torg'){ g.save(); g.strokeStyle='rgba(255,236,190,.20)'; g.lineWidth=8; [70,112].forEach(q=>{ g.beginPath(); g.arc(1620,1240,q,0,TAU); g.stroke(); }); g.restore(); }
 }
 let bakkeLerret=null;
 function byggBakke(){
@@ -5823,266 +6129,45 @@ function tegnVerden(){
     });
   });
 
-  // rekvisitter
+  // rekvisitter — skyggen og det flate først. Resten sorteres sammen med figurene, så du kan gå bak et tre.
+  const tingNaa=[], flate=[], tz=kam.z, lyser=[];
+  // Én skyggefunksjon for alle rekvisitter, så de snur samtidig med husene. Alle fylles i ett kall til slutt.
+  const skygger=new Path2D();
+  const skygge=(x,y,rx,ry)=>{ const X=x+L.dx*2.1*tz, b=(rx+L.lengde*0.8)*tz;
+    skygger.moveTo(X+b,y+(ry*0.8+L.dy*1.1)*tz); skygger.ellipse(X,y+(ry*0.8+L.dy*1.1)*tz,b,ry*tz,0,0,TAU); };
   PROPS.forEach(pr=>{
-    const p=tilSkjerm(pr.x,pr.y); const z=kam.z;
-    if (p.x<-90||p.y<-90||p.x>W+90||p.y>H+90) return;
-    ctx.save(); ctx.translate(p.x,p.y); ctx.scale(z,z);
-    // Én skyggefunksjon for alle rekvisitter, så de snur samtidig med husene.
-    const skygge=(rx,ry,f)=>{
-      ctx.fillStyle='rgba(0,0,0,'+(L.styrke*(f||1)).toFixed(3)+')';
-      ctx.beginPath();
-      ctx.ellipse(L.dx*2.1,ry*0.8+L.dy*1.1,rx+L.lengde*0.8,ry,0,0,TAU); ctx.fill();
-    };
-    switch(pr.t){
-      case 'tre':{
-        // Rentetreet vokser med formuen — det er hele HUD-en i ett bilde
-        const vokst=clamp(formue()/2000000,0,1);
-        const r=16+vokst*26;
-        ctx.fillStyle='rgba(0,0,0,'+(L.styrke*0.85).toFixed(3)+')'; ctx.beginPath();
-        ctx.ellipse(L.dx*2.2,L.dy*1.6,r*0.9,r*0.34,0,0,TAU); ctx.fill();
-        ctx.fillStyle='#4a3a2a'; ctx.fillRect(-4,-6,8,16);
-        for (let i=0;i<3;i++){
-          ctx.fillStyle=i===0?'#2c7a4f':i===1?'#2fbf7a':'#49d68f';
-          ctx.beginPath();
-          ctx.arc(-r*0.42+i*r*0.42,-10-i*5-vokst*8,r*(0.62-i*0.1),0,TAU); ctx.fill();
-        }
-        if (vokst>0.5 && glodKort) ctx.drawImage(glodKort,-r,-r-16,r*2,r*2);
-        break;}
-      case 'statue':{
-        ctx.fillStyle='rgba(0,0,0,'+(L.styrke*0.9).toFixed(3)+')'; ctx.beginPath();
-        ctx.ellipse(L.dx*2.4,10+L.dy*1.2,26,9,0,0,TAU); ctx.fill();
-        ctx.fillStyle='#3a4048'; rr(ctx,-20,0,40,12,3); ctx.fill();
-        ctx.fillStyle='#8d959d'; rr(ctx,-9,-30,18,32,4); ctx.fill();
-        ctx.beginPath(); ctx.arc(0,-36,8,0,TAU); ctx.fill();
-        ctx.fillStyle='#f0b429'; ctx.beginPath(); ctx.arc(11,-22,5,0,TAU); ctx.fill();
-        break;}
-      case 'tavle':{
-        ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(2,6,30,5);
-        ctx.fillStyle='#5b4a3a'; ctx.fillRect(-16,-22,32,26);
-        ctx.fillStyle='#e8e3d5'; ctx.fillRect(-13,-19,26,20);
-        ctx.fillStyle='#8b93a0';
-        for (let i=0;i<4;i++) ctx.fillRect(-10,-15+i*4.5,20-i*3,1.6);
-        break;}
-      case 'benk':
-        ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fillRect(-14,4,30,4);
-        ctx.fillStyle='#6b5b4a'; ctx.fillRect(-15,-4,30,7);
-        ctx.fillStyle='#5b4b3a'; ctx.fillRect(-15,-11,30,5); break;
-      case 'lykt':{
-        skygge(5,2,0.8);
-        ctx.fillStyle='#39404a'; rr(ctx,-4,-2,8,5,1.5); ctx.fill();
-        ctx.fillStyle='#5b6470'; ctx.fillRect(-1.6,-26,3.2,26);
-        const tent=natt>0.3;
-        ctx.fillStyle=tent?'#ffe0a0':'#59626d';
-        rr(ctx,-4.5,-35,9,10,2.5); ctx.fill();
-        ctx.fillStyle='#39404a'; ctx.beginPath(); ctx.moveTo(-6.5,-34); ctx.lineTo(0,-40); ctx.lineTo(6.5,-34); ctx.closePath(); ctx.fill();
-        break;}
-      case 'busk':
-        ctx.fillStyle='rgba(0,0,0,.24)'; ctx.beginPath();
-        ctx.ellipse(2,5,13,4.5,0,0,TAU); ctx.fill();
-        ctx.fillStyle='#33553c'; ctx.beginPath(); ctx.arc(-4,0,9,0,TAU);
-        ctx.arc(5,-2,8,0,TAU); ctx.fill(); break;
-      case 'gran':
-        ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath();
-        ctx.ellipse(3,8,15,5,0,0,TAU); ctx.fill();
-        ctx.fillStyle='#3a2c1f'; ctx.fillRect(-2.5,0,5,9);
-        for (let i=0;i<3;i++){ ctx.fillStyle=i?'#28563a':'#1f4630';
-          ctx.beginPath(); ctx.moveTo(0,-30+i*10);
-          ctx.lineTo(-14+i*3,2+i*0); ctx.lineTo(14-i*3,2+i*0); ctx.closePath(); ctx.fill(); }
-        break;
-      case 'soppel':
-        ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(-9,4,20,4);
-        ctx.fillStyle='#3f4650'; rr(ctx,-9,-12,18,17,2); ctx.fill();
-        ctx.fillStyle='#2f3640'; ctx.fillRect(-11,-14,22,3); break;
-      case 'postkasse':
-        ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(-6,4,14,4);
-        ctx.fillStyle='#6b3a3a'; rr(ctx,-7,-16,14,20,3); ctx.fill();
-        ctx.fillStyle='#2a1a1a'; ctx.fillRect(-4.5,-11,9,2); break;
-      case 'kum':
-        ctx.strokeStyle='rgba(255,255,255,.13)'; ctx.lineWidth=1.6;
-        ctx.beginPath(); ctx.arc(0,0,8,0,TAU); ctx.stroke(); break;
-
-      // ── SEVERDIGHETENE ──────────────────────────────────────────────────
-      // Oksen og bjørnen står vendt mot hverandre over torget, og DEN ENE
-      // LYSER etter markedStemning. Slik forteller de deg retningen på
-      // markedet på tvers av plassen — og at okse og bjørn er retninger og
-      // ikke dyr, som er hele grunnen til at de står der.
-      case 'okse': case 'bjorn':{
-        const okse=pr.t==='okse';
-        const paa = severdighetLyser(pr.t);
-        ctx.scale(1.22,1.22);                 // størst av alt på torget
-        skygge(26,9,0.95);
-        // sokkel
-        ctx.fillStyle='#3a4048'; rr(ctx,-26,2,52,13,3); ctx.fill();
-        ctx.fillStyle='rgba(255,255,255,.10)'; ctx.fillRect(-26,2,52,3);
-        const brons = paa ? (okse?'#3fd08a':'#e8894f') : '#7d8590';
-        // kropp
-        ctx.fillStyle=brons;
-        ctx.beginPath(); ctx.ellipse(-2,-12,20,11,okse?-0.10:0.06,0,TAU); ctx.fill();
-        // bein
-        ctx.strokeStyle=brons; ctx.lineWidth=4.4; ctx.lineCap='round';
-        ctx.beginPath();
-        ctx.moveTo(-14,-4); ctx.lineTo(-15,2); ctx.moveTo(-7,-4); ctx.lineTo(-6,2);
-        ctx.moveTo(7,-4);   ctx.lineTo(8,2);   ctx.moveTo(14,-4); ctx.lineTo(15,2);
-        ctx.stroke();
-        if (okse){
-          // hode lavt og framover, horn opp — oksen stanger oppover
-          ctx.fillStyle=brons;
-          ctx.beginPath(); ctx.ellipse(19,-14,9,7,-0.3,0,TAU); ctx.fill();
-          ctx.strokeStyle=brons; ctx.lineWidth=3.4; ctx.lineCap='round';
-          ctx.beginPath();
-          ctx.moveTo(23,-19); ctx.quadraticCurveTo(31,-25,29,-34);
-          ctx.moveTo(14,-19); ctx.quadraticCurveTo(19,-27,14,-34);
-          ctx.stroke();
-          // hale opp
-          ctx.lineWidth=2.2; ctx.beginPath();
-          ctx.moveTo(-21,-16); ctx.quadraticCurveTo(-30,-22,-27,-29); ctx.stroke();
-        } else {
-          // hode høyt, snute ned — bjørnen slår nedover
-          ctx.fillStyle=brons;
-          ctx.beginPath(); ctx.ellipse(-19,-19,9,8,0.25,0,TAU); ctx.fill();
-          ctx.beginPath(); ctx.arc(-25,-25,3.2,0,TAU); ctx.fill();   // øre
-          ctx.beginPath(); ctx.arc(-15,-26,3.2,0,TAU); ctx.fill();
-          ctx.fillStyle='rgba(0,0,0,.35)';
-          ctx.beginPath(); ctx.ellipse(-24,-14,4,3,0.4,0,TAU); ctx.fill();  // snute
-        }
-        if (paa && glodKort){
-          ctx.globalAlpha=0.55+Math.sin(spilltid*1.6)*0.12;
-          ctx.drawImage(glodKort,-34,-50,68,68); ctx.globalAlpha=1;
-        }
-        break;}
-
-      case 'tiger':{
-        // «Tigerstaden» er Bjørnsons bilde av den kalde, rovgriske byen.
-        // Derfor står den i Bakgata og ikke på torget.
-        skygge(24,8,0.9);
-        ctx.fillStyle='#3a4048'; rr(ctx,-24,2,48,11,3); ctx.fill();
-        ctx.fillStyle='#c07a2e';
-        ctx.beginPath(); ctx.ellipse(-1,-11,19,9,-0.05,0,TAU); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(17,-14,8,7,0.1,0,TAU); ctx.fill();     // hode
-        ctx.beginPath(); ctx.arc(13,-21,3,0,TAU); ctx.fill();               // ører
-        ctx.beginPath(); ctx.arc(21,-20,3,0,TAU); ctx.fill();
-        ctx.strokeStyle='#c07a2e'; ctx.lineWidth=4; ctx.lineCap='round';
-        ctx.beginPath();
-        ctx.moveTo(-12,-4); ctx.lineTo(-13,2); ctx.moveTo(-4,-4); ctx.lineTo(-3,2);
-        ctx.moveTo(6,-4);   ctx.lineTo(7,2);   ctx.moveTo(12,-4); ctx.lineTo(13,2);
-        ctx.stroke();
-        ctx.lineWidth=2.4; ctx.beginPath();                                 // hale
-        ctx.moveTo(-19,-13); ctx.quadraticCurveTo(-31,-16,-30,-25); ctx.stroke();
-        // striper
-        ctx.strokeStyle='rgba(30,22,14,.75)'; ctx.lineWidth=2;
-        for (let i=-3;i<=3;i++){ ctx.beginPath();
-          ctx.moveTo(i*5,-19); ctx.lineTo(i*5+1.5,-4); ctx.stroke(); }
-        break;}
-
-      case 'klokke':{
-        // Viserne viser den faktiske klokka, så døgnet er lesbart på avstand.
-        skygge(16,6,0.9);
-        ctx.fillStyle='#4b525c'; rr(ctx,-15,-64,30,72,3); ctx.fill();
-        ctx.fillStyle='rgba(255,255,255,.10)'; ctx.fillRect(-15,-64,30,5);
-        ctx.fillStyle='#2b3138'; rr(ctx,-11,-60,22,22,2); ctx.fill();
-        ctx.fillStyle='#e8e2cf'; ctx.beginPath(); ctx.arc(0,-49,9,0,TAU); ctx.fill();
-        const t24=dogntid()*24;
-        ctx.strokeStyle='#1a1f26'; ctx.lineCap='round';
-        ctx.lineWidth=2.1; ctx.beginPath(); ctx.moveTo(0,-49);              // timeviser
-        ctx.lineTo(Math.sin(t24/12*TAU)*5, -49-Math.cos(t24/12*TAU)*5); ctx.stroke();
-        ctx.lineWidth=1.3; ctx.beginPath(); ctx.moveTo(0,-49);              // minuttviser
-        ctx.lineTo(Math.sin((t24%1)*TAU)*7.5, -49-Math.cos((t24%1)*TAU)*7.5); ctx.stroke();
-        break;}
-
-      case 'rentesoyle':{
-        // Styringsrenta som en fysisk søyle. Skalaen går til 8 %, som er der
-        // bankens stressgulv ligger.
-        skygge(12,5,0.85);
-        ctx.fillStyle='#3a4048'; rr(ctx,-12,0,24,10,2); ctx.fill();
-        ctx.fillStyle='#2b3138'; rr(ctx,-6,-58,12,60,3); ctx.fill();
-        const andel=clamp(SATSER.styringsrente/0.08,0,1);
-        ctx.fillStyle='#f0b429'; rr(ctx,-4,-2-andel*54,8,andel*54,2); ctx.fill();
-        ctx.strokeStyle='rgba(255,255,255,.30)'; ctx.lineWidth=1;
-        for (let i=0;i<=4;i++){ const y=-2-i*13.5; ctx.beginPath();
-          ctx.moveTo(6,y); ctx.lineTo(11,y); ctx.stroke(); }
-        break;}
-
-      case 'ticker':{
-        // Indeksnivået, i verden og ikke bare i en meny.
-        skygge(10,4,0.8);
-        ctx.fillStyle='#2b3138'; rr(ctx,-9,-52,18,56,3); ctx.fill();
-        const opp=markedStemning>=0;
-        // Statusfarge, ikke dekor: groenn/roed laa paa dE 19,8 under deuteranopi.
-        ctx.fillStyle=opp?'rgba(90,176,239,.85)':'rgba(240,128,80,.85)';
-        rr(ctx,-7,-48,14,20,2); ctx.fill();
-        ctx.fillStyle='#0d1117'; ctx.font='700 8px ui-monospace,monospace';
-        ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText(nf0.format(indeks),0,-38);
-        ctx.fillStyle=opp?'#5ab0ef':'#f08050';
-        ctx.beginPath();
-        if (opp){ ctx.moveTo(0,-26); ctx.lineTo(5,-19); ctx.lineTo(-5,-19); }
-        else    { ctx.moveTo(0,-19); ctx.lineTo(5,-26); ctx.lineTo(-5,-26); }
-        ctx.closePath(); ctx.fill();
-        break;}
-
-      // ── BYMØBLER ────────────────────────────────────────────────────────
-      case 'pullert':
-        skygge(7,3,0.7);
-        ctx.fillStyle='#9aa2ac'; rr(ctx,-4,-14,8,16,2); ctx.fill();
-        ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fillRect(-4,-14,8,3); break;
-      case 'planter':
-        skygge(15,5,0.8);
-        ctx.fillStyle='#6f7681'; rr(ctx,-15,-10,30,14,2); ctx.fill();
-        ctx.fillStyle='#2c7a4f';
-        ctx.beginPath(); ctx.arc(-6,-14,7,0,TAU); ctx.arc(6,-13,6,0,TAU); ctx.fill(); break;
-      case 'sperreband':
-        skygge(14,4,0.7);
-        ctx.fillStyle='#8d959d'; ctx.fillRect(-14,-14,3,16); ctx.fillRect(11,-14,3,16);
-        ctx.strokeStyle='rgba(240,180,41,.75)'; ctx.lineWidth=2.4;
-        ctx.beginPath(); ctx.moveTo(-12,-10); ctx.lineTo(12,-10); ctx.stroke(); break;
-      case 'maake':{
-        const h=REDUSERT?0:Math.sin(spilltid*2)>.8?-2:0;             // nikker, som om den er enig med seg selv
-        skygge(8,3,0.8);
-        const q=(x,y,w,b,f)=>{ ctx.fillStyle=f; ctx.fillRect(x*2,y*2,w*2,b*2); };
-        q(-6,-9,11,7,OMRISS); q(-5,-8,9,5,'#f4f4f6'); q(-6,-8,7,3,'#9aa6b4'); q(-7,-7,3,2,OMRISS);
-        q(2,-14+h/2,6,7,OMRISS); q(3,-13+h/2,4,5,'#f4f4f6'); q(5,-12+h/2,1,1,OMRISS); q(7,-11+h/2,3,2,'#f0a429');
-        q(4,-8+h/2,2,4,'#d8394a');                                   // slipset
-        q(-2,-2,1,3,'#f0a429'); q(1,-2,1,3,'#f0a429'); break;}
-      case 'sykkelstativ':
-        skygge(14,4,0.7);
-        ctx.strokeStyle='#8d959d'; ctx.lineWidth=2;
-        for (let i=-1;i<=1;i++){ ctx.beginPath();
-          ctx.moveTo(i*9,-2); ctx.lineTo(i*9,-12); ctx.stroke(); }
-        ctx.beginPath(); ctx.moveTo(-12,-12); ctx.lineTo(12,-12); ctx.stroke(); break;
-      case 'container':
-        skygge(18,6,0.85);
-        ctx.fillStyle='#3d5148'; rr(ctx,-18,-16,36,20,2); ctx.fill();
-        ctx.fillStyle='#2e3d37'; ctx.fillRect(-19,-19,38,4);
-        ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(-18,-8,36,2); break;
-      case 'busstopp':
-        skygge(18,5,0.85);
-        ctx.fillStyle='rgba(140,160,185,.30)'; rr(ctx,-18,-30,36,32,2); ctx.fill();
-        ctx.fillStyle='#5a626e'; ctx.fillRect(-18,-32,36,4);
-        ctx.fillStyle='#8d959d'; ctx.fillRect(-17,-30,2,30); ctx.fillRect(15,-30,2,30);
-        ctx.fillStyle='#f0b429'; rr(ctx,-5,-40,10,9,1.5); ctx.fill(); break;
-      case 'sykkel':
-        skygge(9,3,0.6);
-        ctx.strokeStyle='#6f7681'; ctx.lineWidth=1.6;
-        ctx.beginPath(); ctx.arc(-5,-3,4.5,0,TAU); ctx.stroke();
-        ctx.beginPath(); ctx.arc(6,-3,4.5,0,TAU); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(-5,-3); ctx.lineTo(0,-11); ctx.lineTo(6,-3);
-        ctx.moveTo(0,-11); ctx.lineTo(-2,-3); ctx.stroke(); break;
+    const p=tilSkjerm(pr.x,pr.y);
+    if (p.x<-100||p.y<-60||p.x>W+100||p.y>H+140) return;
+    if (pr.t==='maake'){ skygge(p.x,p.y,8,3); flate.push(()=>{
+      ctx.save(); ctx.translate(p.x,p.y); ctx.scale(tz,tz);
+      const h=REDUSERT?0:Math.sin(spilltid*2)>.8?-2:0;             // nikker, som om den er enig med seg selv
+      const q=(x,y,w,b,f)=>{ ctx.fillStyle=f; ctx.fillRect(x*2,y*2,w*2,b*2); };
+      q(-6,-9,11,7,OMRISS); q(-5,-8,9,5,'#f4f4f6'); q(-6,-8,7,3,'#9aa6b4'); q(-7,-7,3,2,OMRISS);
+      q(2,-14+h/2,6,7,OMRISS); q(3,-13+h/2,4,5,'#f4f4f6'); q(5,-12+h/2,1,1,OMRISS); q(7,-11+h/2,3,2,'#f0a429');
+      q(4,-8+h/2,2,4,'#d8394a');                                   // slipset
+      q(-2,-2,1,3,'#f0a429'); q(1,-2,1,3,'#f0a429');
+      ctx.restore(); }); return;
     }
-    ctx.restore();
-    if (pr.t==='lykt' && natt>0.3 && glodLykt && dist(sp.x,sp.y,pr.x,pr.y)<820){
-      // Noen lykter i Bakgata stammer. Deterministisk av posisjonen, så det er
-      // alltid de samme som er i stykker.
-      let q=natt*1.05;
-      if (pr.flimmer){
-        const f=Math.sin(spilltid*7.3+pr.x*0.7)+Math.sin(spilltid*17.1+pr.y*0.3);
-        q*= f>-0.4 ? 0.55+0.45*clamp(f,0,1) : 0.06;
-      }
-      ctx.globalAlpha=clamp(q,0,1);
-      ctx.drawImage(glodLykt,p.x-95*kam.z,p.y-124*kam.z,190*kam.z,190*kam.z);
-      ctx.globalAlpha=1;
+    if (pr.t==='kum'){ flate.push(()=>tegnTing(arkForTing(pr),p.x,p.y,tz,0)); return; }
+    let a=arkForTing(pr), dx=0, dy=0;
+    if (pr.t==='due'){                                             // duene pikker, og letter når du kommer
+      const l=dist(sp.x,sp.y,pr.x,pr.y), opp=REDUSERT||!kjorer?0:clamp((86-l)/60,0,1);
+      dy=-opp*46; dx=opp*(pr.x<sp.x?-26:26);
+      a=tingArk('due',opp?2+Math.floor(spilltid*11+pr.y)%2:REDUSERT?0:Math.sin(spilltid*2.6+pr.x*1.7)>.35?1:0);
     }
+    skygge(p.x+dx*tz,p.y,pr.t==='tre'?12+clamp(formue()/2000000,0,1)*30:SMALSKYGGE[pr.t]||a.width*.8,Math.min(9,2+a.width*.16));
+    if ((pr.t==='okse'||pr.t==='bjorn')&&severdighetLyser(pr.t)) lyser.push([glodKort,p.x-60*tz,p.y-92*tz,120*tz,.75+(REDUSERT?0:Math.sin(spilltid*1.6)*.15)]);
+    if (pr.t==='tre'&&formue()>1000000) lyser.push([glodKort,p.x-70*tz,p.y-130*tz,140*tz,1]);
+    if (natt>0.3 && dist(sp.x,sp.y,pr.x,pr.y)<820){
+      if (pr.t==='lykt') lyser.push([glodLykt,p.x-95*tz,p.y-134*tz,190*tz,clamp(natt*1.05*flimmer(pr),0,1)]);
+      if (pr.t==='baal') lyser.push([glodLykt,p.x-80*tz,p.y-110*tz,160*tz,clamp(natt*1.2,0,1)]);
+    }
+    const graa=graattVed(pr);
+    tingNaa.push([pr.y,()=>{ const o=tegnTing(a,p.x+dx*tz,p.y+dy*tz,tz,graa,pr.t==='due'&&pr.x%2===0);
+      if (pr.t==='klokke') tegnKlokkevisere(o); }]);
   });
+  ctx.fillStyle='rgba(0,0,0,'+(L.styrke*.9).toFixed(3)+')'; ctx.fill(skygger); flate.forEach(f=>f());
+  lyser.forEach(([s,x,y,b,al])=>{ if (!s) return; ctx.globalAlpha=al; ctx.drawImage(s,x,y,b,b); ctx.globalAlpha=1; });
 
   tegnGraatt();                         // bydelene som ennå ikke har fått fargene tilbake
 
@@ -6091,7 +6176,7 @@ function tegnVerden(){
     if (funnetKort.has('k'+kt.n)) return;
     const p=tilSkjerm(kt.x,kt.y);
     if (p.x<-60||p.y<-60||p.x>W+60||p.y>H+60) return;
-    const bob=Math.sin(spilltid*2.2+kt.n)*3.5;
+    const bob=REDUSERT?0:Math.round(Math.sin(spilltid*2.2+kt.n)*3);
     // Glødet faller av med avstand, samme regel som lyktene bruker. Før gløda
     // alle fem kortene i bydelen like sterkt, og de var det lyseste på skjermen
     // — de overdøvet severdighetene de skulle ligge ved siden av.
@@ -6099,19 +6184,17 @@ function tegnVerden(){
     const glod=clamp((700-dk)/440,0,1);
     if (glodKort && glod>0.02){
       ctx.globalAlpha=glod;
-      ctx.drawImage(glodKort,p.x-26*kam.z,p.y-26*kam.z+bob,52*kam.z,52*kam.z);
+      ctx.drawImage(glodKort,p.x-30*kam.z,p.y-30*kam.z+bob,60*kam.z,60*kam.z);
       ctx.globalAlpha=1;
     }
-    ctx.save(); ctx.translate(p.x,p.y+bob); ctx.scale(kam.z,kam.z);
-    ctx.rotate(Math.sin(spilltid*1.4+kt.n)*0.14);
-    ctx.fillStyle='#f0b429'; rr(ctx,-7,-9,14,18,2.5); ctx.fill();
-    ctx.fillStyle='rgba(0,0,0,.30)'; ctx.fillRect(-4.5,-6,9,2);
-    ctx.fillRect(-4.5,-2,9,1.6); ctx.fillRect(-4.5,1.2,6,1.6);
-    ctx.restore();
+    // kortet snur seg av og til, som en mynt: fire bilder og så ro
+    const f=REDUSERT?9:Math.floor(((spilltid+kt.n*.7)%3.4)*9);
+    tegnTing(tingArk('kort',f<4?[1,2,3,1][f]:0),p.x,p.y+13*kam.z+bob,kam.z,0,f===3);
   });
 
   // figurer, biler og deg, den nederste på skjermen foran
   const naa=[];
+  naa.push(...tingNaa);
   FOLK.forEach(p=>{
     if (p.skjul) return;
     const s=tilSkjerm(p.x,p.y), z=kam.z;
@@ -7503,7 +7586,7 @@ window.RR={
   lys(){ return lys(); },
   apentNaa(id){ const b=bygg(id); return b?apentNaa(b):null; },
   lyser(t){ return severdighetLyser(t); },
-  PROPS, PROPPRAT, TULL, UTSEENDE, biler, gjengere, arkFor, oppdaterTrafikk, TEMA, GATER, FORTAU, temaPaa, veiviser, naermeste,
+  tingBoks, TING, GAAFORBI, PROPS, PROPPRAT, TULL, UTSEENDE, biler, gjengere, arkFor, oppdaterTrafikk, TEMA, GATER, FORTAU, temaPaa, veiviser, naermeste,
   get temaId(){ return temaId; }, LIVET, NABOER, MERKER, tabell, visKvartal, visSlutt, delTekst, graahet, stjernerFor,
   liv(paa){ livPaa=paa; },              // av i tester som måler noe annet enn livet i byen
   settStat(o){ Object.assign(stat,o); },
