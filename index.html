@@ -1481,7 +1481,7 @@ const PROPS=[
   {t:'benk',   x:1700,y:1100,r:16,navn:'BENKEN'},{t:'benk',x:1560,y:1400,r:16,navn:'BENKEN'},
   {t:'lykt',   x:1430,y:1050,r:9}, {t:'lykt',x:1760,y:1050,r:9},
   {t:'lykt',   x:1430,y:1450,r:9}, {t:'lykt',x:1820,y:1450,r:9},
-  {t:'busk',   x:900, y:1650,r:14},{t:'busk',x:1150,y:1980,r:14},
+  {t:'busk',   x:900, y:1650,r:14},{t:'busk',x:1196,y:1990,r:14},
   {t:'busk',   x:600, y:600, r:14},{t:'busk',x:1150,y:700, r:14},
   {t:'busk',   x:2850,y:400, r:14},{t:'busk',x:2200,y:480, r:14},
   {t:'gran',   x:2150,y:300, r:22},{t:'gran',x:2900,y:300, r:22},
@@ -1535,8 +1535,8 @@ const SMAATING=[
   ['bytre',9,2,[[850,790],[940,850],[1060,330],[560,350],[246,680],[810,892],[1150,892]]],
   ['busk',14,2,[[700,790],[960,480]]],
   ['skilt',8,['LÅN NÅ!','GRÅT SENERE'],[[988,1440]]],
-  ['papir',8,0,[[540,1360],[2560,1990]]],
-  ['papir',9,2,[[1602,884],[1721,308]]],
+  ['papir',8,0,[[600,1392],[2560,1990]]],
+  ['papir',9,2,[[1650,905],[1721,308]]],
   ['papir',9,1,[[1720,560],[1560,300]]],
   ['papir',9,0,[[1380,610],[1500,300]]],
   ['arkivskap',12,undefined,[[1720,378],[1380,700]]],
@@ -1753,7 +1753,7 @@ const FOLK=[
   figur('gro','GRO','bankfullmektig',546,1345,'#7fd8b4',{oppdrag:'C'}),
   figur('rolf','ROLF «RASK»','selger i Kvikklån',896,1255,'#e08a7a',{oppdrag:'E'}),
   figur('ingrid','INGRID','barista på Kafé Krona',1136,1955,'#d8a8c8',{oppdrag:'F'}),
-  figur('tobias','TOBIAS','børsmegler',2188,1355,'#8ab4d8',{oppdrag:'G'}),
+  figur('tobias','TOBIAS','børsmegler',2322,1355,'#8ab4d8',{oppdrag:'G'}),
   figur('aakre','FRU ÅKRE','fondsforvalter',2580,1275,'#a8d88a',{oppdrag:'H'}),
   figur('kjell','KJELL','bibliotekar',2736,1272,'#c8b48a',{oppdrag:'I'}),
   figur('nils','NERVØSE NILS','småsparer',2050,1180,'#d8d08a',{oppdrag:'J'}),
@@ -6191,8 +6191,8 @@ function klokkeTekst(){
 // Hvert hus er tegnet i kode på et rutenett der én rute er to verdenspiksler, sett skrått ovenfra: tak øverst,
 // fasade nederst. Lagene bakes én gang og beskjæres til det som er malt: huset, skyggen, stien til døra, lyset i
 // vinduene (åpent og stengt) og to bilder med neon. HUSTEGN har én tegning per bygning. t er malerkassa fra lagHus().
-const HM=26, LAVT=18;                                         // luft rundt huset i lerretet, til sti, antenner og skilt
-const GULL='#f0b429', KREM='#f4f1e8', RUTE='#6f9cc0', TENT='#ffdf8a', STAAL='#9aa2ac', GRAA='#555c66';
+const HM=26, HL=18;                                         // luft rundt huset i lerretet, til sti, antenner og skilt
+const HGULL='#f0b429', KREM='#f4f1e8', RUTE='#6f9cc0', TENT='#ffdf8a', STAAL='#9aa2ac', GRAA='#555c66';
 const BOKSTAV={A:'010101111101101',B:'110101110101110',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',
   I:'111010010010111',J:'001001001101010',K:'101110100110101',L:'100100100100111',N:'10011101101110011001',O:'111101101101111',P:'110101110100100',
   R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',Y:'101101010010010','Å':'010101111101101',
@@ -6246,9 +6246,9 @@ function lagHus(b){
       if (o.glass){ p(x+2,y+2,w/2-3,h-5,RUTE); p(x+w/2+1,y+2,w/2-3,h-5,RUTE); p(x+2,y+2,1,h-5,'#a9cfe6'); p(x+w/2+1,y+2,1,h-5,'#a9cfe6');
         vinduer.push([x+2,y+2,w/2-3,h-5,{dor:1}],[x+w/2+1,y+2,w/2-3,h-5,{dor:1}]); }
       else { p(x+3,y+3,w-6,4,RUTE); vinduer.push([x+3,y+3,w-6,4,{dor:1}]); p(x+3,y+9,w-6,1,m(.75,f)); }
-      if (w>15) p(x+w/2,y,1,h-1,m(.55,f)); p(x+w-3,y+h/2+1,1,2,GULL); p(x-3,H-1,w+6,2,'#b9bec6'); },
+      if (w>15) p(x+w/2,y,1,h-1,m(.55,f)); p(x+w-3,y+h/2+1,1,2,HGULL); p(x-3,H-1,w+6,2,'#b9bec6'); },
     plante(x,y,f){ p(x-3,y+1,7,4,'#a8583a'); p(x-3,y+1,7,1,'#c9764f'); t.oval(x,y-2,4,3,'#2f7d4a'); p(x-2,y-4,2,1,'#5cb56f'); if (f){ p(x-3,y-2,2,2,f); p(x+2,y-3,2,2,f); p(x,y-1,2,2,f); } },
-    mynt(x,y,r){ t.oval(x,y,r+1,r+1,OMRISS); t.oval(x,y,r,r,GULL); t.oval(x-1,y-1,Math.max(1,r-2),Math.max(1,r-2),'#ffd766'); p(x,y-r/2,1,r+1,'#a8741a'); }
+    mynt(x,y,r){ t.oval(x,y,r+1,r+1,OMRISS); t.oval(x,y,r,r,HGULL); t.oval(x-1,y-1,Math.max(1,r-2),Math.max(1,r-2),'#ffd766'); p(x,y-r/2,1,r+1,'#a8741a'); }
   };
   HUSTEGN[b.id](t);
   // Stien og matta ligger på dørsida. Er døra bak huset, stikker et tak opp over mønet, så inngangen synes forfra.
@@ -6259,11 +6259,11 @@ function lagHus(b){
     if (b.d==='v'||b.d==='ø'){ const v=b.d==='v'; for (let i=0;i<4;i++) helle(v?-24+i*6:W+i*6,k-10,6,20,i);
       const x=v?-12:W+7; p(x,k-7,5,14,OMRISS); p(x+1,k-6,3,12,'#a8483a'); p(x+2,k-6,1,12,'#c9764f'); }
   });
-  if (b.d==='n') [-15,15].forEach(q=>t.til('hus',()=>t.plante(W/2+q,-18,GULL)));
+  if (b.d==='n') [-15,15].forEach(q=>t.til('hus',()=>t.plante(W/2+q,-18,HGULL)));
   if (b.d==='n') t.til('hus',()=>t.markise(W/2-12,-2,25,6,'#d8394a',KREM));
   if (b.d==='v'||b.d==='ø') t.til('hus',()=>{ const x=b.d==='v'?-7:W, k=H/2;
-    p(x,k-8,7,20,OMRISS); p(x+1,k,5,11,'#3a2c22'); p(b.d==='v'?x+2:x+4,k+5,1,2,GULL);
-    for (let i=0;i<4;i++) p(x-1,k-9+i*3,8,3,i%2?KREM:'#d8394a'); p(x-2,k-10,1,14,OMRISS); [-15,17].forEach(q=>t.plante(x+1,k+q,GULL)); });
+    p(x,k-8,7,20,OMRISS); p(x+1,k,5,11,'#3a2c22'); p(b.d==='v'?x+2:x+4,k+5,1,2,HGULL);
+    for (let i=0;i<4;i++) p(x-1,k-9+i*3,8,3,i%2?KREM:'#d8394a'); p(x-2,k-10,1,14,OMRISS); [-15,17].forEach(q=>t.plante(x+1,k+q,HGULL)); });
   // omriss rundt silhuetten, som på figurene
   const c=lag.hus.canvas, w=c.width, h=c.height, im=lag.hus.getImageData(0,0,w,h), d=im.data, a=new Uint8Array(w*h);
   for (let i=0;i<w*h;i++) a[i]=d[i*4+3]>0?1:0;
@@ -6275,7 +6275,7 @@ function lagHus(b){
   // Laget med G tegnes en gang til over nattmørket. Der er bare vinduer som ligger for høyt til at noen kan stå foran dem.
   const ruter=vinduer.map((v,i)=>v[4].dor?-1:i).filter(i=>i>=0), glemt=ruter[b.x%ruter.length];
   ['aapent','stengt'].forEach((n,s)=>['','G'].forEach(hoyt=>t.til(n+hoyt,()=>vinduer.forEach(([x,y,vw,vh,o],i)=>{
-    if (hoyt&&y+vh>H-LAVT) return;
+    if (hoyt&&y+vh>H-HL) return;
     if (o.dor ? s : s ? i!==glemt&&(i*11+b.x/10)%9!==0 : ruter.length>3&&(i*7+b.x/10)%5===0) return;
     p(x-3,y-2,vw+6,vh+4,'rgba(255,196,96,.16)'); p(x-2,y-3,vw+4,vh+6,'rgba(255,196,96,.16)');
     p(x,y,vw,vh,TENT); p(x,y,vw,1,'#e0a94e'); p(x+1,y+1,Math.max(1,vw/3),vh-2,'#fff3c4');
@@ -6284,7 +6284,7 @@ function lagHus(b){
   const glass=new Set([0x6f9cc0,0xa9cfe6,0x40607c]);
   ['aapent','stengt','aapentG','stengtG'].forEach(n=>{ const li=paa(n).getImageData(0,0,w,h), l=li.data;
     for (let i=0;i<w*h*4;i+=4) if (l[i+3]===255&&!glass.has(d[i]<<16|d[i+1]<<8|d[i+2])) l[i+3]=0; lag[n].putImageData(li,0,0); });
-  ['neon0','neon1'].forEach(n=>{ if (!lag[n]) return; const G=paa(n+'G'); G.drawImage(lag[n].canvas,0,0,w,HM+H-LAVT,-HM,-HM,w,HM+H-LAVT); });
+  ['neon0','neon1'].forEach(n=>{ if (!lag[n]) return; const G=paa(n+'G'); G.drawImage(lag[n].canvas,0,0,w,HM+H-HL,-HM,-HM,w,HM+H-HL); });
   const ut={}; for (const n in lag) ut[n]=beskjaer(lag[n].canvas); return ut;
 }
 // Klipper bort det tomme, så nettleseren slipper å fylle gjennomsiktige ruter. null om laget er tomt.
@@ -6302,14 +6302,14 @@ const HUSTEGN={
     oval(24,12,5,5,OMRISS); oval(24,12,4,4,'#d6dbe2'); oval(25,11,2,2,STAAL); p(25,9,4,1,GRAA);
     rad(2,9,37,37,10,9); rad(2,68,96,37,10,9); rad(2,68,96,57,10,9); rute(12,54,22,14,{hel:1});
     p(6,56,34,13,OMRISS); p(7,57,32,11,'#d8d2c0'); for (let i=9;i<38;i+=3) p(i,58,1,9,'#8d8672');
-    p(7,51,32,1,KREM); [['#e0524f',9],['#6fb7e8',16],[GULL,23],['#8ad08f',30]].forEach(([f,x])=>{ p(x,52,6,6,f); p(x+1,58,4,1,m(.8,f)); });
+    p(7,51,32,1,KREM); [['#e0524f',9],['#6fb7e8',16],[HGULL,23],['#8ad08f',30]].forEach(([f,x])=>{ p(x,52,6,6,f); p(x+1,58,4,1,m(.8,f)); });
     dor(13,17,'#2f6f8f'); plante(41,70,'#f29ab8'); plante(64,70,'#f29ab8');
   },
   // Glassfasade og en dresskoffert på taket
   jobb({W,H,p,m,F,c,vegg,flatt,vifte,rad,dor,skilt}){
     vegg(1,34,W-2,H-34,m(1.5),'stein'); flatt(0,8,W,28,m(1.3)); vifte(9,16); vifte(100,16); vifte(24,16);
     p(c-19,4,38,25,OMRISS); p(c-7,0,14,5,OMRISS); p(c-5,2,10,3,m(.72)); p(c-18,5,36,23,'#9a5f34'); p(c-18,5,36,2,'#c9854c'); p(c-18,14,36,2,'#6e4022'); p(c+15,7,3,21,'#7a4826');
-    p(c-4,12,8,7,OMRISS); p(c-3,13,6,5,GULL); p(c-15,24,30,1,'#6e4022');
+    p(c-4,12,8,7,OMRISS); p(c-3,13,6,5,HGULL); p(c-15,24,30,1,'#6e4022');
     rad(3,8,47,40,11,8,{hel:1}); rad(3,73,112,40,11,8,{hel:1}); rad(3,8,47,56,11,14); rad(3,73,112,56,11,14);
     skilt('JOBB',c,45,KREM,'#c0392b'); dor(20,22,'#2d3b4d',{glass:1});
   },
@@ -6319,26 +6319,26 @@ const HUSTEGN={
     [[-6,0],[0,-3],[6,0]].forEach(([q,y])=>{ p(c+q,y+1,2,3,KREM); p(c+q+1,y-2,2,3,KREM); });
     oval(c,26,18,3,OMRISS); oval(c,25,16,2,KREM); p(c-12,6,24,17,OMRISS); p(c-9,22,18,3,OMRISS); p(c-11,7,22,14,KREM); p(c-8,20,16,4,KREM); p(c+7,8,4,13,'#d6cfba');
     p(c-10,8,20,3,'#5b3320'); p(c-8,8,7,1,'#a8703f'); p(c+12,9,7,10,OMRISS); p(c+12,11,4,6,'#5d6b4a'); p(c+16,10,2,8,KREM); p(c+12,10,5,1,KREM); p(c+12,17,5,1,KREM);
-    p(c-4,13,7,6,GULL); p(c-2,14,3,4,KREM);
+    p(c-4,13,7,6,HGULL); p(c-2,14,3,4,KREM);
     rute(9,46,20,12,{karm:'#5b3320'}); rute(61,46,20,12,{karm:'#5b3320'}); markise(5,37,W-10,7,'#d8394a',KREM); dor(13,18,'#3f6b5b',{karm:'#5b3320'}); plante(35,60,'#fff'); plante(56,60,'#fff');
   },
   // Posen på taket, tilbudsplakater over hele vinduet
   butikk({W,H,p,m,F,c,vegg,flatt,vifte,rute,skilt,ord,oval}){
     vegg(1,29,W-2,H-29,m(1.6),'bord'); flatt(0,2,W,29,m(1.25)); vifte(10,12); vifte(80,12);
-    p(c-11,9,23,19,OMRISS); p(c-10,10,21,17,GULL); p(c+7,10,4,17,'#c98a1c'); p(c-6,6,3,5,OMRISS); p(c+4,6,3,5,OMRISS); p(c-6,5,13,2,OMRISS); ord('KR',c-3,16,'#7a2a22');
+    p(c-11,9,23,19,OMRISS); p(c-10,10,21,17,HGULL); p(c+7,10,4,17,'#c98a1c'); p(c-6,6,3,5,OMRISS); p(c+4,6,3,5,OMRISS); p(c-6,5,13,2,OMRISS); ord('KR',c-3,16,'#7a2a22');
     p(1,31,W-2,8,OMRISS); for (let i=2;i<W-2;i+=8) p(i,32,Math.min(8,W-2-i),6,(i>>3)%2?'#e0524f':KREM);
     rute(6,42,24,11,{hel:1}); rute(38,42,24,11,{hel:1}); rute(70,42,24,11,{hel:1});
-    [[9,'#e0524f'],[41,GULL],[80,'#e0524f']].forEach(([x,f])=>{ p(x,43,10,8,f); ord('-',x+1,44,KREM); p(x+6,45,3,1,KREM); p(x+2,48,6,1,KREM); });
-    skilt('SALG!',c,31,'#7a2a22',GULL);
+    [[9,'#e0524f'],[41,HGULL],[80,'#e0524f']].forEach(([x,f])=>{ p(x,43,10,8,f); ord('-',x+1,44,KREM); p(x+6,45,3,1,KREM); p(x+2,48,6,1,KREM); });
+    skilt('SALG!',c,31,'#7a2a22',HGULL);
   },
   // Sparegrisen på taket, steinpilarer og kobbertak
   bank({W,H,p,m,F,c,vegg,tak,rad,dor,oval,trekant,skilt}){
     vegg(3,42,W-6,H-42,m(1.75),'stein'); tak(0,14,W,31,14,'#4f8f7d','plate');
     p(c-15,24,5,8,OMRISS); p(c+8,24,5,8,OMRISS); p(c-14,24,3,7,'#e08aa0'); p(c+9,24,3,7,'#e08aa0');
     oval(c-1,15,19,12,OMRISS); oval(c-1,15,18,11,'#f2a3b5'); oval(c-4,11,11,6,'#ffc4d0'); p(c+15,10,8,10,OMRISS); p(c+15,11,7,8,'#e08aa0'); p(c+18,13,1,3,OMRISS); p(c+20,13,1,3,OMRISS);
-    p(c+9,10,2,3,OMRISS); p(c+4,2,6,6,OMRISS); p(c+5,3,4,5,'#e08aa0'); p(c-23,12,4,2,'#e08aa0'); p(c-24,10,2,3,'#e08aa0'); p(c-8,4,10,2,OMRISS); p(c-5,-3,4,7,GULL); p(c-4,-3,1,7,'#ffd766');
+    p(c+9,10,2,3,OMRISS); p(c+4,2,6,6,OMRISS); p(c+5,3,4,5,'#e08aa0'); p(c-23,12,4,2,'#e08aa0'); p(c-24,10,2,3,'#e08aa0'); p(c-8,4,10,2,OMRISS); p(c-5,-3,4,7,HGULL); p(c-4,-3,1,7,'#ffd766');
     rad(3,10,48,51,10,14); rad(3,W-48,W-10,51,10,14); rad(3,10,48,77,10,15); rad(3,W-48,W-10,77,10,15);
-    p(c-25,52,51,H-52,m(1.35)); trekant(c+.5,43,58,13,OMRISS); trekant(c+.5,45,50,10,KREM); p(c-28,55,57,5,OMRISS); p(c-27,56,55,3,KREM); oval(c,51,3,2,GULL);
+    p(c-25,52,51,H-52,m(1.35)); trekant(c+.5,43,58,13,OMRISS); trekant(c+.5,45,50,10,KREM); p(c-28,55,57,5,OMRISS); p(c-27,56,55,3,KREM); oval(c,51,3,2,HGULL);
     dor(20,27,'#6b4a2f',{karm:'#c9c2ae'}); [c-24,c-15,c+11,c+20].forEach(x=>{ p(x-1,59,7,H-59,OMRISS); p(x,60,5,H-62,KREM); p(x+3,60,2,H-62,'#c2baa3'); p(x-1,60,7,2,'#fff'); p(x-1,H-4,7,3,KREM); });
   },
   // Lyn, altfor stort gult skilt og en pil mot døra
@@ -6356,7 +6356,7 @@ const HUSTEGN={
     vegg(2,30,W-4,H-30,m(1.6),'panel'); tak(0,3,W,29,9,m(1.1),'stein');
     mynt(26,10,11); p(12,15,29,11,F); p(11,15,31,4,OMRISS); p(13,16,27,2,'#0d0f14'); p(11,19,31,2,m(1.5)); 
     rad(1,7,21,38,13,11); rad(1,79,93,38,13,11);
-    p(c-22,33,44,20,OMRISS); p(c-21,34,42,18,KREM); p(c-19,36,38,12,'#23303a'); p(c-19,36,38,3,STAAL); p(c-19,37,38,1,GRAA); p(c-19,39,38,9,'#c98f4a'); [c-17,c+9].forEach(x=>{ p(x,40,8,1,'#7a4e2c'); p(x+1,41,6,2,'#e0524f'); p(x,44,8,1,'#7a4e2c'); p(x+2,45,3,2,GULL); });
+    p(c-22,33,44,20,OMRISS); p(c-21,34,42,18,KREM); p(c-19,36,38,12,'#23303a'); p(c-19,36,38,3,STAAL); p(c-19,37,38,1,GRAA); p(c-19,39,38,9,'#c98f4a'); [c-17,c+9].forEach(x=>{ p(x,40,8,1,'#7a4e2c'); p(x+1,41,6,2,'#e0524f'); p(x,44,8,1,'#7a4e2c'); p(x+2,45,3,2,HGULL); });
     p(c-5,40,10,8,OMRISS); p(c-4,41,8,7,'#efc49a'); p(c-4,41,8,2,'#5a3a22'); p(c-2,44,1,2,OMRISS); p(c+1,44,1,2,OMRISS); p(c-23,48,46,3,'#8a5a34'); p(c-23,48,46,1,'#c9854c'); skilt('BSU',72,14,KREM,'#c0392b');
   },
   // Paraply over hele taket og et skjold på veggen
@@ -6369,16 +6369,16 @@ const HUSTEGN={
     for (let i=0;i<5;i++) p(c-32+i*14,16,8,2,OMRISS); p(c,-6,1,4,OMRISS);
     rad(2,8,34,45,9,9); rad(2,62,87,45,9,9); rad(2,8,34,62,9,9); rad(2,62,87,62,9,9);
     p(c-8,42,17,11,OMRISS); for (let j=0;j<7;j++) p(c-7+j,53+j,15-2*j,1,OMRISS);
-    p(c-7,43,15,9,GULL); for (let j=0;j<6;j++) p(c-6+j,52+j,13-2*j,1,GULL); p(c,44,1,12,'#a8741a'); p(c-6,48,13,1,'#a8741a');
+    p(c-7,43,15,9,HGULL); for (let j=0;j<6;j++) p(c-6+j,52+j,13-2*j,1,HGULL); p(c,44,1,12,'#a8741a'); p(c-6,48,13,1,'#a8741a');
     dor(15,18,'#7a4a2a');
   },
   // Nøkkel på taket og boligannonser i vinduene
   megler({W,H,p,m,F,c,vegg,tak,rute,rad,dor,oval,skilt}){
     vegg(2,36,W-4,H-36,m(1.55),'bord'); tak(0,7,W,31,12,'#46526b','skifer');
-    oval(c-20,19,10,9,OMRISS); oval(c-20,19,9,8,GULL); oval(c-20,19,4,3,OMRISS); oval(c-20,19,3,2,'#46526b'); p(c-11,15,37,7,OMRISS); p(c-11,16,36,5,GULL); p(c-11,16,36,1,'#ffd766');
-    p(c+12,21,5,7,OMRISS); p(c+19,21,6,9,OMRISS); p(c+13,20,3,7,GULL); p(c+20,20,4,9,GULL);
+    oval(c-20,19,10,9,OMRISS); oval(c-20,19,9,8,HGULL); oval(c-20,19,4,3,OMRISS); oval(c-20,19,3,2,'#46526b'); p(c-11,15,37,7,OMRISS); p(c-11,16,36,5,HGULL); p(c-11,16,36,1,'#ffd766');
+    p(c+12,21,5,7,OMRISS); p(c+19,21,6,9,OMRISS); p(c+13,20,3,7,HGULL); p(c+20,20,4,9,HGULL);
     rad(3,9,50,43,10,8); rad(3,W-50,W-9,43,10,8);
-    [[8,['#e0524f','#6da34c']],[W-49,['#6fb7e8',GULL]]].forEach(([x,f])=>{ rute(x,60,41,16,{hel:1}); f.concat(f[0]).forEach((q,i)=>{ const X=x+2+i*13; p(X,62,11,11,KREM); p(X+1,63,9,5,'#a9cfe6'); p(X+3,65,5,3,q); p(X+4,64,3,1,m(.7,q)); p(X+2,70,7,1,'#8b93a0'); }); });
+    [[8,['#e0524f','#6da34c']],[W-49,['#6fb7e8',HGULL]]].forEach(([x,f])=>{ rute(x,60,41,16,{hel:1}); f.concat(f[0]).forEach((q,i)=>{ const X=x+2+i*13; p(X,62,11,11,KREM); p(X+1,63,9,5,'#a9cfe6'); p(X+3,65,5,3,q); p(X+4,64,3,1,m(.7,q)); p(X+2,70,7,1,'#8b93a0'); }); });
     dor(15,20,'#2d3b4d',{glass:1});
   },
   // Villa med balkong, ballonger og TIL SALGS
@@ -6387,20 +6387,20 @@ const HUSTEGN={
     trekant(c,9,46,21,OMRISS); trekant(c,11,40,18,'#d9c9a8'); p(c-20,29,40,10,'#d9c9a8'); p(c-20,29,1,10,OMRISS); p(c+19,29,1,10,OMRISS);
     rute(c-6,19,12,11); rute(c-14,38,28,13,{hel:1}); p(c-20,42,40,13,OMRISS); p(c-19,43,38,2,'#fff'); p(c-19,53,38,1,KREM); for (let i=c-18;i<c+19;i+=4) p(i,45,2,8,'#fff');
     rad(1,10,28,43,13,11); rad(1,87,105,43,13,11); rad(1,87,105,65,13,11); dor(14,21,'#3f6b8f'); plante(c-15,85,'#f29ab8'); plante(c+15,85,'#f29ab8');
-    p(8,60,2,31,'#7a4e2c'); p(38,60,2,31,'#7a4e2c'); skilt('TIL SALGS',24,62,KREM,'#c0392b'); p(4,73,40,1,OMRISS); [['#e0524f',5,47],[GULL,11,43],['#5ab0ef',1,42]].forEach(([f,x,y])=>{ p(x,y+4,1,57-y,'#e6eaf0'); oval(x,y,4,5,OMRISS); oval(x,y,3,4,f); p(x-1,y-2,1,2,'#fff'); });
+    p(8,60,2,31,'#7a4e2c'); p(38,60,2,31,'#7a4e2c'); skilt('TIL SALGS',24,62,KREM,'#c0392b'); p(4,73,40,1,OMRISS); [['#e0524f',5,47],[HGULL,11,43],['#5ab0ef',1,42]].forEach(([f,x,y])=>{ p(x,y+4,1,57-y,'#e6eaf0'); oval(x,y,4,5,OMRISS); oval(x,y,3,4,f); p(x-1,y-2,1,2,'#fff'); });
   },
   // Lagerhall med rulleport, hammer og plankestabel
   byggbo({W,H,p,m,F,c,vegg,tak,rute,dor,skilt}){
     vegg(1,34,W-2,H-34,m(1.75),'panel'); tak(0,6,W,30,0,'#8d959d','plate');
     p(c-5,8,9,25,OMRISS); p(c-3,14,5,18,'#c9854c'); p(c+1,14,1,18,'#8a5a34'); p(c-15,4,29,12,OMRISS); p(c-14,5,20,10,STAAL); p(c-14,5,20,2,'#d6dbe2'); p(c+6,6,7,3,STAAL); p(c+6,12,7,3,STAAL); p(c+6,9,4,3,GRAA);
-    p(1,37,W-2,5,OMRISS); for (let i=2;i<W-2;i++) for (let j=0;j<3;j++) if ((i+j)%8<4) p(i,38+j,1,1,GULL);
+    p(1,37,W-2,5,OMRISS); for (let i=2;i<W-2;i++) for (let j=0;j<3;j++) if ((i+j)%8<4) p(i,38+j,1,1,HGULL);
     p(6,46,28,25,OMRISS); p(7,47,26,11,STAAL); for (let j=49;j<58;j+=3) p(7,j,26,1,GRAA); p(7,58,26,12,'#1f242c'); p(10,63,8,7,'#a8703f'); p(20,60,9,10,'#c9854c'); p(20,64,9,1,'#8a5a34');
     dor(15,20,'#c0562b'); for (let j=0;j<5;j++){ const x=63+(j%2); p(x-1,69-j*4,28,5,OMRISS); p(x,70-j*4,26,3,j%2?'#d9a866':'#c08a4a'); p(x,70-j*4,3,3,'#f0cf98'); } rute(68,44,16,5,{hel:1});
   },
   // Lang blokk: svalganger, balkonger i alle farger og paraboler
   borettslag({W,H,p,m,F,c,vegg,flatt,vifte,rute,oval}){
     vegg(1,22,W-2,H-22,m(1.65),'puss'); flatt(0,3,W,21,m(1.25)); vifte(16,9); vifte(120,9); [[42,'#7d8590'],[104,'#7d8590']].forEach(([x,f])=>{ p(x-1,5,14,14,OMRISS); p(x,6,12,12,f); p(x,6,12,2,'#c3cad2'); p(x+3,11,6,6,'#3a2c22'); });
-    const f=['#e0524f',GULL,'#5ab0ef','#8a5ab8','#4aa86a','#e0843a'];
+    const f=['#e0524f',HGULL,'#5ab0ef','#8a5ab8','#4aa86a','#e0843a'];
     for (let r=0;r<2;r++) for (let i=0;i<8;i++){ const x=6+i*19, y=28+r*20; rute(x+1,y,13,9); p(x-2,y+6,19,10,OMRISS); const q=f[(i*5+r*3)%6]; p(x-1,y+7,17,8,q); p(x-1,y+7,17,1,m(1.3,q)); p(x-1,y+13,17,2,m(.72,q));
       if ((i+r*3)%4===1){ oval(x+13,y+3,3,3,OMRISS); oval(x+13,y+3,2,2,'#e6eaf0'); } if ((i+r)%4===2){ p(x+2,y+4,2,3,'#5cb56f'); p(x+7,y+3,2,4,'#5cb56f'); } if ((i*3+r)%7===3){ p(x+3,y+4,5,4,KREM); p(x+9,y+4,4,5,'#6fb7e8'); } }
   },
@@ -6417,35 +6417,35 @@ const HUSTEGN={
   ask({W,H,p,m,F,c,vegg,flatt,rad,dor,oval,skilt}){
     vegg(1,36,W-2,H-36,m(1.65),'puss'); flatt(0,14,W,24,m(1.25));
     p(13,4,W-26,26,OMRISS); p(14,4,W-28,25,'#7fc0b4'); for (let j=0;j<6;j++) p(13+(5-j)*2,-2+j,W-26-(5-j)*4,2,OMRISS); for (let j=0;j<6;j++) p(14+(5-j)*2,-1+j,W-28-(5-j)*4,1,'#b9e6dc');
-    for (let i=0;i<6;i++){ const x=22+i*15, h=7+((i*5)%4)*3; p(x,28-h,2,h,'#2c6a3c'); oval(x+1,28-h,5,4,'#2f8f4f'); oval(x,27-h,3,2,'#6ed07f'); p(x-3,29-h,2,2,GULL); p(x+4,26-h,2,2,GULL); }
+    for (let i=0;i<6;i++){ const x=22+i*15, h=7+((i*5)%4)*3; p(x,28-h,2,h,'#2c6a3c'); oval(x+1,28-h,5,4,'#2f8f4f'); oval(x,27-h,3,2,'#6ed07f'); p(x-3,29-h,2,2,HGULL); p(x+4,26-h,2,2,HGULL); }
     p(14,27,W-28,2,'#6b4a2f'); for (let i=14;i<W-14;i+=15) p(i,4,1,25,KREM); p(14,4,W-28,1,KREM); p(14,15,W-28,1,'rgba(244,241,232,.6)'); for (let k=0;k<3;k++) for (let j=0;j<8;j++) p(20+k*30+j,13-j,2,1,'rgba(255,255,255,.75)');
     rad(3,8,48,43,10,8); rad(3,W-48,W-8,43,10,8); rad(3,8,48,58,10,9); rad(3,W-48,W-8,58,10,9); skilt('ASK',c,41,KREM,m(.8)); dor(15,20,'#8a5a34');
   },
   // Betongbunker med hvelvdør og hengelås. Inngangen er på siden, så pila peker dit
   ips({W,H,p,m,F,c,vegg,flatt,oval,rute}){
     vegg(1,38,W-2,H-38,m(1.5),'stein'); flatt(0,8,W,32,m(1.3)); rute(12,43,9,4,{hel:1}); rute(W-21,43,9,4,{hel:1});
-    p(c-9,1,19,14,OMRISS); p(c-7,3,15,12,'#d6dbe2'); p(c-4,6,9,9,m(.72*1.3)); p(c-4,6,9,1,OMRISS); p(c-13,13,27,18,OMRISS); p(c-12,14,25,16,GULL); p(c-12,14,25,2,'#ffd766'); p(c+9,16,4,14,'#c98a1c'); p(c-1,19,4,4,OMRISS); p(c,22,2,5,OMRISS);
+    p(c-9,1,19,14,OMRISS); p(c-7,3,15,12,'#d6dbe2'); p(c-4,6,9,9,m(.72*1.3)); p(c-4,6,9,1,OMRISS); p(c-13,13,27,18,OMRISS); p(c-12,14,25,16,HGULL); p(c-12,14,25,2,'#ffd766'); p(c+9,16,4,14,'#c98a1c'); p(c-1,19,4,4,OMRISS); p(c,22,2,5,OMRISS);
     [[5,42],[W-9,42],[5,82],[W-9,82]].forEach(([x,y])=>{ p(x,y,4,4,OMRISS); p(x+1,y+1,2,2,STAAL); });
     oval(c,64,23,22,OMRISS); oval(c,64,21,20,GRAA); oval(c,64,19,18,STAAL); oval(c-2,62,15,14,'#c3cad2'); oval(c,64,13,12,'#8d959d');
     for (let i=0;i<8;i++){ const a=i/8*TAU+.39; p(c-1+Math.cos(a)*17,63+Math.sin(a)*16,3,3,OMRISS); }
-    p(c-11,63,23,3,OMRISS); p(c-1,53,3,23,OMRISS); p(c-10,64,21,1,GULL); p(c,54,1,21,GULL); oval(c,64,4,4,OMRISS); oval(c,64,3,3,GULL); p(c-3,87,1,1,GRAA);
+    p(c-11,63,23,3,OMRISS); p(c-1,53,3,23,OMRISS); p(c-10,64,21,1,HGULL); p(c,54,1,21,HGULL); oval(c,64,4,4,OMRISS); oval(c,64,3,3,HGULL); p(c-3,87,1,1,GRAA);
     p(6,86,26,8,OMRISS); p(7,87,24,6,KREM); p(14,89,14,2,'#c0392b'); for (let j=0;j<3;j++) p(9+j*2,89-j,2,2+2*j,'#c0392b');
   },
   // Høyt tårn med utsiktsrom, spir og hagestoler på terrassen
   pensjon({W,H,p,m,F,c,vegg,tak,flatt,rad,rute,dor,trekant,oval,plante}){
     vegg(1,96,W-2,H-96,m(1.6),'stein'); flatt(0,76,W,22,m(1.3));
     vegg(c-25,40,50,48,m(1.8),'stein',1); for (let r=0;r<2;r++) rad(3,c-19,c+19,54+r*16,8,9);
-    p(c-32,20,64,25,OMRISS); p(c-31,21,62,23,m(1.4)); rad(5,c-28,c+28,25,9,11,{hel:1}); p(c-31,40,62,4,GULL); p(c-31,43,62,1,'#a8741a');
+    p(c-32,20,64,25,OMRISS); p(c-31,21,62,23,m(1.4)); rad(5,c-28,c+28,25,9,11,{hel:1}); p(c-31,40,62,4,HGULL); p(c-31,43,62,1,'#a8741a');
     trekant(c,-5,68,27,OMRISS); for (let j=0;j<24;j++){ const q=Math.round((j+1)/24*31); p(c-q,-3+j,2*q,1,j%4===3?'#356e60':j%4===0?'#6bb39f':'#4f8f7d'); p(c+q*.4,-3+j,q*.6,1,j%4===3?'#2c5c50':'#427a6b'); }
-    p(c-1,-18,2,15,OMRISS); oval(c,-19,2,2,GULL);
-    [[14,'#e0524f'],[W-14,GULL]].forEach(([x,f])=>{ p(x,74,1,16,KREM); trekant(x+.5,68,24,8,OMRISS); trekant(x+.5,69,20,6,f); p(x+4,85,8,2,'#c9854c'); p(x+10,81,2,5,'#c9854c'); });
-    rad(3,8,44,106,9,12); rad(3,W-44,W-8,106,9,12); dor(18,25,'#6b4a2f',{glass:1}); plante(c-15,H-5,GULL); plante(c+15,H-5,GULL);
+    p(c-1,-18,2,15,OMRISS); oval(c,-19,2,2,HGULL);
+    [[14,'#e0524f'],[W-14,HGULL]].forEach(([x,f])=>{ p(x,74,1,16,KREM); trekant(x+.5,68,24,8,OMRISS); trekant(x+.5,69,20,6,f); p(x+4,85,8,2,'#c9854c'); p(x+10,81,2,5,'#c9854c'); });
+    rad(3,8,44,106,9,12); rad(3,W-44,W-8,106,9,12); dor(18,25,'#6b4a2f',{glass:1}); plante(c-15,H-5,HGULL); plante(c+15,H-5,HGULL);
   },
   // Kuppel med en urskive som går for fort, og spoler på hver side
   tid({W,H,p,m,F,c,vegg,oval,rute,til,rad}){
     vegg(1,54,W-2,H-54,m(1.7),'panel');
     for (let j=0;j<54;j++){ const q=Math.round(44*Math.sqrt(1-Math.pow((53-j)/54,2))); p(c-q,2+j,2*q,1,j%9===8?'#5b6b7a':'#8fa3b5'); p(c-q+2,2+j,Math.max(1,q/3),1,j%9===8?'#7d8f9e':'#b9cad8'); p(c+q*.6,2+j,q*.4,1,j%9===8?'#46535f':'#6d8091'); }
-    p(c-46,54,92,4,OMRISS); p(c-45,55,90,2,GULL); oval(c,33,19,19,OMRISS); oval(c,33,17,17,GULL); oval(c,33,15,15,KREM);
+    p(c-46,54,92,4,OMRISS); p(c-45,55,90,2,HGULL); oval(c,33,19,19,OMRISS); oval(c,33,17,17,HGULL); oval(c,33,15,15,KREM);
     for (let i=0;i<12;i++){ const a=i/12*TAU; p(c+Math.cos(a)*13,33+Math.sin(a)*13,i%3?1:2,i%3?1:2,OMRISS); }
     let a=0; for (let i=0;i<70;i++){ a+=.22; const r=1+i*.13; p(c+Math.cos(a)*r,33+Math.sin(a)*r,1,1,'#c0392b'); } p(c,23,1,11,OMRISS); p(c,33,8,1,OMRISS);
     [3,W-10].forEach(x=>{ p(x+2,26,3,28,OMRISS); for (let j=0;j<5;j++){ p(x-1,33+j*4,9,3,OMRISS); p(x,33+j*4,7,2,'#c9854c'); } oval(x+3,25,4,4,OMRISS); oval(x+3,25,3,3,'#a9cfe6');
@@ -6463,9 +6463,9 @@ const HUSTEGN={
   bors({W,H,p,m,F,c,vegg,rute,rad,dor,trekant,oval}){
     p(1,24,W-2,H-24,m(1.3)); p(1,24,W-2,2,m(1.8)); p(4,28,W-8,8,m(.8)); p(W-4,24,3,H-24,m(.9)); vegg(6,58,W-12,H-66,m(1.35),'stein',1);
     p(c-1,2,3,20,OMRISS); p(c,2,1,20,STAAL);
-    trekant(c,18,W-6,34,OMRISS); trekant(c,21,W-18,29,'#c2baa3'); trekant(c,25,W-40,23,KREM); trekant(c,29,W-58,18,'#d6cfba'); oval(c,40,7,6,OMRISS); oval(c,40,6,5,GULL); oval(c-1,39,3,2,'#ffd766');
+    trekant(c,18,W-6,34,OMRISS); trekant(c,21,W-18,29,'#c2baa3'); trekant(c,25,W-40,23,KREM); trekant(c,29,W-58,18,'#d6cfba'); oval(c,40,7,6,OMRISS); oval(c,40,6,5,HGULL); oval(c-1,39,3,2,'#ffd766');
     p(3,50,W-6,9,OMRISS); p(4,51,W-8,7,KREM); p(4,56,W-8,2,'#c2baa3'); for (let i=8;i<W-8;i+=6) p(i,53,3,2,'#c2baa3');
-    p(c-26,61,52,22,OMRISS); p(c-25,62,50,20,'#10161f'); dor(24,29,'#6b4a2f',{glass:1,karm:GULL});
+    p(c-26,61,52,22,OMRISS); p(c-25,62,50,20,'#10161f'); dor(24,29,'#6b4a2f',{glass:1,karm:HGULL});
     [10,31,52,W-58,W-37,W-16].forEach((x,i)=>{ const X=i<3?x-2:x; p(X-2,59,12,H-66,OMRISS); p(X,60,8,H-68,KREM); p(X+2,62,1,H-72,'#d6cfba'); p(X+5,60,3,H-68,'#b5ad96'); p(X-1,60,10,3,'#fff'); p(X-1,H-11,10,3,'#fff'); });
     [0,1].forEach(i=>[20,W-29].forEach(x=>rute(x+(i&&x<c?21:i?-21:0),68,7,26)));
     p(3,H-8,W-6,3,'#d6cfba'); p(1,H-5,W-2,5,'#b5ad96'); p(1,H-5,W-2,1,KREM); p(3,H-8,W-6,1,'#fff'); p(c-12,H-8,24,8,'#8d8672'); p(c-12,H-8,24,1,KREM); p(c-12,H-4,24,1,KREM);
@@ -6473,7 +6473,7 @@ const HUSTEGN={
   // Kakediagram på taket, frukt i alle kurvene: litt av alt
   fond({W,H,p,m,F,c,vegg,tak,rute,rad,dor,markise,oval}){
     vegg(2,38,W-4,H-38,m(1.7),'panel'); tak(0,10,W,30,10,m(1.15),'skifer');
-    oval(c,16,19,18,OMRISS); const f=['#e0524f',GULL,'#5ab0ef',KREM,'#8a5ab8']; for (let y=-17;y<=17;y++) for (let x=-17;x<=17;x++) if (x*x+y*y<=295){ const a=((Math.atan2(y,x)/TAU)+1.25)%1; p(c+x,16+y,1,1,f[a<.34?0:a<.56?1:a<.75?2:a<.9?3:4]); }
+    oval(c,16,19,18,OMRISS); const f=['#e0524f',HGULL,'#5ab0ef',KREM,'#8a5ab8']; for (let y=-17;y<=17;y++) for (let x=-17;x<=17;x++) if (x*x+y*y<=295){ const a=((Math.atan2(y,x)/TAU)+1.25)%1; p(c+x,16+y,1,1,f[a<.34?0:a<.56?1:a<.75?2:a<.9?3:4]); }
     [0,.34,.56,.75,.9].forEach(a=>{ for (let r=0;r<17;r++) p(c+Math.cos((a-.25)*TAU)*r,16+Math.sin((a-.25)*TAU)*r,1,1,OMRISS); });
     rute(8,56,38,13,{hel:1}); rute(W-46,56,38,13,{hel:1}); [8,W-46].forEach(x=>{ for (let k=0;k<3;k++){ const X=x+1+k*13; [0,3,6].forEach((q,i)=>oval(X+2+q,68-(i%2)*2,1,1,f[(k+i)%5])); p(X-1,70,12,6,OMRISS); p(X,71,10,4,'#c08a4a'); p(X,73,10,1,'#8a5a34'); } });
     markise(5,44,W-10,8,'#2f8f5a',KREM); dor(16,23,'#6b4a2f',{glass:1});
@@ -6483,7 +6483,7 @@ const HUSTEGN={
     vegg(2,30,W-4,H-30,m(1.65),'tegl'); tak(0,4,W,28,12,'#4a5f7d','skifer');
     p(c-30,3,60,24,OMRISS); p(c-29,5,58,21,'#a8483a'); p(c-27,4,26,19,KREM); p(c+1,4,26,19,KREM); p(c-27,21,26,2,'#c2baa3'); p(c+1,21,26,2,'#c2baa3'); p(c-1,4,2,21,'#7a2a22'); p(c-4,4,3,18,'#d6cfba');
     for (let i=0;i<4;i++) p(c-24,7+i*3,18-(i%2)*4,1,'#8b93a0'); [[4,14],[8,12],[12,13],[16,9],[20,6]].forEach(([x,y])=>p(c+x,y,3,19-y,'#5ab0ef'));
-    const f=['#e0524f',GULL,'#5ab0ef','#4aa86a','#8a5ab8','#e0843a'];
+    const f=['#e0524f',HGULL,'#5ab0ef','#4aa86a','#8a5ab8','#e0843a'];
     for (let i=0;i<6;i++){ const x=9+i*21+(i>2?3:0); oval(x+6,39,8,5,OMRISS); oval(x+6,39,7,4,KREM); rute(x,39,13,23,{hel:1}); for (let r=0;r<2;r++){ for (let q=0;q<6;q++) p(x+1+q*2,49+r*8+(q*i)%2,2,5,f[(q+i+r*2)%6]); p(x,54+r*8,13,1,'#6b4a2f'); } }
   },
   // Antenner, viftevegg og neonmynt. Trappa går ned
@@ -6494,7 +6494,7 @@ const HUSTEGN={
     for (let i=0;i<6;i++){ const x=6+(i%3)*12, y=40+(i>>1>1||i>2?14:0); p(x,y,11,12,OMRISS); p(x+1,y+1,9,10,'#2a2f3a'); oval(x+5,y+5,3,3,GRAA); p(x+5,y+3,1,5,OMRISS); p(x+3,y+5,5,1,OMRISS); [0,1].forEach(q=>til('neon'+q,()=>p(x+2+((i+q)%3)*3,y+10,2,1,(i+q)%2?'#4affa0':'#ff5ad0'))); }
     oval(80,18,15,15,OMRISS); oval(80,18,13,13,'#4a3060'); const mynt=(f,l)=>{ for (let i=0;i<40;i++){ const a=i/40*TAU; p(80+Math.cos(a)*12,18+Math.sin(a)*12,2,2,f); } p(76,11,2,14,l); [[78,17],[80,15],[82,13],[84,11],[80,19],[82,21],[84,23]].forEach(([x,y])=>p(x,y,2,2,l)); };
     mynt('#7a4a9a','#6a7a9a'); til('neon0',()=>mynt('#ff5ad0','#7fe3ff')); til('neon1',()=>mynt('#b05aff','#7fe3ff'));
-    const x=c-11; p(x-2,46,26,H-46,OMRISS); p(x-1,47,24,H-47,'#4a4058'); for (let j=0;j<5;j++) p(x+2+(4-j)*1,H-4-(4-j)*4,18-(4-j)*2,3,['#d6cfe6','#a89cc0','#7a6e94','#4f4666','#2f2840'][4-j]); p(x+5,48,12,8,'#0d0a14'); p(x,48,1,H-48,GULL); p(x+21,48,1,H-48,GULL);
+    const x=c-11; p(x-2,46,26,H-46,OMRISS); p(x-1,47,24,H-47,'#4a4058'); for (let j=0;j<5;j++) p(x+2+(4-j)*1,H-4-(4-j)*4,18-(4-j)*2,3,['#d6cfe6','#a89cc0','#7a6e94','#4f4666','#2f2840'][4-j]); p(x+5,48,12,8,'#0d0a14'); p(x,48,1,H-48,HGULL); p(x+21,48,1,H-48,HGULL);
     p(c-1,H-9+2,2,2,KREM);
   },
   // En telefonkiosk med røret på taket
@@ -6508,11 +6508,11 @@ const HUSTEGN={
   kasino({W,H,p,m,F,c,vegg,flatt,rad,dor,til,oval,ord,markise}){
     vegg(1,46,W-2,H-46,m(1.75),'tegl'); flatt(0,22,W,26,m(1.4));
     [[4,6,1],[W-25,6,0]].forEach(([x,y,a])=>{ p(x-1,y-1,23,29,OMRISS); p(x,y,21,8,'#fff'); p(x,y+8,21,19,'#e6e0d2'); p(x+17,y+8,4,19,'#c2baa3'); (a?[[3,11],[13,11],[8,16],[3,21],[13,21]]:[[3,11],[8,16],[13,21]]).forEach(q=>p(x+q[0],y+q[1],3,3,'#c0392b')); p(x+9,y+3,3,2,'#c0392b'); });
-    p(c-38,-1,76,31,OMRISS); p(c-37,0,74,29,GULL); p(c-33,4,66,21,'#3a1020'); ord('VINN!',c-31,7,'#8a4a4a',3);
+    p(c-38,-1,76,31,OMRISS); p(c-37,0,74,29,HGULL); p(c-33,4,66,21,'#3a1020'); ord('VINN!',c-31,7,'#8a4a4a',3);
     const paere=(n)=>{ let i=0; const l=(x,y)=>{ const paa=i++%2===n; p(x,y,2,2,n<0?'#a8741a':paa?'#fff6c8':'#c0562b'); }; for (let x=c-36;x<c+35;x+=7) l(x,1); for (let y=6;y<25;y+=5) l(c+34,y); for (let x=c+34;x>c-37;x-=7) l(x,26); for (let y=21;y>4;y-=5) l(c-36,y); };
     paere(-1); [0,1].forEach(n=>til('neon'+n,()=>{ paere(n); ord('VINN!',c-31,7,n?'#ffd766':'#ff6a8a',3); }));
-    p(1,50,W-2,3,GULL); rad(3,7,44,57,8,15); rad(3,W-44,W-7,57,8,15);
-    p(c-19,54,38,8,OMRISS); for (let i=0;i<36;i++) p(c-18+i,55,1,6,(i>>2)%2?'#d8394a':GULL); dor(20,26,'#8a1f2f',{glass:1,karm:GULL}); p(c-14,H-14,3,14,GULL); p(c+11,H-14,3,14,GULL); p(c-14,H-16,3,2,'#fff'); p(c+11,H-16,3,2,'#fff');
+    p(1,50,W-2,3,HGULL); rad(3,7,44,57,8,15); rad(3,W-44,W-7,57,8,15);
+    p(c-19,54,38,8,OMRISS); for (let i=0;i<36;i++) p(c-18+i,55,1,6,(i>>2)%2?'#d8394a':HGULL); dor(20,26,'#8a1f2f',{glass:1,karm:HGULL}); p(c-14,H-14,3,14,HGULL); p(c+11,H-14,3,14,HGULL); p(c-14,H-16,3,2,'#fff'); p(c+11,H-16,3,2,'#fff');
   },
   // En pyramide. De nederste etasjene er flest
   pyramide({W,H,p,m,F,c,vegg,rute,rad,trekant,oval,ord}){
@@ -6588,7 +6588,7 @@ function tegnVerden(){
   ctx.imageSmoothingEnabled=true;
 
   // rekvisitter — skyggen og det flate først. Resten sorteres sammen med figurene, så du kan gå bak et tre.
-  const tingNaa=[], flate=[], tz=kam.z, lyser=[];
+  const tingNaa=[], flate=[], tz=kam.z, lyser=[], nattlys=[];                  // nattlys tegnes over mørket, ellers druknet lyktene i det
   // Én skyggefunksjon for alle rekvisitter, så de snur samtidig med husene. Alle fylles i ett kall til slutt.
   const skygger=new Path2D();
   const skygge=(x,y,rx,ry)=>{ const X=x+L.dx*2.1*tz, b=(rx+L.lengde*0.8)*tz;
@@ -6617,8 +6617,8 @@ function tegnVerden(){
     if ((pr.t==='okse'||pr.t==='bjorn')&&severdighetLyser(pr.t)) lyser.push([glodKort,p.x-60*tz,p.y-92*tz,120*tz,.75+(REDUSERT?0:Math.sin(spilltid*1.6)*.15)]);
     if (pr.t==='tre'&&formue()>1000000) lyser.push([glodKort,p.x-70*tz,p.y-130*tz,140*tz,1]);
     if (natt>0.3 && dist(sp.x,sp.y,pr.x,pr.y)<820){
-      if (pr.t==='lykt') lyser.push([glodLykt,p.x-95*tz,p.y-134*tz,190*tz,clamp(natt*1.05*flimmer(pr),0,1)]);
-      if (pr.t==='baal') lyser.push([glodLykt,p.x-80*tz,p.y-110*tz,160*tz,clamp(natt*1.2,0,1)]);
+      if (pr.t==='lykt') nattlys.push([glodLykt,p.x-95*tz,p.y-134*tz,190*tz,clamp(natt*1.05*flimmer(pr),0,1)]);
+      if (pr.t==='baal') nattlys.push([glodLykt,p.x-80*tz,p.y-110*tz,160*tz,clamp(natt*1.2,0,1)]);
     }
     const graa=graattVed(pr);
     tingNaa.push([pr.y,()=>{ const o=tegnTing(a,p.x+dx*tz,p.y+dy*tz,tz,graa,pr.t==='due'&&pr.x%2===0);
@@ -6698,8 +6698,9 @@ function tegnVerden(){
   // som legges tilbake DER lyktene står, så byen får kontrast i stedet for
   // bare å bli mørkere.
   if (natt>0.02){
-    ctx.fillStyle='rgba(10,17,44,'+(natt*0.86).toFixed(3)+')';
+    ctx.fillStyle='rgba(14,24,66,'+(natt*0.76).toFixed(3)+')';
     ctx.fillRect(0,0,W,H);
+    if (nattlys.length){ ctx.save(); ctx.globalCompositeOperation='lighter'; nattlys.forEach(([g,x,y,b,al])=>{ if (g){ ctx.globalAlpha=al*.8; ctx.drawImage(g,x,y,b,b); } }); ctx.restore(); }
     // grålysning og skumring: en varm strek over det hele når sola er lav
     const gry=clamp(1-Math.abs(L.sol-0.16)*7,0,1);
     if (gry>0.02){
@@ -6968,26 +6969,31 @@ function maalet(){
 }
 // Veien dit, ikke luftlinja: et rutenett over byen med avstanden til målet, regnet ut én gang per mål.
 // Pila peker på det lengste punktet langs veien du kan gå rett mot. Før pekte den gjennom hus.
-const RUTE=40, RW=VW/RUTE, RH=VH/RUTE, ruter={};
+const VEIRUTE=40, RW=VW/VEIRUTE, RH=VH/VEIRUTE, ruter={};
 let fritt=null;
-function ruteTil(id){
-  if (ruter[id]) return ruter[id];
-  if (!fritt){ fritt=new Uint8Array(RW*RH); for (let i=0;i<RW*RH;i++) fritt[i]=blokkert((i%RW+.5)*RUTE,(Math.floor(i/RW)+.5)*RUTE,17)?0:1; }
-  const d=dor(bygg(id)), f=new Int16Array(RW*RH).fill(-1), ko=[]; let best=-1, bd=1e9;
-  for (let i=0;i<RW*RH;i++){ const l=dist((i%RW+.5)*RUTE,(Math.floor(i/RW)+.5)*RUTE,d.x,d.y); if (fritt[i]&&l<bd){ bd=l; best=i; } }
-  f[best]=0; ko.push(best);
+function bredde(fra){                                             // bredde først fra én rute: antall ruter dit, −1 der du ikke kommer
+  const f=new Int16Array(RW*RH).fill(-1), ko=[fra]; f[fra]=0;
   for (let q=0;q<ko.length;q++){ const i=ko[q], x=i%RW;
     [[1,x<RW-1],[-1,x>0],[RW,i+RW<RW*RH],[-RW,i>=RW]].forEach(([n,ok])=>{ if (ok&&fritt[i+n]&&f[i+n]<0){ f[i+n]=f[i]+1; ko.push(i+n); } }); }
-  return ruter[id]=f;
+  return f;
+}
+function ruteTil(id){
+  if (ruter[id]) return ruter[id];
+  const rute=(x,y)=>Math.floor(y/VEIRUTE)*RW+Math.floor(x/VEIRUTE);
+  if (!fritt){ fritt=new Uint8Array(RW*RH); for (let i=0;i<RW*RH;i++) fritt[i]=blokkert((i%RW+.5)*VEIRUTE,(Math.floor(i/RW)+.5)*VEIRUTE,17)?0:1;
+    const g=bredde(rute(START_POS.x,START_POS.y)); for (let i=0;i<RW*RH;i++) if (g[i]<0) fritt[i]=0; }   // lommer bak et skilt teller ikke
+  const d=dor(bygg(id)); let best=-1, bd=1e9;
+  for (let i=0;i<RW*RH;i++){ const x=(i%RW+.5)*VEIRUTE, y=(Math.floor(i/RW)+.5)*VEIRUTE, l=dist(x,y,d.x,d.y)+(fritt[i]&&friSikt(x,y,d.x,d.y)?0:200); if (fritt[i]&&l<bd){ bd=l; best=i; } }
+  return ruter[id]=bredde(best);
 }
 function friSikt(x,y,mx,my){ const l=dist(x,y,mx,my), n=Math.ceil(l/6);
   for (let i=1;i<n;i++) if (blokkert(x+(mx-x)*i/n,y+(my-y)*i/n,i*6>36?17:14)) return false; return true; }
 function veipunkt(id){
   const d=dor(bygg(id)); if (friSikt(sp.x,sp.y,d.x,d.y)) return d;
-  const f=ruteTil(id), midt=k=>({x:(k%RW+.5)*RUTE,y:(Math.floor(k/RW)+.5)*RUTE}), her=Math.floor(sp.y/RUTE)*RW+Math.floor(sp.x/RUTE);
+  const f=ruteTil(id), midt=k=>({x:(k%RW+.5)*VEIRUTE,y:(Math.floor(k/RW)+.5)*VEIRUTE}), her=Math.floor(sp.y/VEIRUTE)*RW+Math.floor(sp.x/VEIRUTE);
   let i=-1, b=1e9;                                               // begynn i ruta med kortest vei fram, av dem du kan gå rett til
   for (let y=-3;y<=3;y++) for (let x=-3;x<=3;x++){ const k=her+y*RW+x; if (!(f[k]>=0)) continue;
-    const q=midt(k), l=dist(q.x,q.y,sp.x,sp.y), v=f[k]*RUTE+l+(l<4||friSikt(sp.x,sp.y,q.x,q.y)?0:1e5+l*1e3); if (v<b){ b=v; i=k; } }
+    const q=midt(k), l=dist(q.x,q.y,sp.x,sp.y), v=f[k]*VEIRUTE+l+(l<4||friSikt(sp.x,sp.y,q.x,q.y)?0:1e5+l*1e3); if (v<b){ b=v; i=k; } }
   if (i<0) return d;
   let pkt=midt(i);
   for (let n=0;n<26&&f[i]>0;n++){ i=[i+1,i-1,i+RW,i-RW].find(k=>f[k]===f[i]-1);
@@ -7823,8 +7829,9 @@ function oppdater(dt){
     if (Math.floor(sp.steg*.375)!==fot && !stopp) fottrinn(sp.x,sp.y); }          // én lyd per fot, i takt med GANG
 
   // --- kamera: glir etter, zoomer litt ut når man løper ---
-  kam.x=lerp(kam.x,sp.x,1-Math.pow(0.002,dt));
-  kam.y=lerp(kam.y,sp.y,1-Math.pow(0.002,dt));
+  const kant=(v,halv,full)=>halv*2>full+520?v:clamp(v,halv-260,full-halv+260);      // litt sjø ved kanten, ikke en halv skjerm
+  kam.x=lerp(kam.x,kant(sp.x,W/2/kam.z,VW),1-Math.pow(0.002,dt));
+  kam.y=lerp(kam.y,kant(sp.y,H/2/kam.z,VH),1-Math.pow(0.002,dt));
   const malZ=clamp(Math.min(W,H)/760,0.62,1.5)*(sp.fart>200?0.96:1);
   kam.z=lerp(kam.z,malZ,1-Math.pow(0.2,dt));
 

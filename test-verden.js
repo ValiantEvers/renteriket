@@ -812,6 +812,7 @@ console.log('\n=== HUSENE ===');
   hver('arket bakes bare én gang',x=>x.samme);
   hver('stien fører fram til dørpunktet, også når døra er bak huset',x=>x.dor);
   hver('minst ett vindu lyser om natta, og flere når det er åpent',x=>x.stengt>0&&x.aapent>x.stengt);
+}
 
 console.log('\n=== TINGENE I BYEN PYNTER, DE STENGER IKKE ===');
 {
@@ -859,6 +860,7 @@ console.log('\n=== TINGENE I BYEN PYNTER, DE STENGER IKKE ===');
   sant('oksen, bjørnen og lyktene har et eget bilde når de lyser', d.okse&&d.bjorn&&d.lykt);
   sant('tickersøyla viser både tallet og retningen', d.ticker===3);
   sant('rentesøyla står på styringsrenta ('+d.gull+' av 40 piksler)', Math.abs(d.gull-andel*40)<=1.5);
+}
 
 console.log('\n=== LYDENE ===');
 {
@@ -883,6 +885,7 @@ console.log('\n=== LYDENE ===');
   sant('hver figur har sin egen stemme, Bjarne lavest og Vera høyest'+d.stemmer, !d.stemmer.length && d.ulike && d.lav[0]==='bjarne' && d.lav.at(-1)==='vera');
   sant('føttene hører gress, stein og asfalt: '+d.under, d.under==='gress,stein,stein,asfalt,asfalt');
   await s.close();
+}
 
 console.log('\n=== HUMOREN ===');
 // Tullet skal være kort, helt og uten gjentakelser, og aldri stå i veien for den som bare vil videre.
@@ -933,6 +936,7 @@ console.log('\n=== HUMOREN ===');
   await q.evaluate(()=>{ RR.settStat({gang:'tull'}); RR.tilFigur('gro'); RR.handle(); });
   sant('en ødelagt teller velter ikke samtalen', (await q.evaluate(()=>RR.dialogTekst())).length>15);
   await c.close();
+}
 
 console.log('\n=== DET PRØVESPILLEREN FANT ===');
 {
