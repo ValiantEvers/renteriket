@@ -40,7 +40,7 @@ Bjørnsons bilde av den kalde, rovgriske byen, og det er den bydelen det handler
 om. Børshuset er den ene bygningen med en silhuett folk kjenner igjen: seks
 søyler, gavl og en flaggstang der flagget blafrer.
 
-**62 lyktestolper**, generert fra gatenettet og ikke plassert for hånd, så en ny
+**56 lyktestolper**, generert fra gatenettet og ikke plassert for hånd, så en ny
 gate får lys uten at noen må huske det. Ingen bydel er mer enn 520 px fra en
 lykt. Hver bydel har sitt eget møbelvokabular: marmorpullerter og granittkasser i
 Bankgata, sperrebånd og sykkelstativ i Skattekvartalet, containere og graffiti i
@@ -428,7 +428,7 @@ om dette under «Personvern». Lærersiden, julekalenderen, øvingsrommet og Han
 
 ## Testing
 
-Femten filer, 1869 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Femten filer, 1906 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.

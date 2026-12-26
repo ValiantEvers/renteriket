@@ -39,6 +39,8 @@ Feilene bak reglene står i README, «Testing». Der står også hva hver testfi
 
 - Nye samleobjekter og rekvisitter må gjennom `sjekk-kort.js`: en rekvisitt kan legge seg oppå et kort.
 - Skygger, lys og natt leses fra `lys()` og `nattMengde()`. Bruk `skygge()`-hjelperen. `apentNaa(b)` avgjør om et vindu lyser.
+- Alt med `navn` i `PROPS` viser «mellomrom» i stripa, og må ha en oppføring i `PROPPRAT`. Lykter står på fortauet, aldri i kjørebanen.
+- Musikken er noter i `TEMA`: åtte takter, og hver takt går opp i åtte åttendedeler. Bare egne melodier.
 - Severdigheter bør vise en tilstand, som klokketårnet og tickersøyla. Tegnebudsjettet måles i `test-verden.js`.
 - Behold nødutgangen i `oppdater()` *før* akse-testene, og vaktposten i `start()`. Uten dem kan spilleren sitte fast i en vegg.
 
