@@ -702,6 +702,11 @@ console.log('\n=== MELLOMROM GJØR NOE VED ALT SOM VISER DET ===');
       const t=RR.tilstand; r.push({navn:pr.navn,t:pr.t,traff,svar:!!(t.dAapen||t.mAapen)}); }
     RR.lukkAlt(); return r; });
   ut.forEach(x=>sant('  '+x.navn+' svarer på mellomrom', x.traff&&x.svar));
+  // og én gang med den ekte tasten, der replikken skal være tigerens egen
+  await p.evaluate(()=>{ RR.lukkAlt(); RR.flyttTil(1420,2015); });
+  await p.keyboard.press('Space');
+  sant('mellomromstasten gir tigerens egen replikk', await p.evaluate(()=>{ const t=RR.dialogTekst(); RR.lukkAlt();
+    const d=document.createElement('div'); return RR.PROPPRAT.tiger.some(f=>f().some(x=>{ d.innerHTML=x; return d.textContent===t; })); }));
   const linjer=await p.evaluate(()=>Object.entries(RR.PROPPRAT).flatMap(([t,l])=>l.flatMap(f=>f().map(x=>t+': '+x))));
   sant('ingen replikk har undefined eller NaN', !linjer.some(x=>/undefined|NaN|null/.test(x)));
 }
