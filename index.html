@@ -1036,7 +1036,7 @@ function settVol(){ if (master) master.gain.value = dempet?0:volum; }
 let fLys=null,fMid=null,fSlag=null,stoyBuf=null;
 
 function lydInit(){
-  if (AC) return;
+  if (AC||!kjorer) return;                       // ingen lyd før spilleren har trykket START
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     master=AC.createGain(); master.gain.value=dempet?0:volum; master.connect(AC.destination);
@@ -1105,6 +1105,10 @@ function sfx(navn){
     case 'dor':     p(196,.10,'sine',.14); p(147,.16,'sine',.12,.09); break;
     case 'tut':     p(392,.16,'square',.07); p(494,.16,'square',.07); p(392,.3,'square',.07,.22); p(494,.3,'square',.07,.22); break;
     case 'klikk':   p(880,.035,'square',.07); break;
+    case 'maake':   [[0,1250,.16],[.2,1400,.2],[.45,1150,.3]].forEach(([a,f,d])=>{          // tre skrik som faller
+                      tone(t+a,f,d,'triangle',.10,g,.02,f*.62); tone(t+a,f*1.5,d*.8,'sine',.03,g,.02,f*.95); }); break;
+    case 'kasino':  for (let i=0;i<6;i++) p(620+i%2*90,.03,'square',.045,i*.055);           // hjulet ruller, så tre like
+                    [698,880,1047].forEach((f,i)=>p(f,.12,'triangle',.12,.36+i*.09)); p(1397,.3,'sine',.09,.63); break;
     case 'krakk':   {const o=AC.createOscillator(),gg=AC.createGain();
                      o.type='sawtooth'; o.frequency.setValueAtTime(420,t);
                      o.frequency.exponentialRampToValueAtTime(48,t+1.1);
@@ -1117,10 +1121,37 @@ function sfx(navn){
   }
 }
 
+// Et blipp per replikk. Tonehøyden er figurens egen: Bjarne mumler lavt, Vera piper.
+const STEMME={bjarne:98,odd:124,rolf:139,halvard:131,primus:117,kjell:156,nils:220,tobias:175,aakre:262,signe:247,
+  solveig:311,gro:277,ingrid:330,amina:294,bente:349,vera:587};
+function blipp(id){
+  const f=STEMME[id]; if (!f) return;
+  lydInit(); if (!AC) return;
+  tone(AC.currentTime,f,.075,'triangle',Math.min(.06,.035*Math.pow(330/f,.4)),master,.006,f*1.12);
+  tone(AC.currentTime+.075,f*1.12,.06,'triangle',.03,master,.006);
+}
+// Fottrinn: et kort støypust gjennom et filter som følger underlaget. [Hz, Q, varighet, styrke]
+const TRINN={gress:[620,.6,.07,.075],stein:[1900,1.1,.035,.065],asfalt:[950,.8,.045,.085]};
+let trinnFilt=null, trinnNr=0;
+function underlagPaa(x,y){ const s=sonenPaa(x,y), u=s?UNDERLAG[s.id]:'asfalt'; return u==='heller'||u==='brostein'?'stein':u; }
+function fottrinn(x,y){
+  if (!AC) return;
+  if (!trinnFilt||trinnFilt.context!==AC){ trinnFilt=AC.createBiquadFilter(); trinnFilt.type='bandpass'; trinnFilt.connect(master); }
+  const [f,q,d,v]=TRINN[underlagPaa(x,y)], t=AC.currentTime;
+  trinnFilt.frequency.setValueAtTime(f*(trinnNr++%2?1.12:1),t); trinnFilt.Q.setValueAtTime(q,t);
+  stoy(t,d,v,trinnFilt);
+}
+// Måka roper når du kommer bort til den, men ikke oftere enn hvert halve minutt.
+let maakeTid=-99;
+function maakeNaer(){ const m=PROPS.find(p=>p.t==='maake');
+  if (!m || dist(sp.x,sp.y,m.x,m.y)>110) return;
+  const naa=performance.now()/1000; if (naa-maakeTid>30){ maakeTid=naa; sfx('maake'); } }
+
 // --- musikk: ett tema per bydel, pluss Kasino Fortuna og Kryptokjelleren. Én takt av gangen ---
 // Skalatoner som halvtoner over A2 (110 Hz)
 const hz=(n)=>110*Math.pow(2,n/12);
-// Et tema er åtte takter på fire slag. Melodien skrives «tone:lengde» i åttendedeler, med | mellom
+// Et tema er to deler på åtte takter: A (akk, mel) og B (akkB, melB). De spilles A A' B A', 32 takter,
+// der A' lages av lagForm(). Melodien skrives «tone:lengde» i åttendedeler, med | mellom
 // taktene og - for pause. Akkordene er én per takt. Alle melodiene er skrevet for spillet.
 //   komp  oompa = bass og akkord annethvert slag · gaa = gående bass · puls = drivende åttendedeler · luft = lange toner
 //   slag  tre rader på åtte åttendedeler: stortromme, skarp, hi-hat
@@ -1129,45 +1160,75 @@ const TEMA={
   start:{bpm:126, komp:'oompa', lyd:'square', sving:0, slag:['x...x...','..x...x.','x.x.x.xx'],
     akk:'C|F|C|G|C|F|G|C',
     mel:'g4:1 c5:1 e5:1 c5:1 g5:2 e5:2|f5:1 e5:1 d5:1 c5:1 a4:2 c5:2|g4:1 c5:1 e5:1 g5:1 e5:2 c5:2|d5:1 e5:1 d5:1 b4:1 g4:4|'+
-        'g4:1 c5:1 e5:1 c5:1 g5:2 a5:2|a5:1 g5:1 f5:1 a5:1 g5:1 f5:1 e5:1 f5:1|d5:2 g5:1 f5:1 e5:1 d5:1 b4:2|c5:2 e5:1 g5:1 c6:2 -:2'},
+        'g4:1 c5:1 e5:1 c5:1 g5:2 a5:2|a5:1 g5:1 f5:1 a5:1 g5:1 f5:1 e5:1 f5:1|d5:2 g5:1 f5:1 e5:1 d5:1 b4:2|c5:2 e5:1 g5:1 c6:2 -:2',
+    akkB:'Am|Em|F|C|Dm|Am|F|G',
+    melB:'e5:3 d5:1 c5:2 a4:2|b4:2 c5:1 b4:1 g4:4|a4:2 c5:2 f5:3 e5:1|e5:2 d5:2 c5:4|'+
+         'd5:2 e5:1 f5:1 a5:2 g5:1 f5:1|e5:2 d5:1 c5:1 e5:4|f5:2 e5:1 d5:1 c5:2 a4:2|b4:2 c5:1 d5:1 g5:2 -:2'},
   bank:{bpm:112, komp:'oompa', lyd:'triangle', sving:0, slag:['x...x...','....x...','..x...x.'],
     akk:'F|Dm|Bb|C|F|Dm|Gm|C',
     mel:'c5:2 f5:1 e5:1 f5:2 a5:2|a5:1 g5:1 f5:1 e5:1 d5:4|d5:2 f5:1 d5:1 bb4:2 d5:2|c5:1 d5:1 e5:1 f5:1 g5:4|'+
-        'c5:2 f5:1 e5:1 f5:2 c6:2|a5:1 bb5:1 a5:1 f5:1 d5:4|g5:1 f5:1 d5:1 bb4:1 g4:2 bb4:2|c5:2 e5:2 g5:2 -:2'},
+        'c5:2 f5:1 e5:1 f5:2 c6:2|a5:1 bb5:1 a5:1 f5:1 d5:4|g5:1 f5:1 d5:1 bb4:1 g4:2 bb4:2|c5:2 e5:2 g5:2 -:2',
+    akkB:'Bb|F|Gm|Dm|Bb|F|G7|C7',
+    melB:'d5:3 c5:1 d5:2 f5:2|c5:3 bb4:1 a4:4|bb4:3 a4:1 bb4:2 d5:2|a4:6 -:2|'+
+         'f5:2 d5:2 bb5:3 a5:1|a5:2 g5:1 f5:1 c5:4|b4:1 c5:1 d5:2 f5:2 d5:2|e5:2 f5:1 e5:1 c5:2 -:2'},
   bolig:{bpm:108, komp:'gaa', lyd:'triangle', sving:.16, slag:['x...x...','..x...x.','x.xxx.xx'],
     akk:'G|Em|C|D|G|Em|Am|D',
     mel:'d5:2 b4:1 d5:1 g5:3 f#5:1|e5:2 g5:1 e5:1 b4:4|c5:2 e5:1 g5:1 a5:3 g5:1|f#5:1 e5:1 d5:2 a4:4|'+
-        'd5:2 b4:1 d5:1 g5:3 a5:1|b5:2 a5:1 g5:1 e5:4|c5:1 e5:1 a5:2 g5:1 e5:1 c5:2|d5:2 f#5:2 a5:2 -:2'},
+        'd5:2 b4:1 d5:1 g5:3 a5:1|b5:2 a5:1 g5:1 e5:4|c5:1 e5:1 a5:2 g5:1 e5:1 c5:2|d5:2 f#5:2 a5:2 -:2',
+    akkB:'C|G|Am|Em|C|G|A7|D7',
+    melB:'e5:3 f#5:1 g5:2 e5:2|d5:2 e5:1 d5:1 b4:4|c5:3 d5:1 e5:2 c5:2|b4:2 a4:1 g4:1 b4:4|'+
+         'e5:2 g5:2 c6:3 b5:1|b5:2 a5:1 g5:1 d5:4|e5:2 f#5:1 g5:1 a5:2 g5:1 e5:1|f#5:2 e5:1 d5:1 a4:2 -:2'},
   skatt:{bpm:118, komp:'oompa', lyd:'square', sving:0, slag:['x.......','....x...','x.x.x.x.'],
     akk:'Am|E7|Am|Dm|Am|F|E7|Am',
     mel:'a4:1 -:1 c5:1 -:1 e5:1 -:1 d#5:1 e5:1|d5:1 -:1 b4:1 -:1 g#4:1 -:1 e4:2|a4:1 -:1 c5:1 -:1 e5:1 -:1 a5:2|f5:1 e5:1 d5:1 -:1 a4:2 -:2|'+
-        'a4:1 -:1 c5:1 -:1 e5:1 -:1 d#5:1 e5:1|c6:1 -:1 a5:1 -:1 f5:1 -:1 c5:2|b4:1 d5:1 e5:1 g#5:1 b5:2 g#5:2|a5:1 -:1 e5:1 -:1 a4:1 -:3'},
+        'a4:1 -:1 c5:1 -:1 e5:1 -:1 d#5:1 e5:1|c6:1 -:1 a5:1 -:1 f5:1 -:1 c5:2|b4:1 d5:1 e5:1 g#5:1 b5:2 g#5:2|a5:1 -:1 e5:1 -:1 a4:1 -:3',
+    akkB:'C|G|Dm|Am|F|C|Dm|E7',
+    melB:'g5:1 -:1 e5:1 -:1 c5:1 -:1 d5:1 e5:1|d5:1 -:1 b4:1 -:1 g4:1 -:1 g4:2|f5:1 -:1 d5:1 -:1 a4:1 -:1 b4:1 c5:1|c5:1 b4:1 a4:1 -:1 e5:2 -:2|'+
+         'a5:1 -:1 g5:1 f5:1 c5:1 -:1 f5:2|e5:1 -:1 d5:1 c5:1 g4:1 -:1 c5:2|d5:1 e5:1 f5:1 -:1 a5:1 -:1 f5:2|e5:1 -:1 d5:1 -:1 b4:1 c5:1 b4:1 g#4:1'},
   pensjon:{bpm:96, komp:'luft', lyd:'triangle', sving:.12, slag:['x.......','....x...','..x...x.'],
     akk:'D|G|D|A|Bm|G|A|D',
     mel:'f#5:3 e5:1 d5:2 a4:2|b4:2 d5:2 g5:4|f#5:3 g5:1 a5:2 d5:2|e5:6 -:2|'+
-        'f#5:2 d5:2 b5:3 a5:1|g5:2 b4:2 d5:4|c#5:2 e5:2 a5:2 g5:2|f#5:2 e5:2 d5:4'},
+        'f#5:2 d5:2 b5:3 a5:1|g5:2 b4:2 d5:4|c#5:2 e5:2 a5:2 g5:2|f#5:2 e5:2 d5:4',
+    akkB:'G|D|Em|Bm|G|D|Em|A',
+    melB:'b4:3 c#5:1 d5:4|d5:2 e5:2 f#5:4|g5:3 f#5:1 e5:2 b4:2|d5:6 -:2|'+
+         'b5:3 a5:1 g5:2 d5:2|a5:3 g5:1 f#5:4|e5:2 f#5:2 g5:2 e5:2|c#5:2 b4:2 a4:2 -:2'},
   torg:{bpm:120, komp:'oompa', lyd:'square', sving:.1, slag:['x...x.x.','..x...x.','xxxxxxxx'],
     akk:'Bb|Gm|Eb|F|Bb|Gm|Cm|F',
     mel:'f5:1 d5:1 bb4:1 d5:1 f5:2 g5:2|g5:1 f5:1 d5:1 bb4:1 g4:4|g4:1 bb4:1 eb5:1 g5:1 bb5:2 g5:2|a5:1 g5:1 f5:2 c5:4|'+
-        'f5:1 d5:1 bb4:1 d5:1 f5:2 bb5:2|bb5:1 a5:1 g5:1 d5:1 g5:4|eb5:1 g5:1 c6:1 bb5:1 g5:2 eb5:2|f5:2 a5:2 c6:2 -:2'},
+        'f5:1 d5:1 bb4:1 d5:1 f5:2 bb5:2|bb5:1 a5:1 g5:1 d5:1 g5:4|eb5:1 g5:1 c6:1 bb5:1 g5:2 eb5:2|f5:2 a5:2 c6:2 -:2',
+    akkB:'Eb|Bb|Cm|Gm|Eb|Bb|C7|F7',
+    melB:'g5:2 f5:1 eb5:1 bb4:2 eb5:2|f5:2 eb5:1 d5:1 bb4:4|eb5:2 d5:1 c5:1 g4:2 c5:2|d5:2 c5:1 bb4:1 d5:4|'+
+         'g5:1 a5:1 bb5:2 g5:2 eb5:2|f5:1 g5:1 f5:1 eb5:1 d5:4|e5:2 f5:1 g5:1 bb5:2 g5:2|a5:2 g5:1 f5:1 c5:2 -:2'},
   bors:{bpm:136, komp:'puls', lyd:'sawtooth', sving:0, slag:['x.x.x.x.','..x...x.','.x.x.x.x'],
     akk:'Em|C|G|D|Em|C|Am|B7',
     mel:'e5:1 e5:1 g5:1 b5:1 a5:1 g5:1 e5:2|c5:1 c5:1 e5:1 g5:1 e5:2 g5:2|d5:1 d5:1 g5:1 b5:1 d6:2 b5:2|a5:1 f#5:1 d5:1 f#5:1 a5:4|'+
-        'e5:1 e5:1 g5:1 b5:1 e6:2 b5:2|c6:1 b5:1 g5:1 e5:1 c5:4|a5:1 b5:1 c6:1 b5:1 a5:1 e5:1 c5:2|b4:1 d#5:1 f#5:1 a5:1 b5:2 -:2'},
+        'e5:1 e5:1 g5:1 b5:1 e6:2 b5:2|c6:1 b5:1 g5:1 e5:1 c5:4|a5:1 b5:1 c6:1 b5:1 a5:1 e5:1 c5:2|b4:1 d#5:1 f#5:1 a5:1 b5:2 -:2',
+    akkB:'G|D|Am|Em|C|G|F#7|B7',
+    melB:'b5:3 a5:1 g5:2 d5:2|a5:3 g5:1 f#5:2 d5:2|c5:1 d5:1 e5:2 a5:2 e5:2|g5:2 f#5:1 g5:1 e5:4|'+
+         'e5:1 e5:1 g5:1 c6:1 g5:2 e5:2|d5:1 d5:1 g5:1 b5:1 d5:4|c#5:1 e5:1 f#5:1 a#5:1 c#6:2 a#5:2|b5:2 a5:1 f#5:1 d#5:2 -:2'},
   bakgata:{bpm:102, komp:'gaa', lyd:'square', sving:.2, slag:['x..x..x.','....x...','x.x.x.x.'],
     akk:'Cm|Cm|Ab|G7|Cm|Fm|G7|Cm',
     mel:'c5:1 -:1 eb5:1 c5:1 f#5:1 g5:3|-:2 g5:1 f#5:1 f5:1 eb5:1 c5:2|ab4:1 -:1 c5:1 eb5:1 ab5:2 g5:2|f5:1 d5:1 b4:1 d5:1 g4:4|'+
-        'c5:1 -:1 eb5:1 c5:1 f#5:1 g5:3|ab5:1 g5:1 f5:1 c5:1 ab4:4|b4:1 d5:1 f5:1 ab5:1 g5:2 b4:2|c5:1 -:1 g4:1 -:1 c5:1 -:3'},
-  // Kasino Fortuna: fort, blidt og uten pauser, så du ikke rekker å regne på det
+        'c5:1 -:1 eb5:1 c5:1 f#5:1 g5:3|ab5:1 g5:1 f5:1 c5:1 ab4:4|b4:1 d5:1 f5:1 ab5:1 g5:2 b4:2|c5:1 -:1 g4:1 -:1 c5:1 -:3',
+    akkB:'Fm|Cm|Bb|Eb|Ab|Fm|D7|G7',
+    melB:'c5:3 ab4:1 f5:2 eb5:1 c5:1|eb5:2 d5:1 c5:1 g4:4|bb4:3 c5:1 d5:2 f5:2|eb5:2 d5:1 eb5:1 g5:4|'+
+         'ab5:2 g5:1 eb5:1 c5:4|f5:2 eb5:1 c5:1 ab4:4|a4:1 c5:1 d5:1 -:1 f#5:2 d5:2|g5:1 f5:1 d5:1 -:1 b4:2 -:2'},
+  // Kasino Fortuna: fort og blidt, så du ikke rekker å regne på det
   kasino:{bpm:152, komp:'oompa', lyd:'square', sving:.22, slag:['x...x...','..x...x.','x.xxx.xx'],
     akk:'F|D7|G7|C7|F|D7|G7|C7',
     mel:'a5:1 g#5:1 a5:1 c6:2 a5:1 f5:2|f#5:1 f5:1 f#5:1 a5:2 f#5:1 d5:2|g5:1 f#5:1 g5:1 b5:2 g5:1 d5:2|e5:1 g5:1 bb5:1 c6:1 bb5:2 g5:2|'+
-        'a5:1 g#5:1 a5:1 c6:2 a5:1 f5:2|a5:1 f#5:1 d5:1 f#5:1 c6:2 a5:2|b5:1 g5:1 d5:1 f5:1 b5:2 g5:2|c6:1 bb5:1 g5:1 e5:1 c5:2 -:2'},
+        'a5:1 g#5:1 a5:1 c6:2 a5:1 f5:2|a5:1 f#5:1 d5:1 f#5:1 c6:2 a5:2|b5:1 g5:1 d5:1 f5:1 b5:2 g5:2|c6:1 bb5:1 g5:1 e5:1 c5:2 -:2',
+    akkB:'Bb|Bbm|F|D7|G7|C7|F|C7',
+    melB:'d5:1 f5:1 bb5:1 a5:1 bb5:2 f5:2|db5:1 f5:1 bb5:1 a5:1 bb5:2 f5:2|a5:2 g5:1 f5:1 c5:2 f5:2|f#5:2 e5:1 d5:1 a5:4|'+
+         'g5:1 a5:1 b5:1 a5:1 g5:2 f5:2|e5:1 f5:1 g5:1 f5:1 e5:2 c5:2|f5:1 a5:1 c6:2 a5:2 f5:2|g5:1 a5:1 bb5:1 g5:1 e5:2 c5:2'},
   // Kryptokjelleren: alt peker oppover, helt til siste takt
   krypto:{bpm:140, komp:'puls', lyd:'sawtooth', sving:0, slag:['x.x.x.x.','....x..x','.x.x.xxx'],
     akk:'F#m|D|A|E|F#m|D|E|F#m',
     mel:'f#4:1 a4:1 c#5:1 f#5:1 a5:1 f#5:1 c#5:1 a4:1|d5:1 f#5:1 a5:1 d6:1 a5:1 f#5:1 d5:1 a4:1|a4:1 c#5:1 e5:1 a5:1 c#6:1 a5:1 e5:1 c#5:1|b4:1 e5:1 g#5:1 b5:1 e6:2 b5:2|'+
-        'f#5:1 a5:1 c#6:1 f#6:1 c#6:1 a5:1 f#5:1 c#5:1|d5:1 f#5:1 a5:1 d6:1 f#6:2 d6:2|e6:1 -:1 e6:1 -:1 g#6:2 e6:2|f#6:1 c#6:1 a5:1 f#5:1 c#5:1 a4:1 f#4:2'}
+        'f#5:1 a5:1 c#6:1 f#6:1 c#6:1 a5:1 f#5:1 c#5:1|d5:1 f#5:1 a5:1 d6:1 f#6:2 d6:2|e6:1 -:1 e6:1 -:1 g#6:2 e6:2|f#6:1 c#6:1 a5:1 f#5:1 c#5:1 a4:1 f#4:2',
+    akkB:'Bm|D|A|E|Bm|D|E|C#7',
+    melB:'b4:2 c#5:1 d5:1 f#5:4|d5:2 e5:1 f#5:1 a5:4|e5:2 f#5:1 g#5:1 a5:2 c#6:2|b5:3 a5:1 g#5:4|'+
+         'd5:2 e5:1 f#5:1 b5:4|f#5:2 g#5:1 a5:1 d6:4|e6:2 d6:1 b5:1 g#5:2 b5:2|c#6:2 b5:1 g#5:1 f5:2 -:2'}
 };
 const TONE={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
 function toneNr(t){ const m=/^([a-g])([#b]?)(\d)$/.exec(t);                     // «eb5» → halvtoner over A2
@@ -1175,23 +1236,56 @@ function toneNr(t){ const m=/^([a-g])([#b]?)(\d)$/.exec(t);                     
 function akkord(t){ const m=/^([A-G])([#b]?)(m?)(7?)$/.exec(t);                 // «F#m» → grunntone og toner fra A2 og opp
   const g=((TONE[m[1].toLowerCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0)-9)%12+12)%12;
   return {g, toner:[g,g+(m[3]?3:4),g+7].concat(m[4]?[g+10]:[])}; }
-for (const id in TEMA){ const T=TEMA[id];
-  T.takter=T.akk.split('|').map(akkord);
-  T.linjer=T.mel.split('|').map(l=>l.trim().split(/\s+/).map(x=>{ const [n,d]=x.split(':'); return {n:n==='-'?null:toneNr(n), d:+d}; })); }
+const lesLinjer=m=>m.split('|').map(l=>l.trim().split(/\s+/).map(x=>{ const [n,d]=x.split(':'); return {n:n==='-'?null:toneNr(n), d:+d}; }));
+// Akkordtonene i alle oktaver, lavest først
+const akkToner=A=>[-12,0,12,24,36].flatMap(o=>A.toner.map(t=>t+o)).sort((a,b)=>a-b);
+const PAUSETAKT=[{n:null,d:8}];
+// Ny slutt på fjerde takt: første halvdel står, så svarer melodien med tonen, akkordtonen over og tonen igjen.
+function nyHalvslutt(l,A){
+  const ut=[]; let n=0, p=null;
+  for (const x of l){
+    if (n<4) ut.push({n:x.n,d:Math.min(x.d,4-n)});
+    if (n+x.d>4 && p===null) p=x.n;
+    n+=x.d; }
+  if (p===null) return l;
+  return ut.concat({n:p,d:1},{n:akkToner(A).find(t=>t>p),d:1},{n:p,d:2}); }
+// Ny slutt på åttende takt: inn på akkordtonen nærmest forrige takt, og hjem til grunntonen.
+function nySlutt(forrige,A){
+  const f=forrige.filter(x=>x.n!==null).pop().n, tn=akkToner(A), naer=(l,m)=>l.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);
+  const q=naer(tn,f), i=tn.indexOf(q), rot=naer(tn.filter(t=>(t-A.g)%12===0),q);
+  const r=q>36?-1:1;                                                           // ligger den alt høyt, svinger den nedover
+  return q===rot ? [{n:q,d:1},{n:tn[i+r],d:1},{n:tn[i+2*r],d:1},{n:tn[i+r],d:1},{n:q,d:3},{n:null,d:1}]
+                 : [{n:q,d:2},{n:rot,d:1},{n:q,d:1},{n:rot,d:3},{n:null,d:1}]; }
+// Andrestemme: nærmeste akkordtone minst en liten ters under, bare på toner som begynner på et slag.
+function andrestemme(l,A){ const tn=akkToner(A); let n=0;
+  return l.map(x=>{ const paa=n%2===0; n+=x.d;
+    return {n:x.n===null||!paa?null:tn.filter(t=>t<=x.n-3).pop(), d:x.d}; }); }
+// A A' B A'. Første A' er tynnere og hviler melodien i to takter. Siste A' er fyldigere og har andrestemme.
+function lagForm(T){
+  const A=T.akk.split('|').map(akkord), B=T.akkB.split('|').map(akkord), a=lesLinjer(T.mel), b=lesLinjer(T.melB);
+  const v=a.map((l,i)=>i===3?nyHalvslutt(l,A[3]):i===7?nySlutt(a[6],A[7]):l);
+  const hvil=v.map((l,i)=>i===4||i===5?PAUSETAKT:l);
+  T.takter=[...A,...A,...B,...A]; T.linjer=[...a,...hvil,...b,...v];
+  T.andre=T.linjer.map((l,i)=>i>=24||i===14||i===15?andrestemme(l,T.takter[i]):[]); }
+for (const id in TEMA) lagForm(TEMA[id]);
+const LAVT_ETTER=150, LAVT=.65;                 // sekunder i samme bydel før musikken legger seg, og hvor lavt
+let temaStart=0, erLav=false;
 let temaId=null, taktNr=0, nesteTakt=0, plansjeTimer=null, temaBuss=null;
 
 // Hvert tema får sin egen buss, så det gamle tones ut når du krysser gata. Før lå to sekunder av
 // forrige bydel igjen oppå den nye.
 function nyBuss(){
-  if (temaBuss){ const g=temaBuss, t=AC.currentTime; g.gain.setValueAtTime(g.gain.value,t);
+  if (temaBuss){ const g=temaBuss, t=AC.currentTime, v=g.gain.value; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v,t);
     g.gain.linearRampToValueAtTime(0,t+.35); setTimeout(()=>{ try{ g.disconnect(); }catch(e){} },3000); }
-  temaBuss=AC.createGain(); temaBuss.connect(musikkGain);
+  temaBuss=AC.createGain(); temaBuss.connect(musikkGain); temaStart=AC.currentTime; erLav=false;
   const f=(type,hz,q)=>{ const b=AC.createBiquadFilter(); b.type=type; b.frequency.value=hz; b.Q.value=q; b.connect(temaBuss); return b; };
   fLys=f('lowpass',3200,.7); fMid=f('lowpass',1500,.9); fSlag=f('bandpass',2100,.8);
 }
 function planleggTakt(t0){
   const T=TEMA[temaId]; if (!T||!AC) return;
-  const beat=60/T.bpm, e=beat/2, i=taktNr%T.takter.length, A=T.takter[i], g=A.g;
+  const beat=60/T.bpm, e=beat/2, i=taktNr%T.takter.length, del=i>>3, A=T.takter[i], g=A.g;
+  // Har du stått her en stund, legger musikken seg. Neste bydel får en ny buss på full styrke.
+  if (!erLav && t0-temaStart>LAVT_ETTER){ erLav=true; temaBuss.gain.setValueAtTime(1,t0); temaBuss.gain.linearRampToValueAtTime(LAVT,t0+6); }
   const naar=n=>t0+n*e+(n%2===1?T.sving*beat:0);              // svingen skyver den andre åttendedelen
   const bass=(n,hopp,d,v)=>tone(naar(n),hz(g-12+hopp),d*e*.9,'triangle',v||.13,fMid,.01);
   const stot=(n,d,v)=>A.toner.forEach(x=>tone(naar(n),hz(x+12),d*e*.7,'triangle',v||.035,fMid,.01));
@@ -1200,12 +1294,13 @@ function planleggTakt(t0){
   else if (T.komp==='puls'){ for (let n=0;n<8;n++) bass(n,n%2?12:0,1,.10); stot(0,3,.03); stot(3,3,.03); stot(6,2,.03); }
   else { bass(0,0,4); bass(4,7,4,.10); A.toner.forEach((x,k)=>tone(naar(k),hz(x+12),(8-k)*e*.95,'triangle',.034,fMid,.06)); }
   let n=0; const lv={square:.036,sawtooth:.032,triangle:.085}[T.lyd];
-  T.linjer[i%T.linjer.length].forEach(x=>{ if (x.n!==null) tone(naar(n),hz(x.n),x.d*e*.86,T.lyd,lv,fLys,.01); n+=x.d; });
+  T.linjer[i].forEach(x=>{ if (x.n!==null) tone(naar(n),hz(x.n),x.d*e*.86,T.lyd,lv,fLys,.01); n+=x.d; });
+  n=0; T.andre[i].forEach(x=>{ if (x.n!==null) tone(naar(n),hz(x.n),x.d*e*.8,'triangle',.032,fLys,.015); n+=x.d; });
   const [k,sk,hh]=T.slag;
   for (let m=0;m<8;m++){
     if (k[m]==='x')  kick(naar(m),.20,temaBuss);
-    if (sk[m]==='x') stoy(naar(m),.11,.10,fSlag);
-    if (hh[m]==='x') stoy(naar(m),.035,.035,fSlag);
+    if (sk[m]==='x'||(i===31&&m>5)) stoy(naar(m),.11,.10,fSlag);              // et lite trommebrekk før runden begynner på nytt
+    if (del===1 ? hh[m]==='x'&&m%4===2 : hh[m]==='x'||(del===3&&m%2===0)) stoy(naar(m),.035,.035,fSlag);
   }
   taktNr++; nesteTakt=t0+beat*4;
 }
@@ -2144,6 +2239,7 @@ function visNesteLinje(){
   }
   vEl.innerHTML='';
   dEl.querySelector('.txt').innerHTML=dKø.shift();
+  const taler=FOLK.find(p=>p.navn===dEl.querySelector('.navn').textContent); if (taler) blipp(taler.id);
   dEl.querySelector('.n1').textContent=dKø.length?dKø.length+' igjen':'';
   dEl.querySelector('.n2').textContent=OKORD+' →';
 }
@@ -6595,9 +6691,9 @@ function handle(){
   }
   const n=naermeste();
   if (!n) return;
-  if (n.type==='folk'){ sfx('klikk'); pratMed(n.p); return; }
+  if (n.type==='folk'){ pratMed(n.p); return; }
   if (n.type==='bygg'){
-    const b=n.b; sfx(b.id==='bors'?'bjelle':'dor');
+    const b=n.b; sfx(b.id==='bors'?'bjelle':b.id==='kasino'?'kasino':'dor');
     if (!besokt.has(b.id)){ besokt.add(b.id); girXp(35,true); lagre(); }
     if (HUS[b.id]) aapneMinispill('hus-'+b.id,HUS[b.id]);
     else aapneMinispill('hus-'+b.id,v=>{
@@ -6610,7 +6706,7 @@ function handle(){
     if (pr.t==='statue'){ pratMed(folk('primus')); return; }
     if (pr.t==='tavle'){ visOppslagstavla(); return; }
     const l=PROPPRAT[pr.t]; if (!l) return;
-    sfx('klikk'); const nr=proppNr[pr.t]||0; proppNr[pr.t]=nr+1;      // ny linje hver gang du kommer tilbake
+    sfx(pr.t==='maake'?'maake':'klikk'); const nr=proppNr[pr.t]||0; proppNr[pr.t]=nr+1;      // ny linje hver gang du kommer tilbake
     snakk(pr.navn,PROPFARGE[pr.t]||'#f0b429',l[nr%l.length]());
   }
 }
@@ -7227,7 +7323,8 @@ function oppdater(dt){
     if (!blokkert(sp.x,ny)) sp.y=ny; else sp.vy*=-0.15;
   }
   sp.fart=Math.hypot(sp.vx,sp.vy);
-  if (sp.fart>6){ sp.steg+=dt*sp.fart*0.055; stat.skritt+=sp.fart*dt*0.02; }
+  if (sp.fart>6){ const fot=Math.floor(sp.steg*.375); sp.steg+=dt*sp.fart*0.055; stat.skritt+=sp.fart*dt*0.02;
+    if (Math.floor(sp.steg*.375)!==fot && !stopp) fottrinn(sp.x,sp.y); }          // én lyd per fot, i takt med GANG
 
   // --- kamera: glir etter, zoomer litt ut når man løper ---
   kam.x=lerp(kam.x,sp.x,1-Math.pow(0.002,dt));
@@ -7270,7 +7367,7 @@ function oppdater(dt){
   const s=sonenPaa(sp.x,sp.y);
   const nyTema = temaPaa(sp.x,sp.y,temaId);
   if (nyTema!==temaId) settTema(nyTema);
-  settBrus(s?s.brus:0.3);
+  settBrus(s?s.brus:0.3); if (!stopp) maakeNaer();
   oppdaterSkilt(s,dt); if (!stopp && !REDUSERT) oppdaterTrafikk(dt);
 
   // --- hint ---
@@ -7503,7 +7600,7 @@ window.RR={
   lys(){ return lys(); },
   apentNaa(id){ const b=bygg(id); return b?apentNaa(b):null; },
   lyser(t){ return severdighetLyser(t); },
-  PROPS, PROPPRAT, TULL, UTSEENDE, biler, gjengere, arkFor, oppdaterTrafikk, TEMA, GATER, FORTAU, temaPaa, veiviser, naermeste,
+  PROPS, PROPPRAT, TULL, UTSEENDE, biler, gjengere, arkFor, oppdaterTrafikk, TEMA, STEMME, underlagPaa, GATER, FORTAU, temaPaa, veiviser, naermeste,
   get temaId(){ return temaId; }, LIVET, NABOER, MERKER, tabell, visKvartal, visSlutt, delTekst, graahet, stjernerFor,
   liv(paa){ livPaa=paa; },              // av i tester som måler noe annet enn livet i byen
   settStat(o){ Object.assign(stat,o); },
