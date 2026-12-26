@@ -773,6 +773,29 @@ console.log('\n=== REDUSERT BEVEGELSE ===');
   await q.close();
 }
 
+console.log('\n=== HUSENE ===');
+{
+  const h=await p.evaluate(()=>{
+    const ut=[];
+    for (const b of RR.BYGG){ const a=RR.husFor(b), px=l=>l?l.c.getContext('2d').getImageData(0,0,l.c.width,l.c.height).data:[];
+      const d=px(a.hus), farger=new Set(); let fylt=0;
+      for (let i=0;i<d.length;i+=4) if (d[i+3]){ fylt++; farger.add(d[i]<<16|d[i+1]<<8|d[i+2]); }
+      let hash=0; for (let i=0;i<d.length;i++) hash=(hash*31+d[i])|0;
+      const lys=l=>{ const q=px(l); let n=0; for (let i=3;i<q.length;i+=4) if (q[i]===255) n++; return n; }, s=a.sti, k=RR.dor(b);
+      ut.push({id:b.id, tegnet:!!RR.HUSTEGN[b.id], fylt:fylt/(b.w*b.h/4), farger:farger.size, hash:hash+':'+a.hus.c.width+'x'+a.hus.c.height,
+        aapent:lys(a.aapent), stengt:lys(a.stengt), samme:RR.husFor(b)===a,
+        dor:!!s&&k.x>=b.x+s.x&&k.x<=b.x+s.x+s.w&&k.y>=b.y+s.y&&k.y<=b.y+s.y+s.h }); }
+    return ut; });
+  const feilet=f=>h.filter(x=>!f(x)).map(x=>x.id).join(', ');
+  const hver=(n,f)=>sant(n+(feilet(f)?': '+feilet(f):''),!feilet(f));
+  sant('alle '+BYGG.length+' hus har eget ark', h.length===BYGG.length); hver('hvert hus har sin egen tegning',x=>x.tegnet);
+  hver('ingen ark er tomme: huset fyller minst halve tomta, med minst ti farger',x=>x.fylt>.5&&x.farger>=10);
+  sant('ingen to hus er like', new Set(h.map(x=>x.hash)).size===BYGG.length);
+  hver('arket bakes bare én gang',x=>x.samme);
+  hver('stien fører fram til dørpunktet, også når døra er bak huset',x=>x.dor);
+  hver('minst ett vindu lyser om natta, og flere når det er åpent',x=>x.stengt>0&&x.aapent>x.stengt);
+}
+
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
 // Alt det nye koster noe. Budsjettet ved 60 fps er 16,7 ms.
 {
