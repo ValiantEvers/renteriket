@@ -272,7 +272,7 @@ console.log('\n=== HVER FIGUR SNAKKER ===');
 
 console.log('\n=== LANDEMERKENE SVARER ===');
 for (const [x,y,navn] of [[1620,1290,'statuen'],[1470,1170,'Rentetreet'],
-                          [1790,1408,'oppslagstavla'],[1960,1756,'postkassa']]){
+                          [1790,1408,'oppslagstavla'],[1992,1756,'postkassa']]){
   await p.evaluate(()=>RR.lukkAlt());
   await p.evaluate(([x,y])=>RR.flyttTil(x,y),[x,y]);
   await p.waitForTimeout(60);
@@ -678,6 +678,99 @@ console.log('\n=== INGEN BYDEL ER UTEN GATELYS ===');
   sant('det er minst førti lykter i byen', d.ant>=40);
   sant('noen lykter flimrer', d.flimmer>=1);
   d.ut.forEach(x=>sant('  '+x.navn+' er aldri mer enn 520 px fra en lykt', x.verste<=520));
+}
+
+console.log('\n=== LYKTENE STÅR PÅ FORTAUET ===');
+// Seks lykter sto midt på gulstripa (y 1550 og 950), og de genererte havnet i kryssene.
+{
+  const feil=await p.evaluate(()=>RR.PROPS.filter(x=>x.t==='lykt').filter(l=>RR.GATER.some(g=>{
+    const f=RR.FORTAU; return l.x>g.x+f && l.x<g.x+g.w-f && l.y>g.y+f && l.y<g.y+g.h-f; })).map(l=>[l.x,l.y]));
+  sant('ingen lyktestolpe står i kjørebanen'+(feil.length?': '+JSON.stringify(feil):''), feil.length===0);
+}
+
+console.log('\n=== MELLOMROM GJØR NOE VED ALT SOM VISER DET ===');
+// Tigeren, Rentesøyla og fem andre viste «mellomrom», og så skjedde ingenting.
+{
+  const ut=await p.evaluate(()=>{ const r=[];
+    for (const pr of RR.PROPS.filter(x=>x.navn)){
+      RR.lukkAlt(); let traff=false;
+      for (let a=0;a<24&&!traff;a++) for (const d of [pr.r+12,pr.r+20,pr.r+30]){
+        const x=pr.x+Math.cos(a/24*Math.PI*2)*d, y=pr.y+Math.sin(a/24*Math.PI*2)*d;
+        if (RR.blokkert(x,y)) continue; RR.flyttTil(x,y);
+        const n=RR.naermeste(); if (n&&n.type==='prop'&&n.pr===pr){ traff=true; break; } }
+      if (traff) RR.handle();
+      const t=RR.tilstand; r.push({navn:pr.navn,t:pr.t,traff,svar:!!(t.dAapen||t.mAapen)}); }
+    RR.lukkAlt(); return r; });
+  ut.forEach(x=>sant('  '+x.navn+' svarer på mellomrom', x.traff&&x.svar));
+  // og én gang med den ekte tasten, der replikken skal være tigerens egen
+  await p.evaluate(()=>{ RR.lukkAlt(); RR.flyttTil(1420,2015); });
+  await p.keyboard.press('Space');
+  sant('mellomromstasten gir tigerens egen replikk', await p.evaluate(()=>{ const t=RR.dialogTekst(); RR.lukkAlt();
+    const d=document.createElement('div'); return RR.PROPPRAT.tiger.some(f=>f().some(x=>{ d.innerHTML=x; return d.textContent===t; })); }));
+  const linjer=await p.evaluate(()=>Object.entries(RR.PROPPRAT).flatMap(([t,l])=>l.flatMap(f=>f().map(x=>t+': '+x))));
+  sant('ingen replikk har undefined eller NaN', !linjer.some(x=>/undefined|NaN|null/.test(x)));
+}
+
+console.log('\n=== PILA PEKER MOT NESTE OPPDRAG ===');
+{
+  const d=await p.evaluate(()=>{ RR.lukkAlt(); const v0=RR.veiviser(); if (!v0) return {ingen:true};
+    const m=RR.dor(RR.BYGG.find(b=>b.id===v0.id)); const prov=[];
+    for (const [x,y] of [[300,1600],[2900,950],[1300,160],[1650,1550]]){ RR.flyttTil(x,y); const v=RR.veiviser();
+      prov.push(Math.abs(Math.atan2(m.y-y,m.x-x)-v.vinkel)<1e-6 && v.synlig); }
+    RR.flyttTil(m.x,m.y); return {prov, framme:RR.veiviser().synlig}; });
+  sant('pila peker mot døra til målet fra fire kanter av byen', !d.ingen && d.prov.every(Boolean));
+  sant('pila er borte når du står ved døra', !d.ingen && !d.framme);
+}
+
+console.log('\n=== HVER BYDEL HAR SIN EGEN MUSIKK ===');
+{
+  const d=await p.evaluate(()=>{ const T=RR.TEMA;
+    return {soner:RR.SONER.map(s=>s.tema), finnes:RR.SONER.every(s=>T[s.tema]),
+      takter:Object.entries(T).filter(([,t])=>t.takter.length!==8||t.linjer.length!==8||
+        t.linjer.some(l=>l.reduce((a,x)=>a+x.d,0)!==8)||t.linjer.flat().some(x=>x.n!==null&&!Number.isFinite(x.n))).map(x=>x[0]),
+      hus:['kasino','krypto'].map(id=>{ const q=RR.dor(RR.BYGG.find(b=>b.id===id)); return RR.temaPaa(q.x,q.y,'bakgata'); }),
+      langt:RR.temaPaa(2850,1900,'bakgata')}; });
+  sant('åtte bydeler, åtte ulike temaer', d.finnes && new Set(d.soner).size===8);
+  sant('alle melodier har åtte takter på fire slag'+(d.takter.length?': '+d.takter:''), d.takter.length===0);
+  sant('Kasino Fortuna og Kryptokjelleren har egen musikk utenfor døra', d.hus.join()==='kasino,krypto');
+  sant('resten av Bakgata har bakgatemusikken', d.langt==='bakgata');
+}
+
+console.log('\n=== FIGURENE ===');
+{
+  const d=await p.evaluate(()=>{ const ut={mangler:RR.FOLK.filter(f=>!RR.UTSEENDE[f.id]||!(RR.TULL[f.id]||[]).length).map(f=>f.id), kuttet:[], like:[]}; const sett={};
+    for (const id of ['spiller',...RR.FOLK.map(f=>f.id)]){ const a=RR.arkFor(id), g=a.getContext('2d'), b=a.width/3, h=a.height/3;
+      for (let r=0;r<3;r++) for (let k=0;k<3;k++){ const q=g.getImageData(k*b,r*h,b,1).data; if (q.some((v,i)=>i%4===3&&v)) ut.kuttet.push(id+r+k); }
+      const n=a.toDataURL(); if (sett[n]) ut.like.push(id); sett[n]=1; }
+    return ut; });
+  sant('alle figurene har eget utseende og egne åpninger'+(d.mangler.length?': '+d.mangler:''), d.mangler.length===0);
+  sant('ingen figur er kuttet i toppen av ruta'+(d.kuttet.length?': '+d.kuttet:''), d.kuttet.length===0);
+  sant('ingen to figurer er like', d.like.length===0);
+}
+
+console.log('\n=== TRAFIKKEN ===');
+// Bilene er pynt: de skal holde seg i gata, stoppe for spilleren og aldri låse seg.
+{
+  const d=await p.evaluate(()=>{ RR.lukkAlt(); RR.flyttTil(400,300); let ute=0; const vei=new Map(RR.biler.map(b=>[b,0]));
+    for (let i=0;i<20*240;i++){ const f=RR.biler.map(b=>[b.x,b.y]); RR.oppdaterTrafikk(.05);
+      RR.biler.forEach((b,j)=>{ vei.set(b,vei.get(b)+Math.hypot(b.x-f[j][0],b.y-f[j][1]));
+        if (!RR.GATER.some(g=>b.x>g.x&&b.x<g.x+g.w&&b.y>g.y&&b.y<g.y+g.h)) ute++; }); }
+    const b=RR.biler.find(x=>x.d===0||x.d===2)||RR.biler[0], dx=[1,0,-1,0][b.d], dy=[0,1,0,-1][b.d];
+    RR.flyttTil(b.x+dx*70,b.y+dy*70); const x0=b.x,y0=b.y; for (let i=0;i<60;i++) RR.oppdaterTrafikk(.05);
+    return {ute, kortest:Math.min(...vei.values()), kjørte:Math.hypot(b.x-x0,b.y-y0), sperrer:RR.PROPS.filter(p=>p.navn&&p.t!=='kum'&&RR.GATER.some(g=>{ const f=RR.FORTAU; return p.x>g.x+f&&p.x<g.x+g.w-f&&p.y>g.y+f&&p.y<g.y+g.h-f; })).map(p=>p.navn),
+      hus:RR.BYGG.filter(h=>RR.GATER.some(g=>h.x<g.x+g.w&&h.x+h.w>g.x&&h.y<g.y+g.h&&h.y+h.h>g.y)).map(h=>h.navn)}; });
+  sant('bilene holder seg i gatene gjennom fire minutter', d.ute===0);
+  sant('ingen bil står fast (korteste kjøretur '+Math.round(d.kortest)+' px)', d.kortest>4000);
+  sant('en bil stopper før den når deg (rullet '+Math.round(d.kjørte)+' px)', d.kjørte<62);
+  sant('ingen hus eller ting står i kjørebanen'+(d.sperrer.concat(d.hus).length?': '+d.sperrer.concat(d.hus):''), d.sperrer.length+d.hus.length===0);
+}
+
+console.log('\n=== REDUSERT BEVEGELSE ===');
+{
+  const q=await p.context().browser().newPage({reducedMotion:'reduce'}); await q.goto(p.url().split('?')[0]); await q.click('#startknapp'); await q.waitForTimeout(700);
+  const les=()=>q.evaluate(()=>[...RR.gjengere,...RR.biler].map(x=>[x.x,x.y])); const a=await les(); await q.waitForTimeout(500); const b=await les();
+  sant('fotgjengere og biler er på plass, men står stille', a.every(x=>x[0]>100&&x[1]>100) && JSON.stringify(a)===JSON.stringify(b));
+  await q.close();
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
