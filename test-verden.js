@@ -716,9 +716,10 @@ console.log('\n=== PILA PEKER MOT NESTE OPPDRAG ===');
   const d=await p.evaluate(()=>{ RR.lukkAlt(); const v0=RR.veiviser(); if (!v0) return {ingen:true};
     const m=RR.dor(RR.BYGG.find(b=>b.id===v0.id)); const prov=[];
     for (const [x,y] of [[300,1600],[2900,950],[1300,160],[1650,1550]]){ RR.flyttTil(x,y); const v=RR.veiviser();
-      prov.push(Math.abs(Math.atan2(m.y-y,m.x-x)-v.vinkel)<1e-6 && v.synlig); }
+      // Pila følger veien, ikke luftlinja: 30 px i pilas retning skal alltid være ledig bakke.
+      prov.push(!RR.blokkert(x+Math.cos(v.vinkel)*30,y+Math.sin(v.vinkel)*30) && v.synlig); }
     RR.flyttTil(m.x,m.y); return {prov, framme:RR.veiviser().synlig}; });
-  sant('pila peker mot døra til målet fra fire kanter av byen', !d.ingen && d.prov.every(Boolean));
+  sant('pila viser en vei du kan gå, fra fire kanter av byen', !d.ingen && d.prov.every(Boolean));
   sant('pila er borte når du står ved døra', !d.ingen && !d.framme);
 }
 
@@ -932,6 +933,34 @@ console.log('\n=== HUMOREN ===');
   await q.evaluate(()=>{ RR.settStat({gang:'tull'}); RR.tilFigur('gro'); RR.handle(); });
   sant('en ødelagt teller velter ikke samtalen', (await q.evaluate(()=>RR.dialogTekst())).length>15);
   await c.close();
+
+console.log('\n=== DET PRØVESPILLEREN FANT ===');
+{
+  const q=await p.context().browser().newPage({viewport:{width:1280,height:720}}), feil=[]; q.on('pageerror',e=>feil.push(e.message));
+  await q.goto(p.url().split('?')[0]); await q.evaluate(()=>{ RR.nullstill(); }); await q.click('#startknapp'); await q.waitForTimeout(300);
+  await q.evaluate(()=>{ RR.liv(false); RR.lukkAlt(); });
+  const friskt=async()=>{ await q.evaluate(()=>RR.nullstill()); await q.reload(); await q.click('#startknapp'); await q.waitForTimeout(200); await q.evaluate(()=>{ RR.liv(false); RR.lukkAlt(); }); };   // nullstill() tar bare lagringen
+  const sjekk=(n,a,b)=>sant(n+(a===b?'':' (ga '+a+')'),a===b);
+  const paa=await q.evaluate(()=>RR.FOLK.map(f=>[f.id,Math.min(...RR.BYGG.map(b=>{ const d=RR.dor(b); return Math.hypot(d.x-f.x0,d.y-f.y0); }))]).filter(x=>x[1]<52));
+  sjekk('ingen figur står i en dør', paa.length, 0); if (paa.length) console.log(paa);
+  sjekk('alle figurene står ute i byen', await q.evaluate(()=>RR.FOLK.filter(f=>f.skjul||RR.blokkert(f.x0,f.y0)).length), 0);
+  // Pila skal vise vei: følger du den blindt, kommer du fram, fra hvor som helst i byen.
+  const vei=await q.evaluate(()=>{ const ut=[]; const maal=['A','C','E','G','I','K','L','M','N','O'];
+    maal.forEach((id,n)=>{ [[190,190],[3090,2190],[1650,1420],[190,2190],[3090,190]].forEach(([x,y])=>{
+      RR.sett({harJobb:true}); for (const o of RR.OPPDRAG){ if (o.id===id) break; RR.loesOppdrag(o.id); } RR.sett({harJobb:true}); RR.lukkAlt();
+      if (RR.blokkert(x,y)) return; let X=x,Y=y,fram=false;
+      for (let i=0;i<1500;i++){ RR.flyttTil(X,Y); RR.oppdaterVei(); const v=RR.veiviser(); if (!v||v.avstand<48){ fram=true; break; }
+        const nx=X+Math.cos(v.vinkel)*7, ny=Y+Math.sin(v.vinkel)*7; if (!RR.blokkert(nx,Y)) X=nx; if (!RR.blokkert(X,ny)) Y=ny; }
+      if (!fram) ut.push([id,x,y,Math.round(X),Math.round(Y)]); }); }); return ut; });
+  sjekk('følger du pila, kommer du fram til døra', vei.length, 0); if (vei.length) console.log(JSON.stringify(vei));
+  await friskt(); await q.evaluate(()=>{ RR.aapneMinispill('hus-jobb',RR.HUS.jobb); });
+  sjekk('døra til jobbsenteret holder det stripa lover: oppdrag A', await q.evaluate(()=>[...document.querySelectorAll('#spillinner button')].filter(b=>/oppdrag A/.test(b.textContent)).length), 1);
+  await friskt(); const skjult=[]; for (const id of 'ABCDEFGHIJKLMNOP'){ const y=await q.evaluate(id=>{ for (const o of RR.OPPDRAG){ if (o.id===id) break; RR.loesOppdrag(o.id); } RR.sett({harJobb:true}); RR.lukkAlt();
+      const b=RR.OPPDRAG.find(o=>o.id===id).bygg; RR.aapneMinispill('hus-'+b,RR.HUS[b]); const k=[...document.querySelectorAll('#spillinner button')].find(x=>x.textContent.includes('(oppdrag '+id+')')); return k?k.getBoundingClientRect().bottom:-1; },id); if (y>720||y<0) skjult.push(id+':'+y); }
+  sjekk('oppdragsknappen synes uten å bla på 1280 × 720', skjult.length, 0); if (skjult.length) console.log(skjult.join(' '));
+  await friskt(); const kv=await q.evaluate(()=>{ RR.sett({harJobb:true,kontanter:60000}); RR.settStat({ko:['B']}); RR.lukkAlt(); RR.visKvartal(); const m1=RR.tilstand.mnd; RR.lukkAlt(); RR.visKvartal(); const m2=RR.tilstand.mnd, valg=document.querySelectorAll('[data-liv]').length; document.querySelector('[data-liv=a]').click(); RR.lukkAlt(); RR.visKvartal(); return {m1,m2,valg,aapen:!!document.querySelector('[data-liv]:not([disabled])')}; });
+  sjekk('lukker du valget med Esc, kommer det igjen', kv.valg, 2); sjekk('… uten at månedene kjøres på nytt', kv.m2, kv.m1); sjekk('… og bare til du har svart', kv.aapen, false);
+  sjekk('ingen JavaScript-feil', feil.length, 0); if (feil.length) console.log(feil); await q.close();
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
