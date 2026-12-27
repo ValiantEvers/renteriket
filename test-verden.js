@@ -993,6 +993,73 @@ console.log('\n=== ÅRSTID, HØYTID OG KJØP ===');
   sant('«kunne blitt til» regnes med satsene', r.alt);
 }
 
+console.log('\n=== KJØRETØYENE ===');
+// Du skal kunne kjøre overalt der det er lov, aldri gjennom et hus, aldri på noen, og aldri bli sittende fast.
+{
+  const q=await p.context().browser().newPage({viewport:{width:1280,height:720}}), feilet=[]; q.on('pageerror',e=>feilet.push(e.message));
+  await q.goto(p.url().split('?')[0]); await q.evaluate(()=>RR.nullstill()); await q.reload(); await q.click('#startknapp'); await q.waitForTimeout(700);
+  await q.evaluate(()=>{ RR.liv(false); RR.lukkAlt(); RR.sett({kontanter:7000}); RR.flyttTil(656,1702); });
+  // 1) som en spiller: mellomrom ved bua, kjøp, kjør ut, kjør, gå av, sett deg på igjen
+  await q.keyboard.press('Space'); await q.waitForTimeout(120);
+  const b1=await q.evaluate(()=>({t:RR.minispillTekst(), kan:[...document.querySelectorAll('[data-kjor] button')].length, mangler:[...document.querySelectorAll('[data-kjor] .pill')].length}));
+  sant('bua viser alle fem med pris, årskostnad som anslag og hva pengene kunne blitt', /anslag/i.test(b1.t) && (b1.t.match(/I året/g)||[]).length===5 && (b1.t.match(/indeksfond i 30 år/g)||[]).length===10 && b1.kan+b1.mangler===5 && b1.kan===2);
+  await q.click('[data-kjor=sykkel] button');
+  const b2=await q.evaluate(()=>({k:RR.tilstand.kontanter, pris:RR.KJORETOY.sykkel.kr, g:RR.tilstand.gjeld}));
+  sant('kjøpet trekker prisen, og ingenting mer', b2.k===7000-b2.pris && b2.g===0);
+  await q.click('[data-kjor=sykkel] button'); await q.waitForTimeout(80);
+  const s0=await q.evaluate(()=>({paa:RR.KJ.paa, pos:RR.tilstand.pos, skritt:RR.stat.skritt}));
+  await q.keyboard.down('d'); await q.waitForFunction(x=>RR.tilstand.pos[0]-x>90,s0.pos[0],{timeout:8000}).catch(()=>{}); await q.keyboard.up('d');      // ikke en fast tid: maskinen kan være treg
+  const s1=await q.evaluate(()=>({pos:RR.tilstand.pos, skritt:RR.stat.skritt}));
+  sant('«Kjør ut» setter deg på sykkelen, og den går ('+Math.round(s1.pos[0]-s0.pos[0])+' px)', s0.paa && s1.pos[0]-s0.pos[0]>60 && s1.skritt===s0.skritt);
+  await q.waitForFunction(()=>sp.fart<5,null,{timeout:8000}).catch(()=>{}); await q.evaluate(()=>RR.lukkAlt());
+  await q.keyboard.press('e'); await q.waitForTimeout(60); const s2=await q.evaluate(()=>({paa:RR.KJ.paa, fri:!RR.blokkert(...RR.tilstand.pos), hint:RR.hintTekst()}));
+  sant('E: du går av på ledig bakke, og stripa tilbyr den igjen ('+s2.hint+')', !s2.paa && s2.fri && /sykkelen/.test(s2.hint));
+  await q.keyboard.press('Space'); await q.waitForTimeout(60); sant('mellomrom: på igjen', await q.evaluate(()=>RR.KJ.paa));
+  await q.evaluate(()=>{ RR.flyttTil(1600,1470); }); await q.keyboard.press('Space'); sant('mellomrom i fart tuter, og åpner ingenting', await q.evaluate(()=>RR.KJ.paa && !RR.tilstand.mAapen && !RR.tilstand.dAapen));
+  await q.evaluate(()=>{ RR.gaaTil('bank'); }); await q.keyboard.press('Space'); await q.waitForTimeout(60); sant('døra virker fra sykkelen', await q.evaluate(()=>RR.tilstand.mAapen==='hus-bank'));
+  // 2) alle seks, styrt av en robot som svinger i hytt og vær: aldri i et hus, bilene aldri av gata, aldri nær noen, aldri fast
+  const r=await q.evaluate(()=>{ RR.lukkAlt(); RR.sett({kontanter:2e6}); const ut={hus:0,utenfor:0,naer:1e9,fast:[],inn:[],skeiv:0,rask:{}}; for (const id in RR.KJORETOY) RR.kjop('kjor-'+id); livsstil.bil=true;
+    let n=9; const rnd=()=>(n=(n*16807)%2147483647)/2147483647, D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[0,0]];
+    for (const id in RR.KJORETOY){ const K=RR.KJORETOY[id]; RR.kjorHent(id); if (!RR.KJ.paa) ut.inn.push(id); let topp=0;
+      for (let i=0;i<260;i++){ const d=D[Math.floor(rnd()*D.length)], m=10+Math.floor(rnd()*50);
+        for (let j=0;j<m;j++){ RR.kjorFlytt(1/40,...d,false); RR.oppdaterTrafikk(1/40); RR.kjorVik(1/40); topp=Math.max(topp,sp.fart);
+          if (RR.blokkert(sp.x,sp.y)) ut.hus++; if (!K.fot && !RR.kjorVei(sp.x,sp.y)) ut.utenfor++;
+          if (sp.fart>K.topp*1.02) ut.skeiv++;
+          for (const x of [...RR.biler,...RR.gjengere]) ut.naer=Math.min(ut.naer,Math.hypot(x.x+(x.ox||0)-sp.x,x.y+(x.oy||0)-sp.y)/(RR.biler.includes(x)?(K.fot?32:44.8):(K.fot?20.8:33.6))); } }
+      ut.rask[id]=topp; const x0=sp.x,y0=sp.y; let best=0; for (const d of D.slice(0,4)){ RR.flyttTil(x0,y0); sp.vx=sp.vy=0; for (let j=0;j<50;j++) RR.kjorFlytt(1/40,...d,false); best=Math.max(best,Math.hypot(sp.x-x0,sp.y-y0)); } if (best<90) ut.fast.push(id); }
+    return ut; });
+  sant('alle seks lar seg hente', r.inn.length===0); sant('ingen kjører gjennom et hus', r.hus===0); sant('bilene holder seg på veien', r.utenfor===0);
+  sant('ingen blir påkjørt ('+r.naer.toFixed(3)+' av minsteavstanden)', r.naer>.999); sant('ingen sitter fast: '+r.fast, r.fast.length===0);
+  sant('toppfarten er den som står, og alle er raskere enn å løpe: '+r.skeiv+' '+JSON.stringify(r.rask), r.skeiv===0 && Object.values(r.rask).every(x=>x>300));
+  // 3) hold inn til siden på vei mot et kryss: bilen svinger inn i gata, uansett fart
+  const sv=await q.evaluate(()=>{ const ut=[]; for (const id of ['rust','polse','gull','familie']) for (const [d,a,t] of [[[1,0],[600,1550],[0,1]],[[1,0],[600,1550],[0,-1]],[[-1,0],[2700,950],[0,1]],[[0,1],[1300,1000],[1,0]],[[0,-1],[1950,2100],[-1,0]]]) for (const hold of [20,50,90]){
+      RR.kjorHent(id); RR.flyttTil(...a); RR.KJ.v=Math.atan2(d[1],d[0]); sp.vx=sp.vy=0; for (let i=0;i<hold;i++) RR.kjorFlytt(1/60,...d,false);
+      const x=sp.x,y=sp.y; let k=0; for (;k<600;k++){ RR.kjorFlytt(1/60,...t,false); if ((sp.x-x)*t[0]+(sp.y-y)*t[1]>200) break; } if (k===600) ut.push(id+d+t+hold); } return ut; });
+  sant('du treffer svingen: '+sv, sv.length===0);
+  // 4) pila i bil følger gatene helt til et sted du kan parkere, og derfra kan du gå
+  const pil=await q.evaluate(()=>{ const ut=[]; RR.kjorHent('rust'); for (const b of RR.BYGG){ const d=RR.dor(b); let X=2950,Y=2230,k=0,L=1e9;
+      for (;k<900;k++){ const v=RR.kjorVeipunkt.call(null,(sp.x=X,sp.y=Y,d)); if (v===d) break; const l=Math.hypot(v.x-X,v.y-Y); X+=(v.x-X)/l*Math.min(l,9); Y+=(v.y-Y)/l*Math.min(l,9); if (!RR.kjorVei(X,Y)) { k=999; break; } }
+      if (k>=900||Math.hypot(d.x-X,d.y-Y)>470) ut.push(b.id+':'+k+':'+Math.round(Math.hypot(d.x-X,d.y-Y))); } return ut; });
+  sant('pila fører bilen langs veien til alle hus: '+pil, pil.length===0);
+  // 5) en runde rundt byen gir en tid, og en ødelagt lagring velter ingenting
+  const run=await q.evaluate(()=>{ RR.settStat({bil:'tull'}); RR.kjorHent('gull'); RR.flyttTil(170,170); for (const d of [[1,0],[0,1],[-1,0],[0,-1]]) for (let i=0;i<520;i++) RR.kjorFlytt(1/60,...d,false); const a=RR.kjorRekord('gull'); RR.settStat({bil:{rekord:[1]}}); return {a, b:RR.kjorRekord('gull')}; });
+  sant('en runde på ringveien gir bestetid ('+(run.a||0).toFixed(1)+' s)', run.a>15&&run.a<40 && run.b===null);
+  // 6) omlasting: du eier den fortsatt, og den står i Startgata
+  await q.evaluate(()=>{ RR.kjorUt(); RR.lukkAlt(); }); await q.reload(); await q.click('#startknapp'); await q.waitForTimeout(700);
+  const o=await q.evaluate(()=>({id:RR.KJ.id, paa:RR.KJ.paa, fri:!RR.blokkert(RR.KJ.x,RR.KJ.y)&&RR.kjorVei(RR.KJ.x,RR.KJ.y), l:Math.hypot(RR.KJ.x-RR.START_POS.x,RR.KJ.y-RR.START_POS.y)}));
+  sant('etter omlasting står bilen i Startgata', o.id==='gull'&&!o.paa&&o.fri&&o.l<260);
+  const ark=await q.evaluate(()=>{ const s=new Set(); let kant=0; for (const id in RR.KJORETOY) for (let i=0;i<16;i++){ const c=RR.kjorBilde(id,i), d=c.getContext('2d').getImageData(0,0,60,60).data; s.add(c.toDataURL()); for (let k=0;k<60;k++) if (d[k*4+3]||d[(59*60+k)*4+3]||d[k*240+3]||d[k*240+239]) kant++; } return {n:s.size,kant}; });
+  sant('seksten retninger av hvert kjøretøy, ingen like og ingen kuttet', ark.n>=94 && ark.kant===0);
+  const rop=await q.evaluate(()=>[...RR.KJORROP,...RR.KJORVIK,...RR.KJORODD]); sant('replikkene er korte og ulike', new Set(rop).size===rop.length && rop.every(x=>x.length<70));
+  sant('ingen JavaScript-feil: '+feilet, feilet.length===0); await q.close();
+  // 7) redusert bevegelse: kjøringen virker, uten skrens og hopp, og ingen blir truffet
+  const c=await p.context().browser().newPage({reducedMotion:'reduce'}); await c.goto(p.url().split('?')[0]); await c.click('#startknapp'); await c.waitForTimeout(700);
+  await c.evaluate(()=>{ RR.lukkAlt(); RR.liv(false); RR.sett({kontanter:1e6}); RR.kjop('kjor-gull'); RR.kjorHent('gull'); });
+  await c.keyboard.down('d'); await c.waitForFunction(()=>RR.tilstand.pos[0]>1000,null,{timeout:12000}).catch(()=>{}); await c.keyboard.up('d');
+  const red=await c.evaluate(()=>({x:sp.x, spor:kjorSpor.length, naer:Math.min(...RR.biler.map(b=>Math.hypot(b.x+(b.ox||0)-sp.x,b.y+(b.oy||0)-sp.y)))}));
+  sant('redusert bevegelse: bilen går, uten skrensemerker, og ingen er for nær', red.x>900 && red.spor===0 && red.naer>44); await c.close();
+}
+
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
 // Alt det nye koster noe. Budsjettet ved 60 fps er 16,7 ms.
 {
