@@ -33,7 +33,10 @@ Feilene bak reglene står i README, «Testing». Der står også hva hver testfi
 - **Ett oppdrag, ett valg.** Et nytt oppdrag trenger en oppføring i `LIVET`. Begge svar skal være forståelige, «a» skal ikke alltid
   være feil, og utfallet er fast: ingen tilfeldighet i valgene.
 - **Beløpet på skjermen er det som skjer.** `gjor()` gir `kr` og `liv`, og teksten regner tallene fra `SATSER` og `F`.
-- Ingen dager på rad, nedtelling eller tap av fremgang som press til å komme tilbake.
+- Ingen dager på rad, nedtelling, tilfeldige belønninger eller tap av fremgang som press til å komme tilbake.
+- **Alt som kan kjøpes, er en `vare()`** og betales med `kjop()`: bare fra brukskontoen, og med `alternativ()` og `ALTTEKST()` på skjermen.
+  Et kjøp endrer aldri svaret i et oppdrag.
+- `arstid()` følger spillets dato, `hoytid()` den ekte kalenderen. Tegn aldri bare for én årstid: et kort skal synes i snø også.
 
 ## Byen
 

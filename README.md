@@ -84,7 +84,7 @@ faktisk krever forståelse, ikke en flervalgsprøve med tekst rundt.
 | **H** | Ikke alt i én kurv | Hundre brikker, fem år, ett sektorsjokk per år | at spredning fjerner selskapsrisiko, men ikke markedsrisiko |
 | **I** | Gebyrlekkasjen | Finn året da gebyrforskjellen har spist 100 000 kroner | at gebyret er den eneste størrelsen du kjenner på forhånd |
 | **J** | Panikkprøven | Tretti år, fire krakk, tre valg hver gang | at atferd slår kunnskap |
-| **K** | Kontoen som sparer skatt | Fem sparere, fem kontotyper, riktig par | at kontovalget kan være verdt mer enn fondsvalget |
+| **K** | Kontoen som sparer skatt | Fem sparere, fem kontotyper, riktig par | hvilken konto som passer til hvilket mål |
 | **L** | Nøkkelen til boligen | Finn ut hvilken av tre skranker som faktisk stopper deg | at gjeldstaket og betjeningsevnen binder før egenkapitalen |
 | **M** | Svindelsjekken | Fjorten meldinger, fem av dem ekte | mønsteret, ikke produktet |
 | **N** | Tidsmaskinen | Seks valg, førti år, ett tall | alt sammen, satt sammen |
@@ -145,6 +145,17 @@ Lærermodus har ikke kvartalene eller den grå byen. `RR.liv(false)` slår dem a
 tydelig fall på veien. Med et flaksfrø ville tabellen lært bort noe som ikke stemmer.
 
 Lånt inspirasjon: korte tosidige valg fra *Reigns* og *Spent*, fargene fra *Gris*, den daglige gåten fra *Wordle*.
+
+## Runde fire: årstider, ting å spare til og ting å finne (2026-12-27)
+
+- **Årstid og høytid.** `arstid()` følger datoen i spillet, så hvert oppdrag gir en ny årstid. `hoytid()` følger den ekte kalenderen.
+- **Kjøp.** Alt går gjennom `vare()` og `kjop()`: bare penger på brukskontoen, aldri kreditt, og `alternativ()` viser hva prisen
+  kunne blitt i indeksfond. Garderoben, huset, rommet og bruktbiltomta bruker det samme.
+- **Kjøretøy.** Bua viser hva de koster i året (`F.kjoretoyAar`). Tallene er anslag og merket som det. Ingen kan bli påkjørt.
+- **Fiske, småoppdrag og samlebok.** Timing avgjør fangsten, aldri flaks. Timelønna sammenlignes med jobben (`F.fisketur`).
+- **Ikke med vilje:** tilfeldige belønninger, dagsrekker, nedtelling og tap av fremgang. Spillet brukes i skolen og advarer mot kasinoet.
+- **Oppdragene er regnet over på nytt.** C hadde et hull som ikke fantes: dagpengene dekket utgiftene. Nå sier du opp selv og er to
+  måneder uten lønn. F brukte real + prisvekst i stedet for Fisher. L regnet med en annen lønn enn skyveren viste.
 
 ## Dagens rentegåte
 
@@ -215,6 +226,7 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 | Studielånsrente, flytende | 4,71 % | november og desember 2026 (Lånekassen). **4,784 % fra 1. januar 2027** |
 | Skattetrekk | 10,5 måneder | ingenting i feriemåneden, halvt i desember |
 | Feriepenger | minst 10,2 % | ferieloven § 10 |
+| Dagpenger etter egen oppsigelse | ingen de første 18 ukene | folketrygdloven § 4-10, nav.no/dagpenger (lest 2026-12-27) |
 | Dagpenger, krav til inntekt | 1,5 G siste 12 måneder | folketrygdloven § 4-4 (eller 3 G siste 36) |
 | KPI | 3,3 % | november 2026 (SSB), mål 2,0 % |
 | Realavkastning aksjer | 5,2 % | DMS verdensindeks 1900–2024 |
@@ -593,7 +605,7 @@ kom fram, kom fram fordi noen så på skjermen.
    holdt også over 2 000 tilfeldige stormår og med lånet betalt helt ned.
    Årsaken var at stormen bare inneholdt husholdningsuhell på 2 000–16 000 kr,
    mens tremånedersregelen handler om å **miste inntekten**. Stormen har nå tre
-   måneder med permittering og dagpenger, 62,4 % av grunnlaget etter
+   måneder med permittering og dagpenger (byttet 2026-12-27, se «Runde fire»), 62,4 % av grunnlaget etter
    folketrygdloven § 4-12, og da bunner regnskapet ut på nøyaktig tre måneder, målt. Lånet
    telles dessuten helt ned nå: fasiten sa alltid at «renta løper videre etter at
    oppdraget er over», men regnskapet stoppet ved tolvte måned og lot bufferen

@@ -1003,7 +1003,7 @@ console.log('\n=== ÅRSTIDENE OG HØYTIDENE SYNES ===');
     RR.settHoytid(null);
     for (const t of TID){ RR.settArstid(t); RR.maalTegning(1); const g=RR.bakke().getContext('2d');
       const snitt=(x,y,w,h)=>{ const d=g.getImageData(x/2,y/2,w/2,h/2).data, s=[0,0,0]; for (let i=0;i<d.length;i+=4) for (let k=0;k<3;k++) s[k]+=d[i+k]; return s.map(v=>Math.round(v/(d.length/4))); };
-      ut.bakke[t]=[snitt(230,1620,1000,60),snitt(230,820,1000,70),snitt(300,VH-90,2600,80)];
+      ut.bakke[t]=[snitt(900,1620,330,60),snitt(230,820,1000,70),snitt(300,VH-90,2600,80)];
       ut.ting[t]=['tre','bytre','busk','gran','hekk'].map(k=>RR.TING[k](1).toDataURL());
       // kortet er en mørk ramme med gull i: rammen må skille seg fra bakken
       const L=lum(...ut.bakke[t][0]), K=lum(21,24,31); ut.gull.push((Math.max(L,K)+.05)/(Math.min(L,K)+.05)); }

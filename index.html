@@ -8435,7 +8435,7 @@ function boligTegnRom(c){
   sett('skap',BOLIGFAST.skap);
   ['romKunst','romDisko','romBok','romLampe','romKaffe','romAkvarium','romTeppe','romSofa'].forEach(id=>{ if (eier(id)) sett(id,BOLIGROM[id]); });
   sett('stol',BOLIGFAST.stol);
-  g.drawImage(arkFor('spiller'),0,0,PB,PH,92,57,PB,PH);
+  { const a=arkFor('spiller'), rb=a.width/3, rh=a.height/3; g.drawImage(a,0,0,rb,rh,92-(rb-PB)/2,57-(rh-PH),rb,rh); }     // med hatt er arket større
   sett('eske',BOLIGFAST.eske); ['romPlante','romGrevling'].forEach(id=>{ if (eier(id)) sett(id,BOLIGROM[id]); });
   if (natt){ g.fillStyle='rgba(14,24,66,'+(eier('romLampe')?.12:.4)+')'; g.fillRect(0,0,B,4); g.fillRect(0,4,82,92); g.fillRect(120,4,B-120,92); g.fillRect(82,41,38,55);
     if (eier('romLampe')) { g.globalCompositeOperation='lighter'; for (const r of [30,24,17,10]) for (let y=-r;y<=r;y++){ const q=Math.round(Math.sqrt(r*r-y*y)); p(159-q,28+y,2*q+1,1,'rgba(255,190,90,.075)'); } g.globalCompositeOperation='source-over'; } }
