@@ -67,6 +67,13 @@ body.touch #hud{right:112px}
   backdrop-filter:blur(6px);margin:0 6px 6px 0}
 .chip b{font-family:var(--tall);font-weight:700}
 .chip .ikon{font-size:13px;opacity:.85}
+#hud button.chip{pointer-events:auto;cursor:pointer;color:inherit;font-family:inherit;position:relative}
+#hud button.chip::after{content:'';position:absolute;inset:-7px -3px}      /* større treffflate enn det som synes */
+#hud button.chip:hover{border-color:rgba(255,255,255,.45)}
+#hud button.chip:focus-visible{outline:3px solid #7cc7ff;outline-offset:2px}
+.tastrad{display:flex;gap:14px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+.tastrad:first-of-type{border-top:0} .tastrad>span:first-child{flex:0 0 172px} .tastrad kbd{display:inline-block;font:700 12.5px var(--tall);background:rgba(255,255,255,.12);border-radius:5px;padding:3px 8px;margin:1px 0}
+@media(max-width:430px){.tastrad>span:first-child{flex-basis:124px}}
 #formue b{color:var(--gro)}
 #kontant b{color:var(--gull)}
 #gjeld b{color:var(--fare)}
@@ -439,11 +446,11 @@ body:not(.touch) #pauseknapp{display:block}
   kan leses og betjenes med tastatur og skjermleser."></canvas>
 
 <div id="hud">
-  <span class="chip" id="formue"><span class="ikon">🌳</span>Formue <b>0 kr</b></span>
-  <span class="chip" id="kontant"><span class="ikon">💰</span><b>0 kr</b></span>
-  <span class="chip" id="gjeld" style="display:none"><span class="ikon">⛓</span>Gjeld <b>0 kr</b></span>
-  <span class="chip" id="trivsel" title="Trivsel"><span class="ikon">♥</span><span class="sr">Trivsel </span><b>50</b></span>
-  <span class="chip" id="dato"><b>jan 2026</b></span>
+  <button type="button" class="chip" id="formue" data-hud="formue" title="Formue: vis hva den består av"><span class="ikon">🌳</span>Formue <b>0 kr</b></button>
+  <button type="button" class="chip" id="kontant" data-hud="kontant" title="Konto: vis hvor pengene går"><span class="ikon">💰</span>Konto <b>0 kr</b></button>
+  <button type="button" class="chip" id="gjeld" data-hud="gjeld" title="Gjeld: vis hva den koster" style="display:none"><span class="ikon">⛓</span>Gjeld <b>0 kr</b></button>
+  <button type="button" class="chip" id="trivsel" data-hud="trivsel" title="Trivsel: vis hva den betyr"><span class="ikon">♥</span><span class="sr">Trivsel </span><b>50</b></button>
+  <button type="button" class="chip" id="dato" data-hud="dato" title="Dato og klokke: vis hvordan tida går"><b>jan 2026</b></button>
 </div>
 <canvas id="minimap" width="236" height="196"></canvas>
 <div id="oppdragsboks"><div class="tit" id="obtit">Oppdrag</div><div class="mal" id="obmal"></div></div>
@@ -484,7 +491,7 @@ body:not(.touch) #pauseknapp{display:block}
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> eller piltaster — gå &nbsp;·&nbsp;
     <kbd>Shift</kbd> — løp<br>
     <kbd>mellomrom</kbd> — snakk / gå inn / handle &nbsp;·&nbsp;
-    <kbd>Esc</kbd> — meny &nbsp;·&nbsp; <kbd>M</kbd> — lyd
+    <kbd>Esc</kbd> — meny &nbsp;·&nbsp; <kbd>K</kbd> — alle kontroller &nbsp;·&nbsp; <kbd>M</kbd> — lyd
   </div>
   <div class="liten">Ingenting her er finansiell rådgivning — det er en lærebok med føtter.<br>
     Satser og regler er merket med årstall; sjekk alltid Skatteetaten før du gjør noe med egne penger.</div>
@@ -1561,11 +1568,11 @@ const PROPS=[
   {t:'benk',   x:1700,y:1100,r:16,navn:'BENKEN'},{t:'benk',x:1560,y:1400,r:16,navn:'BENKEN'},
   {t:'lykt',   x:1430,y:1050,r:9}, {t:'lykt',x:1760,y:1050,r:9},
   {t:'lykt',   x:1430,y:1450,r:9}, {t:'lykt',x:1820,y:1450,r:9},
-  {t:'busk',   x:900, y:1650,r:14},{t:'busk',x:1196,y:1990,r:14},
-  {t:'busk',   x:600, y:600, r:14},{t:'busk',x:1150,y:700, r:14},
+  {t:'busk',   x:900, y:1650,r:14},{t:'busk',x:1186,y:1996,r:14},
+  {t:'busk',   x:612, y:616, r:14},{t:'busk',x:1150,y:700, r:14},
   {t:'busk',   x:2850,y:400, r:14},{t:'busk',x:2200,y:480, r:14},
   {t:'gran',   x:2150,y:300, r:22},{t:'gran',x:2900,y:300, r:22},
-  {t:'gran',   x:2050,y:840, r:22},{t:'gran',x:2880,y:840, r:22},
+  {t:'gran',   x:2050,y:840, r:22},{t:'gran',x:2880,y:856, r:14},
   {t:'gran',   x:250, y:300, r:22},{t:'gran',x:1180,y:280, r:22},
   {t:'soppel', x:1750,y:2050,r:13,navn:'SØPPELKASSA'},{t:'soppel',x:2400,y:2080,r:13,navn:'SØPPELKASSA'},
   {t:'soppel', x:2800,y:1750,r:13,navn:'SØPPELKASSA'},
@@ -1579,7 +1586,7 @@ const PROPS=[
   // markedsstemningen, klokka viser klokka, og søylen viser styringsrenta.
   {t:'okse',  x:2085,y:1385,r:30, navn:'OKSEN'},   // ikke 2060,1420: dekket kort 31
   {t:'bjorn', x:2320,y:1420,r:30, navn:'BJØRNEN'},
-  {t:'ticker',x:2830,y:1420,r:16, navn:'TICKERSØYLA'},
+  {t:'ticker',x:2842,y:1420,r:16, navn:'TICKERSØYLA'},
   {t:'tiger', x:1420,y:2060,r:28, navn:'TIGEREN'},
   {t:'klokke',x:1810,y:1098,r:20, navn:'KLOKKETÅRNET'},
   {t:'rentesoyle',x:1410,y:1300,r:16, navn:'RENTESØYLA'},
@@ -1603,12 +1610,12 @@ const SMAATING=[
   ['parasoll',18,1,[[1010,2060]]],
   ['handlevogn',10,undefined,[[620,2060],[350,2150],[1620,2060],[2560,2120]]],
   ['skilt',8,['KAFFE','OG ANGER'],[[930,1900]]],
-  ['planter',15,undefined,[[620,1700],[900,1720],[680,1250],[960,1250],[280,1330],[2380,690],[2640,690],[1560,1090],[1500,1300],[1760,1260],[2050,1290],[2470,1260],[2928,1200]]],
+  ['planter',15,undefined,[[612,1704],[918,1712],[680,1250],[960,1250],[280,1330],[2380,690],[2640,690],[1560,1090],[1500,1300],[1760,1260],[2050,1290],[2470,1260],[2928,1200]]],
   ['due',5,undefined,[[700,2070],[1050,2120],[1022,2134],[560,1440],[590,1450],[620,1436],[1644,860],[2400,800],[2432,790],[1660,1370],[1690,1380],[1560,1340],[1540,1160],[2180,1440],[2210,1452],[2388,1460],[2480,1330],[2800,1240],[2820,1270]]],
-  ['benk',16,undefined,[[540,1740],[600,1400],[1090,1360],[2290,850],[2560,850],[2480,270],[2860,1160]]],
+  ['benk',16,undefined,[[560,1706],[600,1400],[1090,1360],[2290,850],[2560,850],[2480,270],[2860,1160]]],
   ['skilt',8,['ALT PÅ SALG','UNNTATT DEG'],[[300,2040]]],
-  ['hekk',12,undefined,[[720,700],[768,700],[886,700],[934,700],[982,700],[1030,700],[1078,700],[640,330],[640,364]]],
-  ['postkasser',14,undefined,[[860,682]]],
+  ['hekk',12,undefined,[[720,700],[768,700],[886,700],[934,700],[982,700],[1030,700],[1078,700],[640,326],[640,370]]],
+  ['postkasser',14,undefined,[[796,652]]],
   ['nisse',5,undefined,[[960,740],[1000,742],[610,540],[2960,600]]],
   ['skilt',8,['TIL SALGS','IGJEN'],[[1022,866]]],
   ['skilt',8,['VI SELGER','UTSIKT TIL','ANDRES HUS'],[[640,380]]],
@@ -1619,9 +1626,9 @@ const SMAATING=[
   ['papir',9,2,[[1480,905],[1721,308]]],
   ['papir',9,1,[[1720,560],[1560,300]]],
   ['papir',9,0,[[1380,610],[1500,300]]],
-  ['arkivskap',12,undefined,[[1720,378],[1380,700]]],
+  ['arkivskap',12,undefined,[[1730,378],[1380,700]]],
   ['kikkert',9,undefined,[[2450,850],[2640,270]]],
-  ['bytre',9,1,[[2330,440],[2720,450],[2850,560],[2060,520],[1210,2172],[246,1600],[246,1980],[2954,390],[1480,892],[1800,892],[2630,892],[1490,1492],[1770,1492],[1376,530],[1376,1170],[1376,1390],[1224,1670],[1224,1970],[1874,290],[1874,570],[2026,680],[1874,1010],[1874,1280]]],
+  ['bytre',9,1,[[2330,440],[2720,450],[2850,560],[2060,520],[1210,2172],[246,1600],[246,1980],[2954,390],[1480,892],[1800,892],[2630,892],[1490,1492],[1770,1492],[1376,530],[1376,1170],[1376,1390],[1224,1670],[1224,1970],[1874,290],[1880,560],[2026,680],[1874,1010],[1874,1280]]],
   ['skilt',8,['UTSIKT TIL','NESTE FREDAG'],[[2560,780]]],
   ['avisstativ',9,undefined,[[2160,1358],[2480,1200],[2860,1280]]],
   ['skilt',8,['SOLGT','FOR TIDLIG'],[[2470,1420]]],
@@ -1687,7 +1694,7 @@ function blokkert(x,y,m){
   }
   for (const p of PROPS){
     if (GAAFORBI.has(p.t)) continue;
-    if (dist(x,y,p.x,p.y) < p.r+m*0.7) return true;
+    if (dist(x,y,p.x,p.y) < p.r+m*0.5) return true;      // halve margen: åpninger som ser åpne ut, skal være det
   }
   return false;
 }
@@ -4951,6 +4958,7 @@ HUS.butikk=(v)=>{
   v.appendChild(U.hode('BUTIKKEN','Alt du kan bruke penger på',
     'Ingenting her er forbudt, og ingenting her er dumt i seg selv. '+
     'Men prisen står to steder: på lappen, og i det pengene kunne blitt.'));
+  trekkTips(v,()=>aapneMinispill('hus-butikk',HUS.butikk));
   v.appendChild(gardButikk());
   v.appendChild(U.tips(ALTTEKST()));
   LIVSSTIL.forEach(l=>{
@@ -7633,8 +7641,11 @@ function kjorFlytt(dt,ix,iy,stopp){
   if (blokkert(sp.x,sp.y)||!(K.fot||kjorVei(sp.x,sp.y))){ sp.x=nx; sp.y=ny; }
   else {
     const p=stoet&&kjorFolk(nx,ny);
-    if (kjorLov(nx,sp.y)) sp.x=nx; else sp.vx*=-.12;
-    if (kjorLov(sp.x,ny)) sp.y=ny; else sp.vy*=-.12;
+    const stopper=(x,y)=>!kjorLov(x,y), forbi=dt*(K.fot?110:0);
+    const fx=kjorLov(nx,sp.y); if (fx) sp.x=nx; else sp.vx*=-.12;
+    const fy=kjorLov(sp.x,ny); if (fy) sp.y=ny; else sp.vy*=-.12;
+    if (forbi&&!fx&&ix&&!iy) sp.y+=rundt(ix,0,forbi,stopper);
+    if (forbi&&!fy&&iy&&!ix) sp.x+=rundt(0,iy,forbi,stopper);
     if (stoet>150 && spilltid-kjorSagt>5){ const m=PROPS.find(q=>q.t==='maake'); kjorSagt=spilltid;
       if (p) flyt(p.x,p.y-60,kjorLinje(KJORROP),'#ffffff');
       else if (m && dist(sp.x,sp.y,m.x,m.y)<50){ sfx('maake'); flyt(m.x,m.y-40,'«Kra.» (Den flytter seg ikke.)','#8ad0ff'); }
@@ -7769,7 +7780,7 @@ function kjorButikk(fokus){
     v.appendChild(U.hode('BRUKTBILTOMTA','Nesten nye kjøretøy',linje+'<br><br>I spillet betaler du bare prisen på lappen, én gang, fra brukskontoen. Ingenting trekkes etterpå. '+
       'Tabellene viser hva kjøretøyet ville kostet deg <b>i året</b> i virkeligheten. Tallene der er <b>anslag</b>: '+nf0.format(KJORPRIS.kmBil)+' km i året for biler, '+nf0.format(KJORPRIS.kmSykkel)+
       ' km for de to andre, og '+kr(KJORPRIS.bensin)+' for literen. Bom, parkering og avgifter kommer i tillegg.'));
-    const paa=U.tips('På konto: <b>'+kr(kontanter)+'</b>. '+ALTTEKST()); paa.style.marginBottom='14px'; v.appendChild(paa);
+    const paa=U.tips('På konto: <b>'+kr(kontanter)+'</b>. '+ALTTEKST()); paa.style.marginBottom='14px'; v.appendChild(paa); trekkTips(v,()=>kjorButikk());
     Object.keys(KJORETOY).filter(id=>!KJORETOY[id].butikk||kjorEier(id)).forEach(id=>{ const k=KJORETOY[id], har=kjorEier(id), boks=U.kort(k.n.toUpperCase()), b=U.el('canvas','kjorbilde');
       b.width=44; b.height=32; b.setAttribute('aria-hidden','true'); b.getContext('2d').drawImage(kjorBilde(id,k.fot?0:1),-8,-20); boks.appendChild(b);
       const rek=kjorRekord(id), slutt=rek?'<br>Beste runde rundt byen: <b>'+nf1.format(rek)+' sekunder</b>.':'';
@@ -7940,6 +7951,8 @@ addEventListener('keydown',e=>{
   }
   if (k==='escape'){ e.preventDefault(); vekslePause(); }
   if (k==='e' && !e.repeat) kjorVeksle();
+  if (kjorer && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !mAapen && !dAapen && pauseEl.style.display!=='block'){
+    if (k==='k'){ pauseFane='kontroller'; vekslePause(); } else if (k==='f') hudRute('formue'); }
   if (k==='m'){ dempet=!dempet; settVol(); store.set('rr-mute',dempet);
     banner(dempet?'LYD AV':'LYD PÅ',''); }
   if (k==='w'||k==='a'||k==='s'||k==='d'||k.indexOf('arrow')===0) e.preventDefault();
@@ -8157,8 +8170,11 @@ const TREKK={
 };
 const trekkAapen=k=>!TREKK[k].krav || gjort(TREKK[k].krav);
 function trekk(){ return Object.prototype.hasOwnProperty.call(TREKK,stat.trekk) && trekkAapen(stat.trekk) ? stat.trekk : 'konto'; }
+// Butikkene tar bare penger fra brukskontoen. Med 5 000 fast hadde den som sparte riktig, aldri råd til noe (Valiant 2026-12-27).
+const STAAR=[5000,25000,75000,200000];
+const blirStaaende=()=>STAAR.includes(stat.staar)?stat.staar:STAAR[0];
 function gjorTrekk(){
-  const valg=trekk(); let ledig=kontanter-5000;                     // litt på konto til neste lønning
+  const valg=trekk(); let ledig=kontanter-blirStaaende();             // resten går videre
   if (valg==='konto' || ledig<=0) return;
   const b=Math.min(ledig,Math.max(0,3*utgiftSum()-buffer)); buffer+=b; kontanter-=b; ledig-=b;
   if (valg==='fond' && ledig>0){ portefolje+=ledig; innskutt+=ledig; kontanter-=ledig; }
@@ -8463,7 +8479,7 @@ function boligRute(v){
     c.setAttribute('role','img'); c.setAttribute('aria-label',rom?'Rommet ditt: kjøleskap, klappstol og pappeske'+har.map(x=>', '+x).join('')+'.':'Huset fra gata, '+['to','tre','fire'][boligMaal().e]+' etasjer'+(har.length?'. Du har kjøpt: '+har.join(', '):'')+'.');
     (rom?boligTegnRom:boligTegnHus)(c); vis.appendChild(c);
     const st=U.el('p','boligstatus',(melding?melding+' ':'')+'På brukskontoen: <b>'+kr(kontanter)+'</b>.'); st.setAttribute('role','status'); st.tabIndex=-1; vis.appendChild(st);
-    if (trekk()!=='konto' && kontanter<10000 && buffer+portefolje>0) vis.appendChild(U.tips('Det faste trekket ditt sender resten til '+(portefolje>0?'bufferen og indeksfondet':'bufferen')+'. Vil du bruke av det, endrer du trekket nederst her.'));
+    trekkTips(vis,()=>aapneMinispill('hus-leilighet',HUS.leilighet));
     if (rom) vis.appendChild(gardSpeilknapp());
     if (!rom && eier('husMaling')){ const g=U.el('div','fane boligmaling'); g.appendChild(U.el('span',null,'Farge på huset:')); Object.keys(BOLIGFARGE).forEach(k=>{ const b=U.el('button',boligFarge()===k?'pa':'',(boligFarge()===k?'✓ ':'')+BOLIGFARGE[k][0]);
       b.dataset.farge=k; b.setAttribute('aria-pressed',boligFarge()===k); b.onclick=()=>{ sfx('klikk'); velg('maling',k); boligBakOm(); tegn(); const n=vis.querySelector('[data-farge="'+k+'"]'); if (n) n.focus({preventScroll:true}); }; g.appendChild(b); }); vis.appendChild(g); }
@@ -8605,7 +8621,19 @@ function trekkKort(etter){
   const tegn=()=>{ g.innerHTML=''; Object.keys(TREKK).forEach(k=>{ const aapen=trekkAapen(k), b=U.el('button','valgkort'+(trekk()===k?' valgt':''));
     b.dataset.trekk=k; b.disabled=!aapen; b.innerHTML='<div class="vt">'+TREKK[k].t+'</div><div class="vd">'+(aapen?TREKK[k].d:'Åpner etter oppdrag '+TREKK[k].krav+'.')+'</div>';
     b.onclick=()=>{ sfx('klikk'); stat.trekk=k; lagre(); tegn(); if (etter) etter(); const ny=g.querySelector('[data-trekk="'+k+'"]'); if (ny) ny.focus({preventScroll:true}); }; g.appendChild(b); }); };
-  tegn(); return U.kort('FAST TREKK SAMME DAG SOM LØNNA',g);
+  tegn();
+  const s=U.el('div'), rad=U.el('div','fane'); s.style.marginTop='14px'; s.appendChild(U.tips('<b>Hvor mye skal bli stående på brukskontoen?</b> Butikkene tar bare penger herfra. Gjelder når fast trekk er på.'));
+  STAAR.forEach(n=>{ const b=U.el('button',blirStaaende()===n?'pa':''); b.dataset.staar=n; b.textContent=kr(n); b.setAttribute('aria-pressed',blirStaaende()===n);
+    b.onclick=()=>{ sfx('klikk'); stat.staar=n; lagre(); [...rad.children].forEach(x=>{ const paa=+x.dataset.staar===n; x.classList.toggle('pa',paa); x.setAttribute('aria-pressed',paa); }); }; rad.appendChild(b); });
+  s.appendChild(rad); return U.kort('FAST TREKK SAMME DAG SOM LØNNA',g,s);
+}
+// Står i alle butikkene: hvorfor formuen vokser mens kontoen står stille.
+function trekkTips(v,tilbake){
+  if (trekk()==='konto') return;
+  v.appendChild(U.kort('HVOR ER PENGENE DINE?',U.tips('Formuen din er <b>'+kr(formue())+'</b>, men bare <b>'+kr(kontanter)+'</b> av den står på brukskontoen. Det faste trekket lar <b>'+kr(blirStaaende())+
+    '</b> bli stående hver måned og sender resten til '+(trekk()==='fond'?'bufferen og indeksfondet':'bufferen')+'. Vil du kjøpe noe, kan du la mer bli stående, eller hente penger i Sparebanken og Fondsbutikken.'),
+    U.fot(U.knapp('Endre fast trekk',()=>aapneMinispill('fasttrekk',w=>{ w.appendChild(U.hode('FAST TREKK','Hva skal skje med lønna?','Trekket går av seg selv hver måned, etter at de faste utgiftene er betalt.')); w.appendChild(trekkKort());
+      w.appendChild(U.fot(U.knapp('Tilbake',tilbake,'sek'))); }),'sek'))));
 }
 const dyrest=()=>{ const d=stat.dyrest; return d && typeof d.t==='string' && Number.isFinite(d.kr) ? d : null; };
 function visKvartal(){
@@ -9250,6 +9278,52 @@ function gardReplikk(figur){ const r=gardEr(GARD_REPLIKK,figur)?GARD_REPLIKK[fig
 //  §17  PAUSEMENYEN
 // =====================================================================
 let pauseFane='oppdrag';
+// --- feltene øverst til venstre: trykk på dem og få vite hva tallet er
+const HUDFANER=[['formue','Formue'],['kontant','Konto'],['gjeld','Gjeld'],['trivsel','Trivsel'],['dato','Tid']];
+function hudRute(id){
+  aapneMinispill('hudinfo',v=>{
+    const fane=U.el('div','fane'); HUDFANER.forEach(([k,n])=>{ const b=U.el('button',k===id?'pa':'',n); b.setAttribute('aria-pressed',k===id); b.dataset.hudfane=k; b.onclick=()=>{ sfx('klikk'); hudRute(k); }; fane.appendChild(b); });
+    const netto=harJobb?F.lonnsskatt(bruttoAar).netto/12:0, ut=harJobb?utgiftSum():0;
+    const mnd1=()=>U.kort('HVER MÅNED',harJobb?U.tab(['Post','Kroner'],[['Lønn etter skatt','+'+kr(netto)],['Faste utgifter','−'+kr(ut)],['<b>Igjen</b>','<b>'+(netto<ut?'−':'+')+kr(Math.abs(netto-ut))+'</b>']]):U.tips('Du har ikke jobb ennå, så ingenting går inn eller ut. Solveig på Jobbsenteret har en til deg.'),
+      harJobb?U.tips('Noen måneder kommer det et uhell i tillegg, og fondene svinger med markedet.'):null);
+    if (id==='formue'){
+      v.appendChild(U.hode('🌳 FORMUE',kr(formue()),'Alt du eier, minus alt du skylder. Det meste ligger ikke på kontoen, og det er helt i orden.')); v.appendChild(fane);
+      v.appendChild(U.kort('HVA DEN BESTÅR AV',U.tab(['Post','Kroner'],[['Brukskonto',kr(kontanter)],['Buffer',kr(buffer)],['Indeksfond',kr(portefolje)],['BSU (bundet til bolig)',kr(bsuSaldo)],['IPS (bundet til pensjon)',kr(ipsSaldo)],
+        ['Gjeld',gjeld>1?'−'+kr(gjeld):kr(0)],['<b>Formue</b>','<b>'+kr(formue())+'</b>']]),U.tips('I kroner fra du kom til byen er det <b>'+kr(formueReal())+'</b>. Når prisene stiger, blir det tallet lavere enn det over. Ting du har kjøpt, er ikke regnet med.')));
+      v.appendChild(mnd1());
+    } else if (id==='kontant'){
+      v.appendChild(U.hode('💰 KONTO',kr(kontanter),'Brukskontoen. Dette er pengene du kan handle for i byen.')); v.appendChild(fane);
+      trekkTips(v,()=>hudRute('kontant')); v.appendChild(mnd1());
+      v.appendChild(U.kort('SLIK FÅR DU MER PÅ KONTO',U.tips('<b>Jobbsenteret:</b> én ekstravakt i måneden.<br><b>Kaia:</b> fisk som kan selges.<br><b>Småoppdrag:</b> står i samleboka i menyen.<br><b>Sparebanken:</b> ta ut av bufferen.<br><b>Fondsbutikken:</b> selg fond.')));
+    } else if (id==='gjeld'){
+      v.appendChild(U.hode('⛓ GJELD',gjeld>1?kr(gjeld):'Ingen','Feltet øverst dukker bare opp når du skylder penger.')); v.appendChild(fane);
+      v.appendChild(U.kort('HVA DEN KOSTER',U.tips('Bruker du mer enn du har, tar spillet først av bufferen, så av fondene. Resten blir forbruksgjeld til <b>'+pst2(SATSER.forbrukslaansrente)+'</b> i året.'+
+        (gjeld>1?' Akkurat nå er det omtrent <b>'+kr(gjeld*F.mndFraNominell(SATSER.forbrukslaansrente))+'</b> i renter i måneden.':'')+' Kjøp i butikkene gir aldri gjeld.')));
+    } else if (id==='trivsel'){
+      v.appendChild(U.hode('♥ TRIVSEL',nf0.format(trivsel())+' av 100','Hvor bra du har det. Penger er til for noe, og dette er det.')); v.appendChild(fane);
+      v.appendChild(U.kort('HVA SOM FLYTTER DEN',U.tab(['Hva','Trivsel'],[['Tre vanlige måneder','−'+HVERDAG],['Valget etter hvert oppdrag','opp eller ned'],['Ting til huset, tomta og rommet','opp'],['Kjøp i Butikken (ikke klær)','opp'],['Småoppdrag og nye fangster','opp']])));
+      v.appendChild(U.kort('HVA DEN BRUKES TIL',U.tips('Når trivselen når <b>80</b>, får du et merke. Når alle oppdragene er løst, avgjør trivsel og formue sammen hvilken slutt du får. Lav trivsel stopper deg aldri i et oppdrag.')));
+    } else {
+      v.appendChild(U.hode('TID',datoTekst()+' · '+klokkeTekst(),'Byen har både en kalender og en klokke, og de går hver for seg.')); v.appendChild(fane);
+      v.appendChild(U.kort('SLIK GÅR TIDA',U.tips('<b>Måneden</b> skifter etter '+SEK_PER_MND+' sekunder ute i byen. Da kommer lønna, og regningene.'+(LAERER?'':' Etter hvert oppdrag går det '+MND_PER_OPPDRAG+' måneder på en gang.')+
+        '<br><b>Klokka</b> styrer dag og natt. Et døgn tar '+nf0.format(DOGN/60)+' minutter. Noen fisker kommer bare om kvelden.<br><b>Årstiden</b> følger måneden i spillet.<br><b>Høytidene</b> følger den ekte kalenderen, så jula kommer når det er jul hos deg.<br><br>Tida står stille når en rute er åpen. Du kan ta pause så lenge du vil.')));
+    }
+  });
+}
+document.querySelectorAll('#hud [data-hud]').forEach(b=>b.addEventListener('click',()=>{ b.blur(); if (!kjorer||mAapen||dAapen) return; sfx('klikk'); hudRute(b.dataset.hud); }));
+
+// --- kontrollene: samme liste for alle, med det som gjelder skjermen din, øverst
+const KONTROLLER=[
+  ['TASTATUR',[['WASD|Piltaster','Gå. Hold to samtidig for å gå på skrå'],['Shift','Løp'],['Mellomrom|Enter','Snakk, gå inn, les skilt, bla videre'],['Piltaster','Bytt svar når noen spør deg om noe'],['Esc','Meny. Lukker også det som er åpent'],['K','Denne lista'],['F','Formue, konto, trivsel og tid'],['M','Lyd av og på'],['Tab','Hopp mellom knappene. Alt kan nås uten mus']]],
+  ['MOBIL OG NETTBRETT',[['Pilene','Gå. Tommelen kan skli mellom dem'],['HANDLE','Snakk, gå inn, les skilt'],['MENY','Oppdrag, samlebok, utseende og lyd'],['Feltene øverst','Trykk på formue, konto, ♥ eller dato for forklaring']]],
+  ['SYKKEL OG BIL',[['Mellomrom|HANDLE','Sett deg inn når du står ved siden av. Tut når du kjører'],['E|GÅ UT','Gå ut'],['Piltaster|WASD','Styr. Biler holder seg på veien, sykkel går overalt'],['Bruktbiltomta','Hent kjøretøyet ditt igjen hvis det står et dumt sted']]],
+  ['FISKE',[['Mellomrom|Trykk','Kast ut, og dra når skyggen er under kroken'],['Roligere fart','Knapp i fiskeruta, hvis det går for fort']]]
+];
+function kontrollKort(k){
+  const l=ER_TOUCH?[KONTROLLER[1],KONTROLLER[2],KONTROLLER[3],KONTROLLER[0]]:KONTROLLER;
+  l.forEach(([t,rader])=>{ const kort=U.kort(t); rader.forEach(([taster,hva])=>{ const r=U.el('div','tastrad'); r.innerHTML='<span>'+taster.split('|').map(x=>'<kbd>'+x+'</kbd>').join(' eller ')+'</span><span>'+hva+'.</span>'; kort.appendChild(r); }); k.appendChild(kort); });
+  k.appendChild(U.tips('Den gule pila viser veien til neste oppdrag. Grønne navn er hus der oppdraget er løst.'));
+}
 function vekslePause(){
   if (mAapen){ lukkMinispill(); return; }
   if (dAapen){ lukkDialog(); return; }
@@ -9269,7 +9343,7 @@ function tegnPause(){
     ' · formue '+kr(formue())));
   const fane=U.el('div','fane');
   [['oppdrag','Oppdrag'],['kort','Kunnskapskort'],['kronikk','Krøniken'],
-    ['samlebok','Samlebok'],['merker','Merker'],['utseende','Utseende'],['stat','Statistikk'],['lyd','Lyd og innstillinger'],['satser','Satser og kilder']]
+    ['samlebok','Samlebok'],['merker','Merker'],['utseende','Utseende'],['stat','Statistikk'],['kontroller','Kontroller'],['lyd','Lyd og innstillinger'],['satser','Satser og kilder']]
   .forEach(([id,navn])=>{
     const b=U.el('button',pauseFane===id?'pa':null,navn);
     b.onclick=()=>{ pauseFane=id; sfx('klikk'); tegnPause(); };
@@ -9353,6 +9427,7 @@ function tegnPause(){
       d.appendChild(U.el('div','sl',a)); d.appendChild(U.el('div','sv',b)); g.appendChild(d); });
     k.appendChild(U.kort('STATISTIKK',g));
   }
+  if (pauseFane==='kontroller') kontrollKort(k);
   if (pauseFane==='lyd'){
     const kk=U.kort('LYD');
     kk.appendChild(U.skyv('vol','Volum',0,1,0.05,volum,x=>nf0.format(x*100)+' %',
@@ -9454,6 +9529,16 @@ function tegnPause(){
 let sisteTid=0, kjorer=false, frametid=16.7;
 const FART=178, LOPEFART=290;
 
+// Går du rett mot en benk eller et hushjørne, stoppet du brått: aksene testes hver for seg, og den andre sto stille.
+// Nå leter vi etter nærmeste vei forbi på hver side og sklir dit. En lang vegg er fortsatt en vegg.
+const FORBI=48;
+function rundt(ix,iy,steg,stopper){                                  // hvor langt du skal skli på tvers i denne ramma
+  for (let n=4;n<=FORBI;n+=4) for (const v of [-1,1]){
+    let fri=true; for (let k=4;k<=n&&fri;k+=4) fri=!stopper(sp.x+(iy?v*k:0),sp.y+(ix?v*k:0));
+    if (!fri || stopper(sp.x+(iy?v*n:ix*8),sp.y+(ix?v*n:iy*8))) continue;
+    return v*Math.min(steg,n); }
+  return 0;
+}
 function oppdater(dt){
   spilltid+=dt;
   // --- bevegelse ---
@@ -9480,8 +9565,11 @@ function oppdater(dt){
   // spilleren kryper 32 px på 2,4 sekunder i stedet for 291.
   if (blokkert(sp.x,sp.y)){ sp.x=nx; sp.y=ny; }
   else {
-    if (!blokkert(nx,sp.y)) sp.x=nx; else sp.vx*=-0.15;
-    if (!blokkert(sp.x,ny)) sp.y=ny; else sp.vy*=-0.15;
+    const fx=!blokkert(nx,sp.y), fy=!blokkert(sp.x,ny), forbi=mal*dt*.8;
+    if (fx) sp.x=nx; else sp.vx*=-0.15;
+    if (fy) sp.y=ny; else sp.vy*=-0.15;
+    if (!fx&&ix&&!iy) sp.y+=rundt(ix,0,forbi,blokkert);
+    if (!fy&&iy&&!ix) sp.x+=rundt(0,iy,forbi,blokkert);
   }
   sp.fart=Math.hypot(sp.vx,sp.vy);
   if (sp.fart>6){ const fot=Math.floor(sp.steg*.375); sp.steg+=dt*sp.fart*0.055; stat.skritt+=sp.fart*dt*0.02;
@@ -9775,6 +9863,7 @@ window.RR={
   apentNaa(id){ const b=bygg(id); return b?apentNaa(b):null; },
   lyser(t){ return severdighetLyser(t); },
   AARTULL, AARFOLK, AARTING, AARPYNT, aarPynt, aarLinjer, aarHus, aarLueFor, aarFarge, bakke(){ return bakkeLerret; }, fastSpilltid(t){ spilltid=t; },
+  gaa(taster,sek){ const t={}; for (const k of taster) t[k]=tast[k], tast[k]=true; for (let i=0;i<sek*60;i++) oppdater(1/60); for (const k of taster) tast[k]=t[k]; return [sp.x,sp.y]; },      // samme kode som når noen holder tasten inne
   PROPS, PROPPRAT, TULL, UTSEENDE, biler, gjengere, arkFor, husFor, HUSTEGN, oppdaterTrafikk, TEMA, GATER, FORTAU, temaPaa, veiviser, naermeste, tingBoks, TING, GAAFORBI, STEMME, underlagPaa, HUSTULL, ROP, HONK, ETTER, oppdaterVei(){ vpTid=-9; },
   KJ, KJORETOY, KJORPRIS, KJORROP, KJORVIK, KJORODD, KJORTOMT, kjorFlytt, kjorVik, kjorVeipunkt, kjorInn, kjorUt, kjorHent, kjorVeksle, kjorTut, kjorButikk, kjorBilde, kjorVei, kjorAar, kjorRekord,
   get temaId(){ return temaId; }, LIVET, NABOER, MERKER, tabell, visKvartal, visSlutt, delTekst, graahet, stjernerFor,

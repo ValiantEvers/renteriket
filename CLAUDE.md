@@ -48,6 +48,9 @@ Feilene bak reglene står i README, «Testing». Der står også hva hver testfi
 - Husene tegnes av `lagHus()` etter `HUSTEGN`, og tingene av `lagTing()` etter `TING`. Et nytt hus trenger også tre linjer i `HUSTULL`,
   og en ny figur en stemme i `STEMME`. Figurene står minst 52 px fra nærmeste dør, ellers kjemper de om stripa.
 - Pila følger veien (`veiviser()`), ikke luftlinja. En ny ting som sperrer, må ikke stenge en dør: `test-verden.js` går dit pila peker.
+- Ingen skal bli stående: `rundt()` lar figuren skli forbi hjørner og ting, og `test-verden.js` går mot hver ting som sperrer, fra alle kanter.
+  To ting som sperrer, trenger minst 14 px mellom kantene, og 21 px mot et hus.
+- Feltene i HUD-en er knapper (`hudRute`). Ny tast eller nytt felt betyr ny rad i `KONTROLLER`.
 - Biler og fotgjengere er pynt. De sperrer aldri veien, og står stille med redusert bevegelse. Hus og ting med navn står utenfor kjørebanen.
 - Musikken er noter i `TEMA`, i formen A A' B A' (32 takter), og hver takt går opp i åtte åttendedeler. Bare egne melodier.
 - Severdigheter bør vise en tilstand, som klokketårnet og tickersøyla. Tegnebudsjettet måles i `test-verden.js`.
