@@ -993,6 +993,55 @@ console.log('\n=== ÅRSTID, HØYTID OG KJØP ===');
   sant('«kunne blitt til» regnes med satsene', r.alt);
 }
 
+console.log('\n=== HUSET DU BYGGER UT ===');
+{
+  const r=await p.evaluate(async()=>{
+    RR.lukkAlt(); const ut={}, foer=RR.stat, penger=RR.tilstand.kontanter, triv=RR.tilstand.trivsel, b=RR.BYGG.find(x=>x.id==='leilighet');
+    const dor0=JSON.stringify(RR.dor(b)), boks0=[b.x,b.y,b.w,b.h].join(), V=RR.VARER, alle=Object.values(V).filter(v=>['hus','hage','rom'].includes(v.gruppe));
+    const sett=l=>{ RR.settStat({eier:l}); RR.boligBakOm(); };
+    // hvert kjøp utenfra gir et nytt bilde, bunnen står der den sto, og taket kommer aldri ut på fortauet
+    sett([]); const bunn=()=>{ const h=RR.husFor(b).hus; return h.y+h.h; }, b0=bunn(), h0=RR.husFor(b).hus.h; let l=[], sist=RR.husFor(b).hus.c.toDataURL(); ut.like=[]; ut.bunn=[];
+    for (const v of alle.filter(v=>v.gruppe==='hus')){ l=l.concat(v.id); sett(l); const n=RR.husFor(b).hus.c.toDataURL(); if (n===sist) ut.like.push(v.id); sist=n; if (Math.abs(bunn()-b0)>2) ut.bunn.push(v.id); }
+    const full=RR.husFor(b); ut.vekst=full.hus.h/h0; ut.topp=b.y+full.hus.y; const s=RR.SONER.find(x=>x.id==='start'); ut.sone=s.y;
+    ut.samme=RR.husFor(b)===full && JSON.stringify(RR.dor(b))===dor0 && [b.x,b.y,b.w,b.h].join()===boks0;
+    const ram={x:b.x+full.hus.x,y:b.y+full.hus.y,w:full.hus.w,h:full.hus.h};
+    ut.kort=RR.KORT.filter(k=>k.x+13>ram.x&&k.x-13<ram.x+ram.w&&k.y+14>ram.y&&k.y-14<ram.y+ram.h).map(k=>k.n);
+    ut.folk=RR.FOLK.filter(f=>f.x+12>ram.x&&f.x-12<ram.x+ram.w&&f.y<b.y+b.h&&f.y>ram.y).map(f=>f.navn);
+    const over=RR.BOLIGHAGE.map(([id,x,y])=>{ const c=RR.BOLIGTING[id](); return {id,x:x-c.width,y:y+4-c.height*2,w:c.width*2,h:c.height*2,b:y}; });
+    ut.hage=over.flatMap(t=>[...RR.KORT.filter(k=>t.b>k.y-10&&k.x+10>t.x&&k.x-10<t.x+t.w&&k.y+12>t.y&&k.y-12<t.y+t.h).map(k=>t.id+' over kort '+k.n), ...[RR.dor(b)].filter(d=>d.x+14>t.x&&d.x-14<t.x+t.w&&d.y+14>t.y&&d.y-14<t.y+t.h).map(()=>t.id+' foran døra')]);
+    ut.rom=alle.filter(v=>v.gruppe==='rom'&&!RR.BOLIGROM[v.id]).map(v=>v.id).concat(alle.filter(v=>v.gruppe==='hage'&&!RR.BOLIGTING[v.id]).map(v=>v.id));
+    // rekkefølgen: ingenting i lufta, og ingen vare krever noe som ikke finnes
+    sett([]); RR.sett({kontanter:1e7}); ut.tidlig=['husEtasje2','husTerrasse','husPenthouse','husHelipad'].filter(i=>RR.kjop(i));
+    ut.hull=alle.flatMap(v=>v.ting.filter(t=>!V[t]).concat(v.opp.filter(o=>!RR.OPPDRAG.some(q=>q.id===o))));
+    // prisene: noe etter to–tre oppdrag, helipaden er et langt mål
+    ut.lave=alle.filter(v=>v.kr<=30000).length; ut.lang=V.husHelipad.kr+V.husPenthouse.kr+V.husEtasje1.kr+V.husEtasje2.kr+V.husTerrasse.kr;
+    // kjøp slik en spiller gjør det: ruta, fanen, knappen
+    sett([]); RR.sett({kontanter:50000}); RR.aapneMinispill('hus-leilighet',RR.HUS.leilighet); const $=q=>document.querySelector('#spillinner '+q);
+    const px=()=>$('.boligbilde').toDataURL(); $('[data-bolig=rom]').click(); const r0=px(); $('[data-vare=romSofa] button').click();
+    ut.sofa=px()!==r0 && RR.eier('romSofa') && RR.tilstand.kontanter===50000-V.romSofa.kr && !$('[data-vare=romSofa] button') && /Du har denne/.test($('[data-vare=romSofa]').textContent) && /Sofa er på plass/.test($('.boligstatus').textContent) && document.activeElement===$('.boligstatus');
+    $('[data-bolig=ute]').click(); const u0=px(), a0=RR.husFor(b); $('[data-vare=husMaling] button').click(); const a1=RR.husFor(b); ut.maling=px()!==u0 && a1!==a0; $('[data-farge=rosa]').click(); ut.rosa=RR.valgt('maling')==='rosa' && RR.husFor(b)!==a1;
+    ut.laast=/Låst: kjøp «En etasje til» først/.test($('[data-vare=husEtasje2]').textContent) && /Du mangler/.test($('[data-vare=husEtasje1]').textContent)===(RR.tilstand.kontanter<V.husEtasje1.kr) && !$('[data-vare=husEtasje2] button');
+    const t=RR.minispillTekst(); ut.tekst=/Oppussing er forbruk/.test(t)&&/Måkepriser/.test(t)&&/Du leier for/.test(t)&&/I indeksfond i 30 år/.test(t)&&/Anslag i dagens kroner/.test(t); $('[data-bolig=rom]').click(); RR.lukkAlt();
+    // naboene: én ting om gangen, aldri det samme to ganger, og ødelagt lagring tåles
+    sett(['husBalkong','husHelipad']); RR.settStat({bolig:{}}); ut.prat=['halvard','halvard','halvard','aakre','gro'].map(i=>RR.boligPrat(i).join('')); ut.pratId=Object.values(RR.BOLIGPRAT).flatMap(o=>Object.keys(o)).filter(i=>!V[i]);
+    ut.odelagt=[['tull',7],[{},null],['husPenthouse','husMaling']].every(([e,q])=>{ try { RR.settStat({eier:e,valgt:q,bolig:q}); RR.boligBakOm(); RR.husFor(b); RR.boligPrat('halvard'); RR.aapneMinispill('hus-leilighet',RR.HUS.leilighet); RR.lukkAlt(); return true; } catch(x){ return false; } });
+    RR.settStat({eier:foer.eier||[],valgt:foer.valgt||{},bolig:foer.bolig||{},trivsel:triv}); RR.boligBakOm(); RR.husFor(b); RR.sett({kontanter:penger}); return ut; });
+  sant('hvert kjøp utenfra synes på huset'+(r.like.length?', men ikke '+r.like:''), !r.like.length);
+  sant('huset vokser oppover: '+r.vekst.toFixed(1)+' ganger så høyt, og bunnen står stille', r.vekst>1.9 && !r.bunn.length);
+  sant('taket holder seg sør for gata ('+r.topp+')', r.topp>=r.sone);
+  sant('grunnflate og dør er urørt, og bildet bakes bare når noe er kjøpt', r.samme && r.maling && r.rosa);
+  sant('huset dekker verken kort eller figurer'+(r.kort+r.folk?': '+r.kort+' '+r.folk:''), !r.kort.length && !r.folk.length);
+  sant('tingene på tomta dekker verken kort eller dør'+(r.hage.length?': '+r.hage:''), !r.hage.length);
+  sant('alt du kan kjøpe til rommet og tomta, er tegnet', !r.rom.length);
+  sant('ingen etasje kan henge i lufta, og penthouset venter på oppdragene', !r.tidlig.length && !r.hull.length);
+  sant('noe er innen rekkevidde tidlig ('+r.lave+' ting), og helipaden er et langt mål ('+r.lang+')', r.lave>=10 && r.lang>400000);
+  sant('et møbel dukker opp i rommet når du kjøper det, og pengene går fra kontoen', r.sofa);
+  sant('det som er låst eller for dyrt, sier hva som mangler', r.laast);
+  sant('ruta sier at du leier, at oppussing er forbruk, og hva pengene kunne blitt', r.tekst);
+  sant('naboene sier noe om hvert bygg én gang', !!r.prat[0] && !!r.prat[1] && r.prat[0]!==r.prat[1] && r.prat[2]==='' && !!r.prat[3] && r.prat[4]==='' && !r.pratId.length);
+  sant('ødelagt lagring stopper ikke huset', r.odelagt);
+}
+
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
 // Alt det nye koster noe. Budsjettet ved 60 fps er 16,7 ms.
 {
