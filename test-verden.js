@@ -1318,6 +1318,25 @@ console.log('\n=== KJØRETØYENE ===');
   sant('redusert bevegelse: bilen går, uten skrensemerker, og ingen er for nær', red.x>900 && red.spor===0 && red.naer>44); await c.close();
 }
 
+console.log('\n=== SKJØTENE I RUNDE FIRE ===');
+{
+  const c=await p.context().browser().newContext({viewport:{width:360,height:740},hasTouch:true,isMobile:true}), q=await c.newPage(), jsfeil=[]; q.on('pageerror',e=>jsfeil.push(e.message));
+  await q.goto(p.url().split('?')[0]); await q.click('#startknapp'); await q.waitForTimeout(300);
+  await q.evaluate(()=>{ RR.liv(false); RR.loesOppdrag('A'); RR.lukkAlt(); RR.sett({harJobb:true,kontanter:4e6,gjeld:250000}); }); await q.waitForTimeout(400);
+  const o=await q.evaluate(()=>{ const b=document.getElementById('oppdragsboks').getBoundingClientRect(); return [...document.querySelectorAll('#hud .chip')].map(x=>x.getBoundingClientRect()).filter(x=>x.width&&x.right>b.left&&x.left<b.right&&x.bottom>b.top&&x.top<b.bottom).length; });
+  sant('HUD-en ligger ikke under oppdragsboksen på 360 px, heller ikke med gjeld og 4 mill.', o===0);
+  const h=await q.evaluate(()=>{ RR.loesAlle(); RR.lukkAlt(); RR.sett({kontanter:5e6,gjeld:0}); for (let i=0;i<4;i++) for (const id in RR.VARER) RR.kjop(id); RR.settHoytid(null); RR.settDogn(.5);
+    const b=RR.BYGG.find(x=>x.id==='leilighet'), cv=document.getElementById('cv'), snitt=t=>{ RR.settArstid(t); RR.flyttTil(b.x+b.w/2,b.y-70); RR.maalTegning(2); const g=cv.getContext('2d'), w=cv.width, hh=cv.height, d=g.getImageData(w*.35|0,hh*.2|0,w*.3|0,hh*.45|0).data; let n=0; for (let i=0;i<d.length;i+=4) n+=d[i]>225&&d[i+1]>230&&d[i+2]>235; return n; };
+    RR.maalTegning(1); const ut={topp:b.topp, sommer:snitt('sommer'), vinter:snitt('vinter')}; RR.settArstid(null); return ut; });
+  sant('huset vokser også når testen handler', h.topp>100);
+  sant('det ligger snø på det utbygde huset ('+h.sommer+' → '+h.vinter+')', h.vinter>h.sommer*1.1);
+  await q.evaluate(()=>{ document.getElementById('pauseknapp').click(); }); await q.waitForTimeout(200);
+  for (let i=0;i<9;i++) if (!await q.evaluate(()=>{ const n=[...document.querySelectorAll('#pauseinner button')].find(x=>/Nullstill all/.test(x.textContent)); if (n){ n.click(); n.click(); } return !!n; })) await q.evaluate(i=>document.querySelectorAll('#pause .fane button')[i].click(),i);
+  const n=await q.evaluate(()=>{ RR.maalTegning(2); return {topp:RR.BYGG.find(x=>x.id==='leilighet').topp||0, eier:RR.eier('kjor-gull'), kr:RR.tilstand.kontanter, naer:!!(RR.KJ&&RR.KJ.id)}; });
+  sant('nullstilling river huset og tar bilen', n.topp===0 && !n.eier && n.kr===0 && !n.naer);
+  sant('ingen JavaScript-feil i skjøtene', jsfeil.length===0); if (jsfeil.length) console.log(jsfeil); await c.close();
+}
+
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
 // Alt det nye koster noe. Budsjettet ved 60 fps er 16,7 ms.
 {

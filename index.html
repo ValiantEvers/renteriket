@@ -418,7 +418,7 @@ body.touch #xpwrap{bottom:calc(178px + env(safe-area-inset-bottom));width:170px}
    holder dem fra hverandre på både 390×844 og 360×640 — målt av test-mobil.js. */
 body.touch #hint{bottom:calc(214px + env(safe-area-inset-bottom));font-size:12px;padding:7px 14px}
 body.touch #minimap{width:92px;height:78px}
-body.touch #oppdragsboks{top:calc(96px + env(safe-area-inset-top));max-width:46vw}
+body.touch #oppdragsboks{top:max(calc(96px + env(safe-area-inset-top)),calc(var(--hudbunn,0px) + 6px));max-width:46vw}   /* --hudbunn måles når HUD-en endrer høyde */
 body.touch #dialog{bottom:calc(172px + env(safe-area-inset-bottom))}
 body.touch .chip{font-size:11.5px;padding:5px 11px;margin:0 5px 5px 0}
 @media (max-width:430px){
@@ -2339,6 +2339,7 @@ function hint(s){
 const floats=[];
 function flyt(x,y,txt,farge){ floats.push({x,y,txt,farge:farge||'#fff',t:1.5}); }
 
+if (window.ResizeObserver) new ResizeObserver(()=>document.body.style.setProperty('--hudbunn',Math.round(document.getElementById('hud').getBoundingClientRect().bottom)+'px')).observe(document.getElementById('hud'));
 function oppdaterHud(){
   document.querySelector('#formue b').textContent=krKort(formue())+' kr';
   document.querySelector('#kontant b').textContent=krKort(kontanter)+' kr';
@@ -4951,16 +4952,16 @@ HUS.butikk=(v)=>{
     'Ingenting her er forbudt, og ingenting her er dumt i seg selv. '+
     'Men prisen står to steder: på lappen, og i det pengene kunne blitt.'));
   v.appendChild(gardButikk());
+  v.appendChild(U.tips(ALTTEKST()));
   LIVSSTIL.forEach(l=>{
     const eier=!!livsstil[l.id];
     const k=U.kort(l.n.toUpperCase());
-    const totalt = l.pris + l.mnd*12*40;
+    const totalt = l.pris + l.mnd*12*ALTAAR, r=SATSER.realAksjer-SATSER.gebyrIndeks;
     k.appendChild(U.tips(l.q+'<br><br>'+
       (l.pris?'Engangs: <b>'+kr(l.pris)+'</b>. ':'')+'Trivsel: <b>♥ +'+l.liv+'</b>. '+
       (l.mnd?'Månedlig: <b>'+kr(l.mnd)+'</b>. ':'')+
-      'Over førti år: <b>'+kr(totalt)+'</b>, som investert i stedet ville blitt '+
-      '<b>'+kr(l.mnd? F.sluttverdiSerie(l.mnd*12,SATSER.realAksjer,40,true)
-                    : F.sluttverdi(l.pris,SATSER.realAksjer,40))+'</b> i dagens kjøpekraft.'));
+      (l.mnd?'Over '+ALTAAR+' år: <b>'+kr(totalt)+'</b>. ':'')+'I indeksfond i '+ALTAAR+' år: omtrent <b>'+
+      kr(Math.round((altVerdi(l.pris)+F.sluttverdiSerie(l.mnd*12,r,ALTAAR,true))/100)*100)+'</b>.'));
     k.appendChild(U.fot(eier
       ? U.el('span','pill g','Du har denne')
       : U.knapp('Kjøp',()=>{
@@ -8185,7 +8186,7 @@ const kanKjope=id=>{ const v=VARER[id]; return !!v && !eier(id) && (!v.krav || v
 function kjop(id){
   if (!kanKjope(id)) return false;
   stat.eier=(Array.isArray(stat.eier)?stat.eier:[]).concat(id);
-  girPenger(-VARER[id].kr,VARER[id].n); lagre(); return true;
+  girPenger(-VARER[id].kr,VARER[id].n); if (VARER[id].etter) VARER[id].etter(); lagre(); return true;
 }
 // Hva prisen kunne blitt til. Realavkastningen er et anslag, og det står på skjermen (ALTTEKST).
 const ALTAAR=30, altVerdi=n=>F.sluttverdi(n,SATSER.realAksjer-SATSER.gebyrIndeks,ALTAAR);
@@ -8275,7 +8276,7 @@ const LIVET={
     a:{t:'Det er bare 29 kroner',gjor:()=>({kr:-2400,liv:-9,sier:'Det var ikke de 29 kronene de var ute etter. Det var kortnummeret. Banken stoppet kortet, men '+kr(2400)+' og en hel kveld var borte.'})},
     b:{t:'Slett, og sjekk i appen',gjor:()=>({liv:3,merke:'nei',sier:'Hastverk, et lite beløp og en rar adresse. Odd setter den inn i permen som nummer femten.'})}},
   O:{hvem:'bjarne',t:'Ny leilighet, ny budrunde. Bente hvisker: «'+kr(20000)+' til, så er den din.» Det er '+kr(20000)+' over grensen din.',
-    a:{t:'Det er jo bare 20 000',gjor:()=>({kr:-20000,liv:-3,sier:'Du vant den, og måtte selge sykkelen og låne av en venn til omkostningene. Grensen var ikke en følelse. Den var et regnestykke.'})},
+    a:{t:'Det er jo bare 20 000',gjor:()=>({kr:-20000,liv:-3,sier:'Du vant budrunden, men banken sa nei. Et bud er bindende. Leiligheten ble solgt på nytt for '+kr(20000)+' mindre, og den forskjellen måtte du dekke. Grensen var ikke en følelse. Den var et regnestykke.'})},
     b:{t:'Jeg er ute',gjor:()=>({liv:2,sier:'Bjarne vant. Du sov godt. Uka etter kom det en leilighet til i samme gate.'})}},
   P:{hvem:'halvard',t:'Måka eier leiligheten din, og har sendt deg til generalforsamlingen med fullmakt. Balkonger til alle for '+kr(3000000)+', på felles lån. Leilighetene er tretti. «Du tar vår del over husleia,» står det på lappen.',
     a:{t:'Stem ja',gjor:()=>({kr:-Math.round(F.terminbelop(100000,F.mndFraNominell(SATSER.boliglaansrente),360))*MND_PER_OPPDRAG,liv:9,sier:'Delen til leiligheten er '+kr(100000)+' i fellesgjeld, rundt '+
@@ -8331,7 +8332,7 @@ function visMerker(dt){                                            // ett om gan
 // liv er trivselen kjøpet gir. merk: prisen er en spøk, og teksten sier det.
 const boligLos=(...o)=>o.filter(x=>!gjort(x)), boligMangler=(ting,opp)=>{ const l=ting.filter(x=>!eier(x)).map(x=>'«'+VARER[x].n+'»'), o=boligLos(...(opp||[]));
   return [l.length?'kjøp '+l.join(' og ')+' først':'', o.length?'løs oppdrag '+o.join(' og '):''].filter(Boolean).join(', og '); };
-const boligVare=(gruppe,id,n,kr,liv,d,ting,opp)=>vare({id,gruppe,n,kr,liv,d,ting:ting||[],opp:opp||[],
+const boligVare=(gruppe,id,n,kr,liv,d,ting,opp)=>vare({id,gruppe,n,kr,liv,d,etter:()=>{ girTrivsel(liv); boligBakOm(); },ting:ting||[],opp:opp||[],
   krav:()=>!boligMangler(ting||[],opp), kravTekst:()=>boligMangler(ting||[],opp)});
 [['husMaling','Maling utvendig',2900,2,'Fire farger å velge mellom. Du kan male om så ofte du vil. Spannet er stort, og måka ser det ikke.'],
  ['husDor','Rød dør',4900,2,'Den gamle døra var blå og litt lei seg.'],
@@ -8390,9 +8391,9 @@ function boligIByen(naa,skygge,z){
     skygge(s.x,s.y,a.width*.6,4); naa.push([id==='hageBasseng'?y-30:y,()=>tegnTing(a,s.x,s.y,z,graahet('start'))]); });
   if (!b.topp) return;
   naa.push([b.y,()=>{
-    const hus=husFor(b), bak=kjorer&&sp.y<b.y&&sp.y>b.y-b.topp-12&&sp.x>b.x-14&&sp.x<b.x+b.w+14, al=bak?.55:1, snap=v=>Math.round(v*DPR)/DPR, X=snap(p.x), Y=snap(p.y);
+    const hus=husFor(b), bak=kjorer&&sp.y<b.y&&sp.y>b.y-b.topp-12&&sp.x>b.x-14&&sp.x<b.x+b.w+14, al=bak?.55:1, jul=aarJul(), aar=aarBakt==='vinter'||jul?aarHus(hus):null, snap=v=>Math.round(v*DPR)/DPR, X=snap(p.x), Y=snap(p.y);
     const topp=l=>{ if (!l) return; const r=Math.min(l.c.height,Math.ceil((8-l.y)/2)); if (r>0) ctx.drawImage(l.c,0,0,l.c.width,r,X+snap(l.x*z),Y+snap(l.y*z),snap(l.w*z),snap(r*2*z)); };
-    ctx.save(); ctx.imageSmoothingEnabled=false; ctx.globalAlpha=al; topp(hus.hus); if (nattMengde()>.3) topp(apentNaa(b)?hus.aapent:hus.stengt);
+    ctx.save(); ctx.imageSmoothingEnabled=false; ctx.globalAlpha=al; topp(hus.hus); if (aar&&aarBakt==='vinter') topp(aar.sno); if (jul) topp(aar.lys[aarBlink()]); if (nattMengde()>.3) topp(apentNaa(b)?hus.aapent:hus.stengt);
     const g=graahet('start'); if (g>.01){ if (!hus.graa){ const c=document.createElement('canvas'); c.width=hus.hus.c.width; c.height=hus.hus.c.height; const q=c.getContext('2d'); q.drawImage(hus.hus.c,0,0);
       q.globalCompositeOperation='saturation'; q.fillStyle='#808080'; q.fillRect(0,0,c.width,c.height); q.globalCompositeOperation='destination-in'; q.drawImage(hus.hus.c,0,0); hus.graa=Object.assign({},hus.hus,{c}); }
       ctx.globalAlpha=al*g; topp(hus.graa); }
@@ -8481,7 +8482,7 @@ function boligVarekort(x,tegn){
   if (har) k.appendChild(U.el('span','pill g','Du har denne'));
   else if (krav) k.appendChild(U.el('span','pill y','Låst: '+krav));
   else if (mangler>0) k.appendChild(U.el('span','pill y','Du mangler '+kr(Math.ceil(mangler))));
-  else { const b=U.knapp('Kjøp',()=>{ if (!kjop(x.id)) return; girTrivsel(x.liv); boligBakOm(); sjekkMerker(); lagre(); oppdaterHud();
+  else { const b=U.knapp('Kjøp',()=>{ if (!kjop(x.id)) return; sjekkMerker(); lagre(); oppdaterHud();
       tegn('<b>'+x.n+'</b> er på plass. ♥ +'+x.liv+'.'); const s=innerEl.querySelector('.boligstatus'); if (s) s.focus({preventScroll:true}); spillEl.scrollTop+=innerEl.querySelector('.boligbilde').getBoundingClientRect().top-12; },'sek');
     b.setAttribute('aria-label','Kjøp '+x.n+' for '+kr(x.kr)); k.appendChild(b); }
   return k;
@@ -9380,7 +9381,7 @@ function tegnPause(){
         bsuSaldo=0; ipsSaldo=0;
         lostGjort=new Set(); funnetKort=new Set(); kronikk=[]; livsstil={};
         stat={skritt:0,mnd:0,kaffe:0,tapt:0,tjent:0,forsok:0,riktig:0};
-        garderobeOppdater(); mnd=0; mndKlokke=0; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
+        kjorUt(); kjorStart(); boligBakOm(); garderobeOppdater(); mnd=0; mndKlokke=0; besokt=new Set(); bruttoAar=LONN_START*12; harJobb=false;
         indeks=100; indeksHist=[100]; aktivt=null;
         sp.x=START_POS.x; sp.y=START_POS.y;
         pauseEl.style.display='none'; dempMusikk(false);
