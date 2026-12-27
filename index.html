@@ -411,6 +411,7 @@ body.touch #ctl{display:flex}
   border-radius:999px;color:#fff;font-size:13px;font-weight:850;padding:14px 20px;
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;letter-spacing:.4px;font-family:var(--sans);min-width:82px}
 #ctl .hoy button:active{background:rgba(47,191,122,.5)}
+.kjorbilde{float:right;width:132px;height:96px;margin:0 0 6px 12px;image-rendering:pixelated;background:#56616e;border-radius:9px}
 /* HUD-en flyttes klar av kontrollene på touch. Målt på 390×844 av test-mobil.js. */
 body.touch #xpwrap{bottom:calc(178px + env(safe-area-inset-bottom));width:170px}
 /* Hintet skal ligge KLAR AV XP-linja (bunn 178 px, høyde ca. 26 px). 214 px
@@ -782,6 +783,13 @@ const F = {
   // AVKASTNING: månedsrente som gir riktig ÅRLIG effekt (geometrisk, ikke r/12).
   // Brukes på fond og sparing, der den oppgitte avkastningen er den faktiske årlige.
   mndRente(aarlig){ return Math.pow(1+aarlig,1/12)-1; },
+
+  // Hva et kjøretøy koster i året. Prisen er ikke med: det du taper av den, står som verditap.
+  // tap = andel av prisen som forsvinner på ett år, per100 = liter (eller kWh) per 100 km.
+  kjoretoyAar(o){
+    const verditap=o.pris*o.tap, drivstoff=o.km/100*o.per100*o.enhetspris;
+    return {verditap,drivstoff,forsikring:o.forsikring,service:o.service,sum:verditap+drivstoff+o.forsikring+o.service};
+  },
 
   // LÅN: norske lån oppgis med *nominell* årsrente og månedlig rentetermin,
   // så månedsrenten er nominell/12 — og den effektive årsrenten blir høyere.
@@ -1630,6 +1638,11 @@ const SMAATING=[
 ];
 SMAATING.forEach(([t,r,v,steder])=>steder.forEach(([x,y])=>PROPS.push(v===undefined?{t,x,y,r}:{t,x,y,r,v})));
 
+// Bruktbiltomta i Startgata, ut mot tverrgata. Skiltet selger, og modellene ved siden av er pynt du kan gå forbi.
+const KJORTOMT={x:624,y:1604,w:264,h:108};
+PROPS.push({t:'biltomt',x:656,y:1672,r:15,navn:'BRUKTBILTOMTA'},
+  ...[['sykkel',0,713,1654],['sparkesykkel',0,713,1692],['rust',3,766,1680],['polse',3,816,1680],['gull',3,864,1680]].map(([id,v,x,y])=>({t:'utstilt',x,y,r:14,v:[id,v]})));
+
 // Lyktestolper langs alle gatene, generert fra GATER. Før sto det ti stykker i
 // hele byen, og fem av åtte bydeler hadde ingen — inkludert Bakgata, den
 // mørkeste. Genereres i stedet for å plasseres, så en ny gate får lys uten at
@@ -1657,7 +1670,7 @@ function iKryss(g,langs,luft){ const v=g.w>g.h;
 // Kollisjon: bygninger blokkerer, med litt margin. Rekvisitter blokkerer i radius.
 // Kanten av verden blokkerer også.
 // Små ting går du forbi: de skal pynte, aldri stenge.
-const GAAFORBI=new Set(['lykt','kum','soppel','due','nisse','skilt','papir','avisstativ','esker','dekk','handlevogn','kikkert']);
+const GAAFORBI=new Set(['lykt','kum','soppel','due','nisse','skilt','papir','avisstativ','esker','dekk','handlevogn','kikkert','utstilt']);
 function blokkert(x,y,m){
   m=m||14;
   if (x<140||y<140||x>VW-140||y>VH-140) return true;
@@ -6076,6 +6089,12 @@ const TING={
     [[4,9,10,7],[5+b,5,5,5],[8-b,2+b,3,4],[11,6+b,2,4]].forEach(q=>px(...q,'#f08030')); px(6,10,6,6,'#ffc84a'); px(7+(b===1?1:0),7,3,4,'#ffc84a'); px(7,12,3,4,'#fff3b8'); }),
   handlevogn:()=>lagTing(28,23,({px})=>{ px(2,2,4,2,'#d8394a'); px(5,4,2,12,STEIN[2]); px(6,6,20,9,STEIN[1]); [9,13,17,21].forEach(x=>px(x,7,2,7,'#5a626e')); px(6,10,20,1,STEIN[0]); px(8,16,16,2,STEIN[2]); px(9,3,5,4,'#6aa84f'); px(15,2,4,5,'#f0b429'); px(20,4,5,3,'#e8dcc0'); px(8,19,3,3,'#2a2f38'); px(20,19,3,3,'#2a2f38'); })
 };
+TING.biltomt=()=>lagTing(48,50,({px,midt})=>{                         // bua med skiltet på taket
+  px(7,18,34,26,'#c9502f'); px(7,18,34,3,'#e0744a'); px(36,21,5,23,'#96391f'); px(5,15,38,4,'#f4f1e8'); for (let x=5;x<43;x+=8) px(x,15,4,4,'#3f7fd0');
+  px(11,24,14,10,'#a9cfe6'); px(11,24,5,10,'#d6ecf7'); px(10,34,16,2,VED[1]); px(28,25,8,19,VED[2]); px(29,26,6,17,VED[1]); px(33,34,1,2,GULL[0]);
+  px(12,37,12,6,'#f4f1e8'); midt('OK?',18,38,'#d8394a'); px(9,11,2,5,STEIN[2]); px(37,11,2,5,STEIN[2]);
+  px(3,2,42,10,OMRISS); px(4,3,40,8,'#ffd45e'); midt('NESTEN NY',24,5,'#8a2f2a'); });
+TING.utstilt=(id,v)=>kjorBeskjaer(kjorBilde(id,v));
 const SMALSKYGGE={lykt:6,bytre:20,dodtre:12,gran:17,parasoll:24,reklame:30,due:7,klokke:22};   // de andre får bredden av bildet
 const TINGARK={};
 const tingArk=(t,...v)=>{ const s=arstid(), n=s+t+':'+v.join('|'); return TINGARK[n]||(TINGARK[n]=(s==='vinter'&&!AARUTENSNO.has(t)?aarMedSno:a=>a)((TING[t]||AARTING[t])(...v))); };
@@ -6207,6 +6226,11 @@ function byggBakke(){
         for (let q=FORTAU+5;q<bredde-FORTAU-6;q+=11) felt(st,q,16,6); });
     });
   });
+  { const t=KJORTOMT, p=(x,y,w,h,f)=>{ g.fillStyle=f; g.fillRect(x,y,w,h); };                   // bruktbiltomta: asfalt, oppmerking og vimpler
+    p(t.x-4,t.y-4,t.w+8,t.h+8,'rgba(20,24,20,.35)'); p(t.x,t.y-6,t.w,t.h+6,'#59616c');
+    for (let i=0;i<90;i++) p(t.x+(i*53)%(t.w-6),t.y+(i*37)%(t.h-6),4,2,i%2?'#656e7a':'#4c545f');
+    [738,790,840].forEach(x=>p(x,1622,2,72,'rgba(244,241,232,.7)'));
+    p(t.x+4,t.y+t.h-6,t.w-8,2,'#e8e2d0'); for (let i=0;i<21;i++) p(t.x+8+i*12,t.y+t.h-4,6,6,['#d8394a','#ffd45e','#5ab0ef','#f4f1e8'][i%4]); }
   // sonenavn i bakken, stort og bleket
   g.textAlign='center'; g.textBaseline='middle';
   // Navnet lå midt i bydelen og la seg som et slør over figurer og hus.
@@ -7057,6 +7081,7 @@ function tegnVerden(){
   });
   ctx.imageSmoothingEnabled=true;
 
+  kjorTegnSpor();
   // rekvisitter — skyggen og det flate først. Resten sorteres sammen med figurene, så du kan gå bak et tre.
   const tingNaa=[], flate=[], tz=kam.z, lyser=[], nattlys=[];                  // nattlys tegnes over mørket, ellers druknet lyktene i det
   // Én skyggefunksjon for alle rekvisitter, så de snur samtidig med husene. Alle fylles i ett kall til slutt.
@@ -7145,16 +7170,17 @@ function tegnVerden(){
       ctx.fillStyle='#e6eaf0'; ctx.fillText(p.navn,s.x,topp-9*z);
     });
   });
-  gjengere.forEach((p,nr)=>{ const s=tilSkjerm(p.x,p.y); if (s.x<-60||s.y<-60||s.x>W+60||s.y>H+60) return;
+  gjengere.forEach((p,nr)=>{ const s=tilSkjerm(p.x+(p.ox||0),p.y+(p.oy||0)); if (s.x<-60||s.y<-60||s.x>W+60||s.y>H+60) return;
     const ret=p.staar?retning(sp.x-p.x,sp.y-p.y,'s'):p.v?(p.fart>0?'o':'v'):(p.fart>0?'s':'n');
-    naa.push([p.y,()=>{ tegnFigur(arkFor(p.id),s.x,s.y,kam.z,ret,p.staar?0:GANG[Math.floor(p.steg)%4]); aarLue(p.id,nr,s.x,s.y,kam.z,ret,0); }]); });
+    naa.push([p.y,()=>{ const h=kjorHopp(p); tegnFigur(arkFor(p.id),s.x,s.y,kam.z,ret,p.staar?0:GANG[Math.floor(p.steg)%4],h); aarLue(p.id,nr,s.x,s.y,kam.z,ret,h); }]); });
   biler.forEach(n=>naa.push([n.y,()=>tegnBil(n)]));
   if (kjorer){
     const ps=tilSkjerm(sp.x,sp.y);
-    naa.push([sp.y,()=>{ tegnRing(ps.x,ps.y,kam.z);
+    kjorTegnAlt(naa);
+    if (!KJ.paa) naa.push([sp.y,()=>{ tegnRing(ps.x,ps.y,kam.z);
       sp.ret=sp.fart>12?retning(sp.vx,sp.vy,sp.ret||'s'):(sp.ret||'s');
       tegnFigur(arkFor('spiller'),ps.x,ps.y,kam.z,sp.ret,sp.fart>12?GANG[Math.floor(sp.steg*.75)%4]:0); }]);
-    const vv=veiviser(); if (vv&&vv.synlig) skilt.push(()=>tegnPil(ps.x,ps.y,kam.z,vv.vinkel));
+    const vv=veiviser(); if (vv&&vv.synlig) skilt.push(()=>{ const u=KJ.paa?22*kam.z:0; tegnPil(ps.x+Math.cos(vv.vinkel)*u,ps.y+Math.sin(vv.vinkel)*u,kam.z,vv.vinkel); });
   }
   naa.sort((a,b)=>a[0]-b[0]).forEach(x=>x[1]());
 
@@ -7480,7 +7506,7 @@ function oppdaterTrafikk(dt){
   });
   gjengere.forEach(p=>{
     const nær=dist(p.x,p.y,sp.x,sp.y), len=p.v?p.g.w:p.g.h;
-    if (nær<64 && spilltid-p.rop>14){ p.rop=spilltid; p.nr=(p.nr+7)%ROP.length; flyt(p.x,p.y-50,ROP[p.nr],'#ffffff'); }
+    if (nær<64 && spilltid-p.rop>14 && !(KJ.paa&&sp.fart>90)){ p.rop=spilltid; p.nr=(p.nr+7)%ROP.length; flyt(p.x,p.y-50,ROP[p.nr],'#ffffff'); }
     const staar=spilltid-p.rop<1.6 && p.rop>0;                       // de stopper mens de sier det
     if (!staar){ p.langs+=p.fart*dt; p.steg+=dt*Math.abs(p.fart)*.11;
       if (p.langs<60||p.langs>len-60){ p.fart*=-1; p.langs=clamp(p.langs,60,len-60); } }
@@ -7489,7 +7515,7 @@ function oppdaterTrafikk(dt){
   });
 }
 function tegnBil(n){
-  const s=tilSkjerm(n.x,n.y), z=kam.z; if (s.x<-60||s.y<-60||s.x>W+60||s.y>H+60) return;
+  const s=tilSkjerm(n.x+(n.ox||0),n.y+(n.oy||0)), z=kam.z; if (s.x<-60||s.y<-60||s.x>W+60||s.y>H+60) return;
   const a=bilArk[n.type], b=RX[n.d]?a.side:n.d===1?a.foran:a.bak, k=figSkala(z), w=b.width*k, h=b.height*k, L=lys();
   ctx.fillStyle='rgba(0,0,0,'+(L.styrke*0.9).toFixed(3)+')'; ctx.fillRect(s.x-w/2+L.dx*1.5*z,s.y+h/2-6*z+L.dy*z,w,7*z);
   const X=Math.round((s.x-w/2)*DPR)/DPR, Y=Math.round((s.y-h/2-4*z)*DPR)/DPR;
@@ -7497,6 +7523,268 @@ function tegnBil(n){
   if (n.d===2){ ctx.translate(X+w,Y); ctx.scale(-1,1); ctx.drawImage(b,0,0,w,h); } else ctx.drawImage(b,X,Y,w,h);
   ctx.restore();
   if (nattMengde()>.3 && glodVarm) ctx.drawImage(glodVarm,s.x+RX[n.d]*40*z-22*z,s.y+RY[n.d]*26*z-22*z,44*z,44*z);
+}
+
+// --- kjøretøy du kan kjøre -------------------------------------------------------------------------------
+// Du kjøper dem på BRUKTBILTOMTA. Når du kjører, ER `sp` kjøretøyet: kamera, kort, musikk og veiviser virker som til fots.
+// Ingen kan bli påkjørt: `kjorVik()` skyver trafikk og fotgjengere unna, og figurene med navn stopper deg.
+// Det du eier, ligger i `stat.eier`, det du bruker, i `stat.valgt.kjoretoy`, og rundetidene i `stat.bil`. Hvor det står, lagres ikke:
+// ved omlasting begynner du i Startgata, og da gjør kjøretøyet det også.
+const KJORPRIS={                    // ANSLAG, ikke satser: runde tall for et vanlig år. Skjermen sier at de er anslag.
+  bensin:21, strom:1.5,             // kroner per liter og per kWh
+  kmBil:10000, kmSykkel:1500        // kilometer i året
+};
+const KJORETOY={                    // topp og aks i px/s, fot: kan brukes utenfor gata. `aar` er anslag, se KJORPRIS
+  sykkel:{n:'Brukt sykkel',kr:1900,fot:1,topp:345,aks:420,sving:10,grep:10,ord:'PLING!',i:'på sykkelen',
+    d:'Tre gir, og to av dem er det samme. Kommer fram overalt der du kan gå.',aar:{tap:.2,per100:0,forsikring:0,service:700}},
+  sparkesykkel:{n:'Elektrisk sparkesykkel',kr:6900,fot:1,topp:395,aks:640,sving:11,grep:8,ord:'BZZT!',i:'på sparkesykkelen',
+    d:'Går på strøm og selvtillit. Kommer fram overalt der du kan gå.',aar:{tap:.35,per100:1.5,strom:1,forsikring:600,service:500}},
+  rust:{n:'Rusten bruktbil',kr:38000,topp:430,aks:330,sving:7,grep:4.6,ord:'HRØNK!',i:'i bilen',
+    d:'Den ene døra er fra en annen bil. Den andre bilen savner den ikke. Går bare på veien.',aar:{tap:.15,per100:7.5,forsikring:6500,service:12000}},
+  polse:{n:'Varebil med pølse på taket',kr:165000,topp:455,aks:380,sving:6.4,grep:5,ord:'PØØØLSE!',i:'i pølsebilen',
+    d:'Pølsa er i glassfiber. Det har ikke stoppet måka fra å prøve. Går bare på veien.',aar:{tap:.18,per100:9.5,forsikring:11000,service:10000}},
+  gull:{n:'Gullbilen',kr:420000,topp:580,aks:620,sving:8,grep:5.4,ord:'TADAAA!',i:'i gullbilen',
+    d:'Gull tvers igjennom lakken, som er tynn. Raskest i byen, og det vet den. Går bare på veien.',aar:{tap:.2,per100:13,forsikring:24000,service:22000}},
+  familie:{n:'Stasjonsvognen din',butikk:1,topp:445,aks:360,sving:7,grep:6,ord:'TUT!',i:'i stasjonsvognen',
+    d:'Bilen du kjøpte i Butikken. De har parkert den her, og tatt betalt i boller.'}
+};
+const kjorEier=id=>Object.prototype.hasOwnProperty.call(KJORETOY,id) && (KJORETOY[id].butikk ? !!livsstil.bil : eier('kjor-'+id));
+const kjorAar=id=>{ const k=KJORETOY[id], a=k.aar; return F.kjoretoyAar({pris:k.kr,tap:a.tap,km:k.fot?KJORPRIS.kmSykkel:KJORPRIS.kmBil,per100:a.per100,
+  enhetspris:a.strom?KJORPRIS.strom:KJORPRIS.bensin,forsikring:a.forsikring,service:a.service}); };
+const KJ={paa:false,id:null,x:0,y:0,v:0,t:0,skrens:0};                // v: retningen snuten peker, i radianer
+const KJORROP=['«Jeg hopper av glede. Og litt av frykt.»','«Fortauet er MITT holdingselskap!»','«Dette var ikke i budsjettet!»','«Hopp! Sa beina. Jeg bare fulgte med.»',
+  '«Jeg har forkjørsrett i hjertet!»','«Der røyk formiddagen!»','«Fin bil! Kan den bli hjemme?»','«Jeg er forsikret mot regn, ikke mot DEG!»',
+  '«Den høyden visste jeg ikke at jeg hadde!»','«Treneren min får høre om dette!»','«Jeg er en fotgjenger, ikke en sprettball!»'];
+const KJORVIK=['«Etter deg. Jeg skal uansett ingen steder.»','«Jeg viker! Skriv det ned!»','«Er det sirene? Nei? Greit!»','«Kjør forbi, jeg sparer bremsene!»',
+  '«Var det en PØLSE?»','«Jeg tok teorien to ganger! Kjøringen tar vi senere!»','«Rolig, det er rødt et sted!»'];
+const KJORODD=['«Stopp! Nei, forresten. Kjør. Jeg har kaffe.»','«Boten er på 0 kroner. Betal innen fjorten dager.»','«Fartsgrensa er et tall. Du er et annet tall.»',
+  '«Jeg målte deg med øyet. Det venstre.»','«Du får en advarsel. Den er muntlig. Det var den.»'];
+let kjorNr=0;
+const kjorLinje=l=>l[kjorNr++%l.length];
+
+// Bildene er små klosser stablet i høyden og sett på skrå, så én modell gir alle seksten retningene.
+// Kloss: [x fra, x til, y fra, y til, z fra, z til, farge]. x er fram, y er ut til siden, z er opp. Den siste vinner. `hjul`: [x, y, radius].
+const kjorBil=(F,o)=>{ const L=o.L||18, G='#8fc0de', t=o.tak||12, a=o.kup||[-12,7];                     // karosseri, kupé, lys og hjul
+  const k=[[-L,L,-8,8,3,7,F],[-L,L,-8,8,3,3,mork(F,.6)],[-L-1,-L,-7,7,3,4,'#c9ced6'],[L,L+1,-7,7,3,4,'#c9ced6'],
+    [L,L,-7,-5,6,7,'#fff2b0'],[L,L,5,7,6,7,'#fff2b0'],[-L,-L,-7,-5,6,7,'#ff5a4a'],[-L,-L,5,7,6,7,'#ff5a4a'],
+    [a[0],a[1],-7,7,8,t-1,G],[a[0]+1,a[1]-1,-7,7,t,t,mork(F,1.12)]];
+  [[a[0],7],[a[0],-7],[a[1],7],[a[1],-7],[Math.round((a[0]+a[1])/2),7],[Math.round((a[0]+a[1])/2),-7]].forEach(([x,y])=>k.push([x,x,y,y,8,t-1,F]));
+  return {klosser:k.concat(o.mer||[]),hjul:[[-11,-8,3],[11,-8,3],[-11,8,3],[11,8,3]],H:o.H||t+1}; };
+const KJORMODELL={
+  rust:()=>kjorBil('#7fa6a0',{mer:[[-4,5,7,8,3,7,'#c9a24f'],[-18,-13,-8,-4,5,7,'#a5572f'],[8,14,3,8,7,7,'#a5572f'],[12,18,-8,-6,3,5,'#8a4526'],[-10,-7,-3,2,12,12,'#a5572f'],[-15,-15,6,6,8,17,'#2a2f38'],[-17,-14,-6,2,8,8,'#6b4426']],H:17}),
+  polse:()=>kjorBil('#f1ece0',{L:19,tak:15,kup:[-19,13],mer:[[-19,3,-8,8,8,15,'#f1ece0'],[-19,3,-8,8,9,10,'#d8394a'],[-15,8,-5,5,16,17,'#e3b26a'],[-15,8,-5,5,18,18,'#c98d45'],[-18,11,-2,2,18,21,'#c4452a'],[-19,-19,-1,1,19,20,'#8f2f1c'],[12,12,-1,1,19,20,'#8f2f1c'],
+    ...[-15,-11,-7,-3,1,5].flatMap((x,i)=>[[x,x+1,i%2?0:-1,i%2?1:0,22,22,'#ffd84a'],[x+2,x+3,i%2?-1:0,i%2?0:1,22,22,'#ffd84a']])],H:22}),
+  gull:()=>kjorBil('#f0b429',{L:20,tak:10,kup:[-9,5],mer:[[8,20,-8,8,7,7,'#ffd45e'],[-20,-17,-8,-7,8,10,'#b57a16'],[-20,-17,7,8,8,10,'#b57a16'],[-20,-16,-8,8,11,11,'#ffe27a'],[-20,20,-1,1,7,7,'#fff3b8'],[-8,4,-1,1,10,10,'#fff3b8'],[18,19,0,0,8,10,'#ffffff']],H:11}),
+  familie:()=>kjorBil('#4a6f9f',{L:19,tak:12,kup:[-18,7],mer:[[-14,2,-6,-5,13,13,'#2a2f38'],[-14,2,5,6,13,13,'#2a2f38'],[-12,0,-4,4,14,16,'#3a4048'],[-12,0,-1,-1,16,16,'#59616c']],H:16}),
+  sykkel:()=>({klosser:[[-4,5,0,0,10,10,'#35c2b0'],[-4,-4,0,0,5,12,'#35c2b0'],[-8,-4,0,0,5,5,'#35c2b0'],...[0,1,2,3,4].map(i=>[-3+i*2,-2+i*2,0,0,5+i,5+i,'#2a9c8e']),[6,6,0,0,10,15,'#35c2b0'],[7,8,0,0,6,9,'#8b98a5'],[-6,-2,-1,1,13,13,'#4c2f1a'],
+      [6,6,-4,4,15,15,'#c3cad2'],[6,6,-4,-4,15,15,'#2a2320'],[6,6,4,4,15,15,'#2a2320'],[8,12,-2,2,12,14,'#c99a5c'],[-4,-3,-2,2,4,4,'#c3cad2']],
+    hjul:[[-9,0,5],[9,0,5]],tynn:1,H:15}),
+  sparkesykkel:()=>({klosser:[[-8,7,-1,1,2,3,'#2f3440'],[-8,-6,-1,1,4,4,'#d8394a'],[7,8,0,0,3,17,'#8b98a5'],[7,7,-4,4,17,17,'#2f3440'],[8,8,0,0,14,15,'#fff2b0'],[-6,5,-1,1,3,3,'#5ab0ef']],hjul:[[-9,0,2],[9,0,2]],tynn:1,H:17})
+};
+const KJORB=60, KJORY=42, KJORFLAT=.55, KJORARK={};                    // ruta, der hjulene står i den, og hvor flatt vi ser bakken
+function kjorBilde(id,nr){                                           // nr 0–15: 0 er øst, 4 er mot deg
+  const n=id+nr; if (KJORARK[n]) return KJORARK[n];
+  const m=KJORMODELL[id](), v=nr/16*TAU, c=Math.cos(v), s=Math.sin(v), D='#1f242c';
+  const kloss=(x,y,z)=>{ for (const [hx,hy,r] of m.hjul){ if (Math.abs(y-hy)>(m.tynn?.6:1)) continue; const d=Math.hypot(x-hx,z-r); if (d<=r+.3) return m.tynn?(d>r-.8?'#59616c':r>3&&d<.8?'#c9ced6':r>3?null:D):d<1.3?'#c9ced6':D; }
+    for (let i=m.klosser.length-1;i>=0;i--){ const k=m.klosser[i], e=m.tynn?.35:0; if (x>=k[0]-e&&x<=k[1]+e&&y>=k[2]-e&&y<=k[3]+e&&z>=k[4]&&z<=k[5]) return k[6]; } return null; };
+  const hel=m.tynn?q=>q:Math.round;
+  return KJORARK[n]=lagTing(KJORB,KJORB,({px})=>{ const o=KJORB/2;
+    for (let Y=1;Y<KJORB-1;Y++) for (let X=1;X<KJORB-1;X++) for (let z=m.H;z>=0;z--){
+      const a=X-o, b=(Y-KJORY+z)/KJORFLAT, x=hel(a*c+b*s), y=hel(-a*s+b*c); if (Math.abs(x)>23||Math.abs(y)>11) continue;
+      const f=kloss(x,y,z); if (!f) continue; px(X,Y,1,1,kloss(x,y,z+1)?mork(f,.8):f); break; } });
+}
+function kjorBeskjaer(a){                                            // uten luft rundt, med gråutgaven
+  const q=a.getContext('2d').getImageData(0,0,KJORB,KJORB).data; let x0=KJORB,x1=0,y0=KJORB,y1=0;
+  for (let i=0;i<KJORB*KJORB;i++) if (q[i*4+3]){ const x=i%KJORB, y=Math.floor(i/KJORB); x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); }
+  const ut=b=>{ const c=document.createElement('canvas'); c.width=x1-x0+1; c.height=y1-y0+1; c.getContext('2d').drawImage(b,-x0,-y0); return c; };
+  const c=ut(a); c.graa=ut(a.graa); return c;
+}
+
+// --- hvor det kan kjøre, og hvordan
+const kjorVei=(x,y)=>GATER.some(g=>x>g.x+14&&x<g.x+g.w-14&&y>g.y+14&&y<g.y+g.h-14);
+const kjorLov=(x,y)=>(KJORETOY[KJ.id].fot||kjorVei(x,y))&&!blokkert(x,y)&&!kjorFolk(x,y);
+const kjorFolk=(x,y)=>FOLK.find(p=>{ if (p.skjul) return false; const d=dist(x,y,p.x0,p.y0); return d<30&&d<dist(sp.x,sp.y,p.x0,p.y0); });   // bare på vei inn, så du alltid kommer ut
+const kjorVinkel=d=>Math.atan2(Math.sin(d),Math.cos(d));
+let kjorSagt=-9;
+function kjorFlytt(dt,ix,iy,stopp){
+  const K=KJORETOY[KJ.id], l=Math.hypot(ix,iy); let topp=K.topp, vil=Math.atan2(iy,ix); KJ.t+=dt;
+  let f=sp.vx*Math.cos(KJ.v)+sp.vy*Math.sin(KJ.v);
+  // Holder du inn til siden uten at det går en vei der, fortsetter bilen rett fram og svinger i neste kryss.
+  if (!K.fot && l && (!ix||!iy) && f>50 && Math.abs(Math.cos(vil-KJ.v))<.6){
+    if (!kjorVei(sp.x+ix*80,sp.y+iy*80)){ vil=Math.round(KJ.v/(TAU/4))*TAU/4; topp=Math.min(topp,250); } }
+  const av=kjorVinkel(vil-KJ.v);
+  if (l && !(Math.abs(av)>2.2&&f>70)) KJ.v=kjorVinkel(KJ.v+clamp(av,-K.sving*(f<60?1.6:1)*dt,K.sving*(f<60?1.6:1)*dt));
+  const c=Math.cos(KJ.v), s=Math.sin(KJ.v); f=sp.vx*c+sp.vy*s; let side=-sp.vx*s+sp.vy*c;
+  if (stopp) f*=Math.pow(.0005,dt);
+  else if (l && Math.abs(av)>2.2 && f>70) f=Math.max(0,f-720*dt);                 // motsatt vei: brems først, snu etterpå
+  else if (l){ if (Math.abs(av)>.5) topp=Math.min(topp*.7,K.fot?999:260); f=f<topp?Math.min(topp,f+K.aks*dt):Math.max(topp,f-900*dt); }
+  else f=f>0?Math.max(0,f-260*dt):Math.min(0,f+260*dt);
+  const slapp=side*(1-Math.exp(-K.grep*dt)); side-=slapp; f+=Math.abs(slapp)*.45; { const h=Math.hypot(f,side)/K.topp; if (h>1){ f/=h; side/=h; } }
+  const skrens=!K.fot&&(Math.abs(side)>85||(l&&Math.abs(av)>2.2&&f>160));
+  if (skrens && !REDUSERT && !stopp){ KJ.skrens-=dt; if (KJ.skrens<0){ KJ.skrens=.03; [-1,1].forEach(q=>kjorSpor.push({x:sp.x-c*20-s*13*q,y:sp.y-s*12+c*8*q,t:2.6})); if (kjorSpor.length>120) kjorSpor.splice(0,2); }
+    if (spilltid-kjorHvin>.5 && AC){ kjorHvin=spilltid; tone(AC.currentTime,900,.28,'sawtooth',.018,master,.02,640); } }
+  sp.vx=f*c-side*s; sp.vy=f*s+side*c;
+  if (!K.fot && l && (!ix||!iy)){                                     // i svingen: skli ikke forbi gata du er på vei inn i
+    const g=GATER.find(q=>(q.h>q.w)===!ix && sp.x+ix*80>q.x+14&&sp.x+ix*80<q.x+q.w-14&&sp.y+iy*80>q.y+14&&sp.y+iy*80<q.y+q.h-14);
+    if (g){ if (!ix && (sp.vx>0?sp.x+sp.vx*dt>g.x+g.w-26:sp.x+sp.vx*dt<g.x+26)) sp.vx=0; if (!iy && (sp.vy>0?sp.y+sp.vy*dt>g.y+g.h-26:sp.y+sp.vy*dt<g.y+26)) sp.vy=0; } }
+  const nx=sp.x+sp.vx*dt, ny=sp.y+sp.vy*dt, stoet=Math.max(kjorLov(nx,sp.y)?0:Math.abs(sp.vx),kjorLov(sp.x,ny)?0:Math.abs(sp.vy));
+  // Nødutgangen gjelder her også: står kjøretøyet et sted det ikke skal være, virker tastene likevel.
+  if (blokkert(sp.x,sp.y)||!(K.fot||kjorVei(sp.x,sp.y))){ sp.x=nx; sp.y=ny; }
+  else {
+    const p=stoet&&kjorFolk(nx,ny);
+    if (kjorLov(nx,sp.y)) sp.x=nx; else sp.vx*=-.12;
+    if (kjorLov(sp.x,ny)) sp.y=ny; else sp.vy*=-.12;
+    if (stoet>150 && spilltid-kjorSagt>5){ const m=PROPS.find(q=>q.t==='maake'); kjorSagt=spilltid;
+      if (p) flyt(p.x,p.y-60,kjorLinje(KJORROP),'#ffffff');
+      else if (m && dist(sp.x,sp.y,m.x,m.y)<50){ sfx('maake'); flyt(m.x,m.y-40,'«Kra.» (Den flytter seg ikke.)','#8ad0ff'); }
+      else if (stoet>260) flyt(sp.x,sp.y-56,'Støtfangeren sa fra.','#ffe27a'); }
+  }
+  sp.fart=Math.hypot(sp.vx,sp.vy); if (K.fot) sp.steg+=dt*sp.fart*.03;
+  KJ.x=sp.x; KJ.y=sp.y; kjorMotor(!stopp&&!K.fot,sp.fart);
+  if (!stopp){ kjorRundt(dt);
+    const o=folk('odd'); if (o && !o.skjul && !K.fot && sp.fart>300 && dist(sp.x,sp.y,o.x,o.y)<190 && spilltid-kjorOdd>14){ kjorOdd=spilltid; flyt(o.x,o.y-60,kjorLinje(KJORODD),'#a9d7f8'); } }
+}
+let kjorHvin=-9, kjorOdd=-99, kjorMot=null;
+const kjorSpor=[];
+function kjorMotor(paa,fart){                                        // en lav brumming som stiger med farta
+  if (!AC || (!paa&&!kjorMot)) return;
+  if (!kjorMot||kjorMot.ac!==AC){ const o=AC.createOscillator(), b=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; b.type='lowpass'; b.frequency.value=240; g.gain.value=0;
+    o.connect(b); b.connect(g); g.connect(master); o.start(); kjorMot={ac:AC,o,g}; }
+  const t=AC.currentTime; kjorMot.o.frequency.setTargetAtTime(38+fart*.13,t,.08); kjorMot.g.gain.setTargetAtTime(paa?.05:0,t,.06);
+}
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) kjorMotor(false,0); });
+const KJORLYD={sykkel:[[2093,.12],[2637,.3,.09]], sparkesykkel:[[1760,.05],[1760,.05,.09]], rust:[[208,.1],[185,.07,.16],[233,.5,.26]],                      // [Hz, varighet, når]
+  polse:[[523,.12],[659,.12,.14],[587,.12,.28],[784,.12,.42],[698,.34,.56]], gull:[[523,.1],[784,.1,.11],[1047,.1,.22],[1319,.45,.33]], familie:[[392,.25],[494,.25]]};
+let kjorTutTid=-9;
+function kjorTut(){
+  if (!KJ.paa || spilltid-kjorTutTid<.35) return; kjorTutTid=spilltid; lydInit();
+  if (AC) KJORLYD[KJ.id].forEach(([hz,d,naar])=>tone(AC.currentTime+(naar||0),hz,d,KJORETOY[KJ.id].fot?'sine':'square',.07,master));
+  flyt(sp.x,sp.y-50,KJORETOY[KJ.id].ord,'#ffe27a');
+  const n=biler.map(b=>[dist(b.x,b.y,sp.x,sp.y),b]).filter(x=>x[0]<230).sort((a,b)=>a[0]-b[0])[0];               // den nærmeste svarer
+  if (n && spilltid-n[1].sagt>4){ n[1].sagt=spilltid; flyt(n[1].x,n[1].y-44,kjorLinje(HONK),'#ffe27a'); }
+}
+
+// --- inn, ut og hent
+const kjorOpptatt=()=>!kjorer||mAapen||dAapen||pauseEl.style.display==='block';
+const kjorNaer=()=>!KJ.paa&&!!KJ.id&&dist(sp.x,sp.y,KJ.x,KJ.y)<58;
+function kjorInn(){ if (!KJ.id || KJ.paa) return false;
+  KJ.paa=true; KJ.t=0; sp.x=KJ.x; sp.y=KJ.y; sp.vx=sp.vy=0; vpTid=-1; kjorRunde=null; sfx('dor'); return true; }
+function kjorUt(){ if (!KJ.paa) return false;
+  KJ.paa=false; KJ.x=sp.x; KJ.y=sp.y; sp.vx=sp.vy=0; vpTid=-1; kjorRunde=null; kjorMotor(false,0); sfx('dor');
+  const steder=[]; for (const r of [36,24]) for (const a of [1,-1,.5,-.5,2,0]){ const x=KJ.x+Math.cos(KJ.v+a*TAU/4)*r, y=KJ.y+Math.sin(KJ.v+a*TAU/4)*r;
+    if (!blokkert(x,y)) steder.push([iKjorebane(x,y)?1:0,x,y]); }
+  steder.sort((a,b)=>a[0]-b[0]); if (steder[0]){ sp.x=steder[0][1]; sp.y=steder[0][2]; }           // helst på fortauet. Ellers står du der bilen står, og den sperrer ikke
+  return true; }
+function kjorVeksle(){ if (kjorOpptatt()) return; if (KJ.paa) kjorUt(); else if (kjorNaer()) kjorInn(); }
+function kjorHent(id){ if (!kjorEier(id)) return false;                // rett ut i gata foran tomta, uansett hvor det sto
+  KJ.paa=false; KJ.id=id; KJ.x=KJORTOMT.x+136; KJ.y=1570; KJ.v=0; velg('kjoretoy',id); return kjorInn(); }
+function kjorStart(){ const id=valgt('kjoretoy',''); KJ.paa=false; KJ.id=kjorEier(id)?id:null; KJ.x=900; KJ.y=2198; KJ.v=0; }
+function kjorHint(ellers){                                            // `ellers`: stripa viser noe annet først
+  const ut=ER_TOUCH?'<kbd>GÅ UT</kbd>':'<kbd>E</kbd> gå ut';             // på mobil sier knappen det samme
+  if (!KJ.paa) return !kjorNaer() ? '' : ellers ? (ER_TOUCH?'':'<kbd>E</kbd> kjør') : '<kbd>'+OKORD+'</kbd> sett deg '+KJORETOY[KJ.id].i;
+  if (ellers) return ER_TOUCH?'':ut;
+  const m=KJORETOY[KJ.id].fot?null:maalet(), d=m&&dor(m);
+  if (d && sp.fart<200){ const p=kjorNaerVei(d); if (dist(sp.x,sp.y,p.x,p.y)<90) return ut+' — '+m.navn+' ligger like ved'; }
+  return KJ.t<6||sp.fart<30 ? '<kbd>'+OKORD+'</kbd> tut'+(ER_TOUCH?'':' · '+ut) : '';
+}
+
+// --- ingen blir påkjørt: alle viker for deg, også for et kjøretøy som står parkert
+function kjorSkyv(n,R,dt){
+  const vx=KJ.paa?sp.vx*.4:0, vy=KJ.paa?sp.vy*.4:0, l2=vx*vx+vy*vy, u=l2?clamp(((n.x-KJ.x)*vx+(n.y-KJ.y)*vy)/l2,0,1):0;
+  const dx=n.x-KJ.x-vx*u, dy=n.y-KJ.y-vy*u, d=Math.hypot(dx,dy), foer=Math.hypot(n.ox||0,n.oy||0); let tx=0, ty=0;
+  if (d<R){ let ex=dx/d, ey=dy/d;
+    if (d<8){ const h=foer>2?[n.ox/foer,n.oy/foer]:[-Math.sin(KJ.v),Math.cos(KJ.v)]; ex=h[0]; ey=h[1]; }   // rett i mot: velg én side og hold på den
+    tx=ex*(R-d); ty=ey*(R-d); }
+  const k=1-Math.exp(-16*dt); n.ox=(n.ox||0)+(tx-(n.ox||0))*k; n.oy=(n.oy||0)+(ty-(n.oy||0))*k;
+  if (!tx&&!ty&&Math.hypot(n.ox,n.oy)<.3) n.ox=n.oy=0;
+  let ax=n.x+n.ox-KJ.x, ay=n.y+n.oy-KJ.y, a=Math.hypot(ax,ay); const min=R*.8;
+  if (a<min){ if (a<1){ ax=-Math.sin(KJ.v); ay=Math.cos(KJ.v); a=1; } n.ox+=ax/a*(min-a); n.oy+=ay/a*(min-a); }              // aldri nærmere enn dette
+  return foer<9 && Math.hypot(n.ox,n.oy)>=9 && KJ.paa && sp.fart>90;                        // nå måtte noen flytte på seg
+}
+function kjorVik(dt){
+  for (let i=kjorSpor.length-1;i>=0;i--) if ((kjorSpor[i].t-=dt)<=0) kjorSpor.splice(i,1);
+  if (!KJ.id) return; const bil=!KJORETOY[KJ.id].fot;
+  biler.forEach(n=>{ if (kjorSkyv(n,bil?56:40,dt) && spilltid-n.sagt>7){ n.sagt=spilltid; flyt(n.x,n.y-44,kjorLinje(KJORVIK),'#ffe27a'); } });
+  gjengere.forEach(p=>{ if (!kjorSkyv(p,bil?42:26,dt)) return; p.hopp=spilltid; if (spilltid-p.rop>5){ p.rop=spilltid; const X=p.x+p.ox, Y=p.y+p.oy;
+    flyt(X,Y-54,X<104||Y<104||X>VW-104||Y>VH-104?'PLASK! «Nå er jeg likvid!»':kjorLinje(KJORROP),'#ffffff'); } });
+}
+const kjorHopp=p=>{ const t=(spilltid-(p.hopp===undefined?-9:p.hopp))/.42; return REDUSERT||t<0||t>1?0:Math.sin(t*Math.PI)*9; };
+
+// --- pila når du er i bil: langs gatene til det nærmeste stedet å parkere, og så til døra
+function kjorNaerVei(d){ let b=null, bd=1e9;
+  GATER.forEach(g=>{ const v=g.w>g.h, q=v?{x:clamp(d.x,GX[0],GX[GX.length-1]),y:g.y+g.h/2,v}:{x:g.x+g.w/2,y:clamp(d.y,GY[0],GY[GY.length-1]),v}, l=dist(d.x,d.y,q.x,q.y); if (l<bd){ bd=l; b=q; } }); return b; }
+function kjorVeipunkt(d){
+  const p=kjorNaerVei(d), c=kjorNaerVei(sp); if (dist(c.x,c.y,p.x,p.y)<60) return d;
+  if (p.v===c.v && (p.v?p.y===c.y:p.x===c.x)) return p;
+  let n=null, b=1e9; (c.v?GX:GY).forEach(k=>{ const q=c.v?{x:k,y:c.y}:{x:c.x,y:k}, l=dist(c.x,c.y,q.x,q.y)+Math.abs(q.x-p.x)+Math.abs(q.y-p.y)+dist(c.x,c.y,q.x,q.y)*.01; if (l<b&&!(l>0&&q.x!==p.x&&q.y!==p.y&&p.v!==c.v)){ b=l; n=q; } });
+  if (dist(c.x,c.y,n.x,n.y)>34) return n;
+  return n.x===p.x||n.y===p.y ? p : c.v ? {x:n.x,y:p.y} : {x:p.x,y:n.y};
+}
+
+// --- en runde rundt byen: alle fire hjørnene på ringveien, samme vei, uten å gå av. Ingen klokke på skjermen, bare tiden etterpå.
+const KJORHJORNE=[[170,170],[3030,170],[3030,2230],[170,2230]];
+let kjorRunde=null;
+const kjorRekord=id=>{ const r=stat.bil&&typeof stat.bil==='object'&&stat.bil.rekord, v=r&&typeof r==='object'?r[id]:null; return typeof v==='number'&&isFinite(v)&&v>0?v:null; };
+function kjorRundt(dt){
+  if (kjorRunde) kjorRunde.t+=dt;
+  const c=KJORHJORNE.findIndex(q=>Math.abs(sp.x-q[0])<70&&Math.abs(sp.y-q[1])<70); if (c<0) return;
+  const r=kjorRunde, ny=()=>{ kjorRunde={sist:c,n:1,vei:0,t:0}; };
+  if (!r) return ny(); if (c===r.sist){ if (r.n===1) r.t=0; return; }
+  const vei=(c-r.sist+4)%4; if (vei===2 || (r.n>1&&vei!==r.vei)) return ny();
+  r.vei=vei; r.sist=c; if (++r.n<5) return;
+  const foer=kjorRekord(KJ.id), tid=r.t; ny();
+  if (!foer||tid<foer){ const gml=stat.bil&&typeof stat.bil==='object'&&stat.bil.rekord&&typeof stat.bil.rekord==='object'&&!Array.isArray(stat.bil.rekord)?stat.bil.rekord:{}; stat.bil={rekord:Object.assign({},gml,{[KJ.id]:tid})}; lagre(); }
+  sfx('nivaa'); banner('RUNDT HELE BYEN',nf1.format(tid)+' sekunder. '+(!foer?'Det er den første tiden din med dette kjøretøyet.':tid<foer?'Ny bestetid, før var den '+nf1.format(foer)+'.':'Bestetiden din er '+nf1.format(foer)+'.'),true);
+}
+
+// --- tegning
+function kjorTegnSpor(){ if (!kjorSpor.length) return; ctx.fillStyle='#1b2028';
+  kjorSpor.forEach(q=>{ const p=tilSkjerm(q.x,q.y), b=5*kam.z; ctx.globalAlpha=clamp(q.t/2.6,0,1)*.45; ctx.fillRect(p.x-b/2,p.y-b/2,b,b); }); ctx.globalAlpha=1; }
+const kjorKnapp=U.el('button'); kjorKnapp.dataset.t='kjor';
+kjorKnapp.addEventListener('pointerdown',e=>{ e.preventDefault(); kjorVeksle(); }); kjorKnapp.addEventListener('touchend',e=>e.preventDefault());
+function kjorTegnAlt(naa){
+  if (ER_TOUCH){ const vis=KJ.paa||kjorNaer(), t=KJ.paa?'GÅ UT':'KJØR';     // knappen finnes bare når den gjør noe
+    if (vis!==kjorKnapp.isConnected) vis?document.querySelector('#ctl .hoy').prepend(kjorKnapp):kjorKnapp.remove();
+    if (kjorKnapp.textContent!==t) kjorKnapp.textContent=t; }
+  if (!KJ.id) return;
+  naa.push([KJ.y+(KJ.paa?.1:0),()=>{ const p=tilSkjerm(KJ.x,KJ.y), z=kam.z, k=figSkala(z), K=KJORETOY[KJ.id], L=lys(); if (p.x<-90||p.y<-90||p.x>W+90||p.y>H+90) return;
+    if (K.fot&&KJ.paa) tegnRing(p.x,p.y,z);
+    const nr=(Math.round(KJ.v/(TAU/16))+16)%16, c=Math.abs(Math.cos(KJ.v)), s=Math.abs(Math.sin(KJ.v));
+    ctx.fillStyle='rgba(0,0,0,'+(L.styrke*.9).toFixed(3)+')'; ctx.beginPath(); ctx.ellipse(p.x+L.dx*2*z,p.y+(L.dy+1)*z,(K.fot?9:12+9*c)*k,(K.fot?3:6+6*s)*k,0,0,TAU); ctx.fill();
+    const bil=()=>tegnTing(kjorBilde(KJ.id,nr),p.x,p.y-4*z+(KJORB-KJORY)*k,z,0);
+    if (!K.fot||!KJ.paa){ bil(); }
+    else { const ret=retning(Math.cos(KJ.v)*9,Math.sin(KJ.v)*9,'s'), fig=()=>tegnFigur(arkFor('spiller'),p.x,p.y-3*z,z,ret,KJ.id==='sykkel'&&sp.fart>12?GANG[Math.floor(sp.steg)%4]:0,KJ.id==='sykkel'?4:3);
+      sp.ret=ret; if (ret==='n'){ bil(); fig(); } else { fig(); bil(); } }
+    if (nattMengde()>.3 && glodVarm && KJ.paa) ctx.drawImage(glodVarm,p.x+Math.cos(KJ.v)*44*z-26*z,p.y+Math.sin(KJ.v)*30*z-26*z,52*z,52*z); }]);
+}
+function kjorMinikart(sx,sy){
+  mmCtx.fillStyle='#5ab0ef'; mmCtx.fillRect((KJORTOMT.x+90)*sx-2,(KJORTOMT.y+50)*sy-2,5,5);
+  if (!KJ.id||KJ.paa) return; mmCtx.fillStyle='#0b0e13'; mmCtx.fillRect(KJ.x*sx-5,KJ.y*sy-4,10,8); mmCtx.fillStyle='#ffd45e'; mmCtx.fillRect(KJ.x*sx-4,KJ.y*sy-3,8,6); }
+
+// --- bruktbiltomta
+function kjorButikk(fokus){
+  const nr=proppNr.biltomt||0, l=PROPPRAT.biltomt; if (!fokus) proppNr.biltomt=nr+1; const linje=l[(fokus?Math.max(0,nr-1):nr)%l.length]()[0];
+  aapneMinispill('bruktbil',v=>{
+    v.appendChild(U.hode('BRUKTBILTOMTA','Nesten nye kjøretøy',linje+'<br><br>I spillet betaler du bare prisen på lappen, én gang, fra brukskontoen. Ingenting trekkes etterpå. '+
+      'Tabellene viser hva kjøretøyet ville kostet deg <b>i året</b> i virkeligheten. Tallene der er <b>anslag</b>: '+nf0.format(KJORPRIS.kmBil)+' km i året for biler, '+nf0.format(KJORPRIS.kmSykkel)+
+      ' km for de to andre, og '+kr(KJORPRIS.bensin)+' for literen. Bom, parkering og avgifter kommer i tillegg.'));
+    const paa=U.tips('På konto: <b>'+kr(kontanter)+'</b>. '+ALTTEKST()); paa.style.marginBottom='14px'; v.appendChild(paa);
+    Object.keys(KJORETOY).filter(id=>!KJORETOY[id].butikk||kjorEier(id)).forEach(id=>{ const k=KJORETOY[id], har=kjorEier(id), boks=U.kort(k.n.toUpperCase()), b=U.el('canvas','kjorbilde');
+      b.width=44; b.height=32; b.setAttribute('aria-hidden','true'); b.getContext('2d').drawImage(kjorBilde(id,k.fot?0:1),-8,-20); boks.appendChild(b);
+      const rek=kjorRekord(id), slutt=rek?'<br>Beste runde rundt byen: <b>'+nf1.format(rek)+' sekunder</b>.':'';
+      if (k.butikk){ const m=LIVSSTIL.find(x=>x.id==='bil').mnd; boks.appendChild(U.tips(k.d+' Den koster deg allerede <b>'+kr(m)+' i måneden</b>, og det trekkes hver måned.'+slutt)); }
+      else { const a=kjorAar(id);
+        boks.appendChild(U.tips(k.d+'<br><br>Pris: <b>'+kr(k.kr)+'</b>. '+alternativ(k.kr)+'.'+slutt)); Object.assign(boks.lastChild.style,{minHeight:'92px',marginBottom:'10px'});
+        boks.appendChild(U.tab(['Ett år, anslag','Kroner'],[['Verditap ('+pst0(k.aar.tap)+' av prisen)',kr(a.verditap)],['Forsikring',kr(a.forsikring)],[k.fot?'Strøm':'Drivstoff',kr(a.drivstoff)],['Service og reparasjoner',kr(a.service)],['<b>I året</b>','<b>'+kr(a.verditap+a.forsikring+a.drivstoff+a.service)+'</b>']]));
+        boks.appendChild(U.tips((a.sum>k.kr?'Ett år koster mer enn hele bilen. Prisen på lappen er den minste delen. ':'Det er omtrent '+kr(Math.round(a.sum/120)*10)+' i måneden. ')+alternativ(a.sum).replace(/^I i/,'Den samme årssummen i i')+'.')); }
+      const fot=U.fot(har?U.el('span','pill g','Du eier den'):null, har?U.knapp('Kjør ut',()=>{ lukkMinispill(); kjorHent(id);
+          banner(k.n.toUpperCase(),(ER_TOUCH?'HANDLE: tut · GÅ UT: gå av':'Mellomrom: tut · E: gå ut')+(k.fot?'':' · bilen holder seg på veien')); })
+        : kanKjope('kjor-'+id) ? U.knapp('Kjøp for '+kr(k.kr),()=>{ if (kjop('kjor-'+id)) kjorButikk(id); }) : U.el('span','pill','Du mangler '+kr(k.kr-kontanter)+' på brukskontoen'));
+      fot.dataset.kjor=id; boks.appendChild(fot); v.appendChild(boks); });
+    v.appendChild(U.tips('Går du av, står kjøretøyet der til du kommer tilbake. Står det dumt til, henter du det her, gratis. Kort plukker du opp i fart også. '+
+      'Kjører du hele ringveien rundt byen uten å gå av, får du vite tiden.'));
+  });
+  if (fokus){ const b=innerEl.querySelector('[data-kjor="'+fokus+'"] button'); if (b){ b.scrollIntoView({block:'center'}); b.focus({preventScroll:true}); } }
 }
 
 // --- bydelsnavnet glir inn nede til høyre når du krysser en grense ---
@@ -7570,7 +7858,7 @@ let vpId=null, vpTid=-1, vp=null;
 function veiviser(){
   const b=maalet(); if (!b) return null;
   const d=dor(b), l=dist(sp.x,sp.y,d.x,d.y), n=naermeste();
-  if (vpId!==b.id || vpTid<0 || (dist(sp.x,sp.y,vp.fx,vp.fy)>8 && Math.abs(spilltid-vpTid)>.12) || dist(sp.x,sp.y,vp.fx,vp.fy)>30){ const q=veipunkt(b.id); vp={x:q.x,y:q.y,fx:sp.x,fy:sp.y}; vpId=b.id; vpTid=spilltid; }
+  if (vpId!==b.id || vpTid<0 || (dist(sp.x,sp.y,vp.fx,vp.fy)>8 && Math.abs(spilltid-vpTid)>.12) || dist(sp.x,sp.y,vp.fx,vp.fy)>30){ const q=KJ.paa&&!KJORETOY[KJ.id].fot?kjorVeipunkt(d):veipunkt(b.id); vp={x:q.x,y:q.y,fx:sp.x,fy:sp.y}; vpId=b.id; vpTid=spilltid; }
   return {id:b.id, avstand:l, vinkel:Math.atan2(vp.y-sp.y,vp.x-sp.x), synlig:!(n&&n.type==='bygg'&&n.b.id===b.id)};   // borte når stripa viser døra
 }
 // Ringen ligger på bakken rundt spilleren. Pila går rundt den og peker rett mot døra.
@@ -7619,6 +7907,7 @@ function tegnMinikart(){
   KORT.forEach(kt=>{ if (funnetKort.has('k'+kt.n)) return;
     mmCtx.fillStyle='rgba(240,180,41,.55)';
     mmCtx.fillRect(kt.x*sx-1,kt.y*sy-1,2.5,2.5); });
+  kjorMinikart(sx,sy);
   mmCtx.fillStyle='#fff';
   mmCtx.beginPath(); mmCtx.arc(sp.x*sx,sp.y*sy,3.2,0,TAU); mmCtx.fill();
   mmCtx.strokeStyle='rgba(255,255,255,.25)'; mmCtx.lineWidth=1;
@@ -7649,6 +7938,7 @@ addEventListener('keydown',e=>{
     if (!knapp&&!e.repeat) handle();
   }
   if (k==='escape'){ e.preventDefault(); vekslePause(); }
+  if (k==='e' && !e.repeat) kjorVeksle();
   if (k==='m'){ dempet=!dempet; settVol(); store.set('rr-mute',dempet);
     banner(dempet?'LYD AV':'LYD PÅ',''); }
   if (k==='w'||k==='a'||k==='s'||k==='d'||k.indexOf('arrow')===0) e.preventDefault();
@@ -7743,7 +8033,11 @@ const PROPPRAT={
       ()=>['Noen har kastet en hel perm merket «SIKKER GEVINST». Den er tom.'],
       ()=>['Noen har spist seg gjennom en kontrakt.','Sporene etterpå er små, har klør og går mot Bankgata.']],
   sykkel:[()=>['En sykkel. Drivstoff: frokost. Verditap: allerede tatt.'],
-      ()=>['På styret henger en lapp: «Til salgs. Bare brukt i nedoverbakke.»']],
+      ()=>['På styret henger en lapp: «Til salgs. Bare brukt i nedoverbakke.»'],
+      ()=>['Under setet sitter et kart til <em>BRUKTBILTOMTA</em>, lenger opp i Startgata.','«De har flere,» står det. «Noen har bremser.»']],
+  biltomt:[()=>['På skiltet står det «NESTEN NY». Ordet «NESTEN» er malt på etterpå.'],
+      ()=>['En lapp i vinduet: «Selger er på prøvetur. Siden april.» Betal i luka, nøkkelen ligger i postkassa.'],
+      ()=>['«Alle bilene er EU-godkjent,» står det. «Av en fyr som heter Eu.»']],
   sperreband:[()=>['Byggearbeid. Ferdig «til våren». Det står ikke hvilken.'],
       ()=>['Nede i hullet ligger en hjelm.','Størrelse: grevling.']]
 };
@@ -7756,7 +8050,7 @@ function handle(){
     return;
   }
   const n=naermeste();
-  if (!n) return;
+  if (!n){ if (KJ.paa) kjorTut(); else if (kjorNaer()) kjorInn(); return; }
   if (evHandle(n)) return;                             // fiskeplass eller et småoppdrag du har sagt ja til
   if (n.type==='folk'){ pratMed(n.p); return; }
   if (n.type==='bygg'){
@@ -7772,6 +8066,7 @@ function handle(){
     const pr=n.pr;
     if (pr.t==='statue'){ pratMed(folk('primus')); return; }
     if (pr.t==='tavle'){ visOppslagstavla(); return; }
+    if (pr.t==='biltomt'){ kjorButikk(); return; }
     const l=PROPPRAT[pr.t]; if (!l) return;
     sfx(pr.t==='maake'?'maake':'klikk'); const nr=proppNr[pr.t]||0; proppNr[pr.t]=nr+1;      // ny linje hver gang du kommer tilbake
     snakk(pr.navn,PROPFARGE[pr.t]||'#f0b429',l[nr%l.length]());
@@ -7896,6 +8191,8 @@ function kjop(id){
 const ALTAAR=30, altVerdi=n=>F.sluttverdi(n,SATSER.realAksjer-SATSER.gebyrIndeks,ALTAAR);
 const alternativ=n=>'I indeksfond i '+ALTAAR+' år: omtrent '+kr(Math.round(altVerdi(n)/100)*100);
 const ALTTEKST=()=>'Anslag i dagens kroner, med '+pst2(SATSER.realAksjer)+' i året etter prisstigning, minus gebyr og før skatt. Det betyr ikke at du ikke skal kjøpe noe. Det betyr at det koster mer enn det står på lappen.';
+
+Object.keys(KJORETOY).forEach(id=>{ const k=KJORETOY[id]; if (k.kr) vare({id:'kjor-'+id,gruppe:'kjoretoy',n:k.n,kr:k.kr,d:k.d}); });
 
 // --- årstid og høytid. Årstiden følger datoen i spillet: et oppdrag tar tre måneder, så byen skifter årstid hver gang.
 // Høytidene følger kalenderen på veggen hos spilleren. Begge kan settes fast for testene.
@@ -9169,6 +9466,7 @@ function oppdater(dt){
   if (stopp){ ix=0; iy=0; }
   const l=Math.hypot(ix,iy);
   if (l>0){ ix/=l; iy/=l; }
+  if (KJ.paa) kjorFlytt(dt,ix,iy,stopp); else {
   const mal=(lop?LOPEFART:FART);
   sp.vx=lerp(sp.vx,ix*mal,1-Math.pow(0.0008,dt));
   sp.vy=lerp(sp.vy,iy*mal,1-Math.pow(0.0008,dt));
@@ -9187,12 +9485,15 @@ function oppdater(dt){
   sp.fart=Math.hypot(sp.vx,sp.vy);
   if (sp.fart>6){ const fot=Math.floor(sp.steg*.375); sp.steg+=dt*sp.fart*0.055; stat.skritt+=sp.fart*dt*0.02;
     if (Math.floor(sp.steg*.375)!==fot && !stopp) fottrinn(sp.x,sp.y); }          // én lyd per fot, i takt med GANG
+  }
 
   // --- kamera: glir etter, zoomer litt ut når man løper ---
   const kant=(v,halv,full)=>halv*2>full+520?v:clamp(v,halv-260,full-halv+260);      // litt sjø ved kanten, ikke en halv skjerm
-  kam.x=lerp(kam.x,kant(sp.x,W/2/kam.z,VW),1-Math.pow(0.002,dt));
-  kam.y=lerp(kam.y,kant(sp.y,H/2/kam.z,VH),1-Math.pow(0.002,dt));
-  const malZ=clamp(Math.min(W,H)/760,0.62,1.5)*(sp.fart>200?0.96:1);
+  const fram=KJ.paa&&!REDUSERT?.4:0;                              // i fart ser du lenger fram
+  kam.x=lerp(kam.x,kant(sp.x+sp.vx*fram,W/2/kam.z,VW),1-Math.pow(0.002,dt));
+  kam.y=lerp(kam.y,kant(sp.y+sp.vy*fram,H/2/kam.z,VH),1-Math.pow(0.002,dt));
+  const roligZ=clamp(Math.min(W,H)/760,0.62,1.5), px=Math.round(1.8*roligZ*DPR);     // i fart zoomer vi ut, men aldri så langt at pikslene i figurene hopper en størrelse ned
+  const malZ=KJ.paa&&sp.fart>200?Math.min(roligZ,Math.max(roligZ*.86,(px-.45)/(1.8*DPR))):roligZ*(sp.fart>200?0.96:1);
   kam.z=lerp(kam.z,malZ,1-Math.pow(0.2,dt));
 
   // --- kunnskapskort ---
@@ -9231,7 +9532,7 @@ function oppdater(dt){
   const nyTema = temaPaa(sp.x,sp.y,temaId);
   if (nyTema!==temaId) settTema(nyTema);
   settBrus(s?s.brus:0.3); if (!stopp) maakeNaer();
-  oppdaterSkilt(s,dt); if (!stopp && !REDUSERT) oppdaterTrafikk(dt);
+  oppdaterSkilt(s,dt); if (!stopp && !REDUSERT) oppdaterTrafikk(dt); if (!stopp) kjorVik(dt);
 
   // --- hint ---
   // Playtest 16.08 (F1): løser du oppdrag A gjennom Solveigs DIALOG, blir oppdraget
@@ -9243,16 +9544,17 @@ function oppdater(dt){
   const trengerJobb = gjort('A') && !harJobb;
   if (!stopp){
     const n=naermeste();
-    if (!n) hint(trengerJobb
+    const kj=kjorHint(!!n), og=n&&kj?' · '+kj:'';
+    if (!n) hint(kj ? kj : trengerJobb
       ? 'Du har løst oppdrag A, men er ikke ansatt ennå — gå inn i '
         + '<b>JOBBSENTERET</b> i Startgata og trykk <b>Ta jobben</b>.'
       : '');
     else if (n.type==='bygg'){
       const o=OPPDRAG.find(o=>o.bygg===n.b.id && !gjort(o.id) && laastOpp(o));
-      hint('<kbd>'+OKORD+'</kbd> '+n.b.navn+(o?' — oppdrag '+o.id:''));
+      hint('<kbd>'+OKORD+'</kbd> '+n.b.navn+(o?' — oppdrag '+o.id:'')+og);
     }
-    else if (n.type==='folk') hint('<kbd>'+OKORD+'</kbd> snakk med '+n.p.navn);
-    else if (n.type==='prop') hint('<kbd>'+OKORD+'</kbd> '+n.pr.navn);
+    else if (n.type==='folk') hint('<kbd>'+OKORD+'</kbd> snakk med '+n.p.navn+og);
+    else if (n.type==='prop') hint('<kbd>'+OKORD+'</kbd> '+n.pr.navn+og);
   } else hint('');
 
   // --- figurene rører seg litt ---
@@ -9344,7 +9646,7 @@ function start(){
       console.warn('START_POS lå inne i en vegg — flyttet til',Math.round(sp.x),Math.round(sp.y)); }
   }
   if (erForeldet()) return;          // en annen fane har spilt videre siden denne ble lastet
-  kjorer=true; sikreTilbake();
+  kjorer=true; sikreTilbake(); kjorStart();
   lydInit();
   // Var (95, .30) og lyste omtrent ingenting. Natta er nå dypere, så lyktene
   // må gjøre jobben sin — ellers er Bakgata ikke bare mørk, men ufremkommelig.
@@ -9473,6 +9775,7 @@ window.RR={
   lyser(t){ return severdighetLyser(t); },
   AARTULL, AARFOLK, AARTING, AARPYNT, aarPynt, aarLinjer, aarHus, aarLueFor, aarFarge, bakke(){ return bakkeLerret; }, fastSpilltid(t){ spilltid=t; },
   PROPS, PROPPRAT, TULL, UTSEENDE, biler, gjengere, arkFor, husFor, HUSTEGN, oppdaterTrafikk, TEMA, GATER, FORTAU, temaPaa, veiviser, naermeste, tingBoks, TING, GAAFORBI, STEMME, underlagPaa, HUSTULL, ROP, HONK, ETTER, oppdaterVei(){ vpTid=-9; },
+  KJ, KJORETOY, KJORPRIS, KJORROP, KJORVIK, KJORODD, KJORTOMT, kjorFlytt, kjorVik, kjorVeipunkt, kjorInn, kjorUt, kjorHent, kjorVeksle, kjorTut, kjorButikk, kjorBilde, kjorVei, kjorAar, kjorRekord,
   get temaId(){ return temaId; }, LIVET, NABOER, MERKER, tabell, visKvartal, visSlutt, delTekst, graahet, stjernerFor,
   liv(paa){ livPaa=paa; },              // av i tester som måler noe annet enn livet i byen
   settStat(o){ Object.assign(stat,o); },
