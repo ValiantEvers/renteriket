@@ -7022,15 +7022,16 @@ const KJORMODELL={
     ...[-15,-11,-7,-3,1,5].flatMap((x,i)=>[[x,x+1,i%2?0:-1,i%2?1:0,22,22,'#ffd84a'],[x+2,x+3,i%2?-1:0,i%2?0:1,22,22,'#ffd84a']])],H:22}),
   gull:()=>kjorBil('#f0b429',{L:20,tak:10,kup:[-9,5],mer:[[8,20,-8,8,7,7,'#ffd45e'],[-20,-17,-8,-7,8,10,'#b57a16'],[-20,-17,7,8,8,10,'#b57a16'],[-20,-16,-8,8,11,11,'#ffe27a'],[-20,20,-1,1,7,7,'#fff3b8'],[-8,4,-1,1,10,10,'#fff3b8'],[18,19,0,0,8,10,'#ffffff']],H:11}),
   familie:()=>kjorBil('#4a6f9f',{L:19,tak:12,kup:[-18,7],mer:[[-14,2,-6,-5,13,13,'#2a2f38'],[-14,2,5,6,13,13,'#2a2f38'],[-12,0,-4,4,14,16,'#3a4048'],[-12,0,-1,-1,16,16,'#59616c']],H:16}),
-  sykkel:()=>({klosser:[[-5,4,0,0,8,8,'#3f8f5a'],[-4,-4,0,0,5,10,'#3f8f5a'],[-3,3,0,0,5,6,'#3f8f5a'],[5,6,0,0,6,13,'#3f8f5a'],[-6,-3,-1,1,11,11,'#2a2320'],[5,5,-4,4,13,13,'#5a626e'],[5,5,-4,-4,13,13,'#2a2320'],[5,5,4,4,13,13,'#2a2320'],[7,10,-2,2,10,12,'#b98450'],[-1,0,-2,2,4,4,'#2a2320']],
-    hjul:[[-8,0,4],[8,0,4]],tynn:1,H:13}),
+  sykkel:()=>({klosser:[[-4,5,0,0,10,10,'#35c2b0'],[-4,-4,0,0,5,12,'#35c2b0'],[-8,-4,0,0,5,5,'#35c2b0'],...[0,1,2,3,4].map(i=>[-3+i*2,-2+i*2,0,0,5+i,5+i,'#2a9c8e']),[6,6,0,0,10,15,'#35c2b0'],[7,8,0,0,6,9,'#8b98a5'],[-6,-2,-1,1,13,13,'#4c2f1a'],
+      [6,6,-4,4,15,15,'#c3cad2'],[6,6,-4,-4,15,15,'#2a2320'],[6,6,4,4,15,15,'#2a2320'],[8,12,-2,2,12,14,'#c99a5c'],[-4,-3,-2,2,4,4,'#c3cad2']],
+    hjul:[[-9,0,5],[9,0,5]],tynn:1,H:15}),
   sparkesykkel:()=>({klosser:[[-8,7,-1,1,2,3,'#2f3440'],[-8,-6,-1,1,4,4,'#d8394a'],[7,8,0,0,3,17,'#8b98a5'],[7,7,-4,4,17,17,'#2f3440'],[8,8,0,0,14,15,'#fff2b0'],[-6,5,-1,1,3,3,'#5ab0ef']],hjul:[[-9,0,2],[9,0,2]],tynn:1,H:17})
 };
 const KJORB=60, KJORY=42, KJORFLAT=.55, KJORARK={};                    // ruta, der hjulene står i den, og hvor flatt vi ser bakken
 function kjorBilde(id,nr){                                           // nr 0–15: 0 er øst, 4 er mot deg
   const n=id+nr; if (KJORARK[n]) return KJORARK[n];
   const m=KJORMODELL[id](), v=nr/16*TAU, c=Math.cos(v), s=Math.sin(v), D='#1f242c';
-  const kloss=(x,y,z)=>{ for (const [hx,hy,r] of m.hjul){ if (Math.abs(y-hy)>(m.tynn?.6:1)) continue; const d=Math.hypot(x-hx,z-r); if (d<=r+.3) return m.tynn&&d<r-1?null:d<1.3?'#c9ced6':D; }
+  const kloss=(x,y,z)=>{ for (const [hx,hy,r] of m.hjul){ if (Math.abs(y-hy)>(m.tynn?.6:1)) continue; const d=Math.hypot(x-hx,z-r); if (d<=r+.3) return m.tynn?(d>r-.8?'#59616c':r>3&&d<.8?'#c9ced6':r>3?null:D):d<1.3?'#c9ced6':D; }
     for (let i=m.klosser.length-1;i>=0;i--){ const k=m.klosser[i], e=m.tynn?.35:0; if (x>=k[0]-e&&x<=k[1]+e&&y>=k[2]-e&&y<=k[3]+e&&z>=k[4]&&z<=k[5]) return k[6]; } return null; };
   const hel=m.tynn?q=>q:Math.round;
   return KJORARK[n]=lagTing(KJORB,KJORB,({px})=>{ const o=KJORB/2;
@@ -7150,7 +7151,8 @@ function kjorVik(dt){
   for (let i=kjorSpor.length-1;i>=0;i--) if ((kjorSpor[i].t-=dt)<=0) kjorSpor.splice(i,1);
   if (!KJ.id) return; const bil=!KJORETOY[KJ.id].fot;
   biler.forEach(n=>{ if (kjorSkyv(n,bil?56:40,dt) && spilltid-n.sagt>7){ n.sagt=spilltid; flyt(n.x,n.y-44,kjorLinje(KJORVIK),'#ffe27a'); } });
-  gjengere.forEach(p=>{ if (!kjorSkyv(p,bil?42:26,dt)) return; p.hopp=spilltid; if (spilltid-p.rop>5){ p.rop=spilltid; flyt(p.x+p.ox,p.y+p.oy-54,kjorLinje(KJORROP),'#ffffff'); } });
+  gjengere.forEach(p=>{ if (!kjorSkyv(p,bil?42:26,dt)) return; p.hopp=spilltid; if (spilltid-p.rop>5){ p.rop=spilltid; const X=p.x+p.ox, Y=p.y+p.oy;
+    flyt(X,Y-54,X<104||Y<104||X>VW-104||Y>VH-104?'PLASK! «Nå er jeg likvid!»':kjorLinje(KJORROP),'#ffffff'); } });
 }
 const kjorHopp=p=>{ const t=(spilltid-(p.hopp===undefined?-9:p.hopp))/.42; return REDUSERT||t<0||t>1?0:Math.sin(t*Math.PI)*9; };
 
