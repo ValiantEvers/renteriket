@@ -436,6 +436,27 @@ console.log('\n=== DOKUMENTAVGIFT VED NYBYGG ===');
      await K(()=>RR.F.dokumentavgift(4000000,true,0.5)), 4000000*0.5*S.dokumentavgift, 0.01);
 }
 
+console.log('\n=== FISKETUREN: ALTERNATIVKOSTNAD ===');
+{
+  const t=await K(()=>RR.F.fisketur(7,30,240,360000,1800));
+  er('sju halvtimeskast er tre og en halv time', t.timer, 3.5, 1e-9);
+  er('timelønna er salget delt på alle timene', t.perTime, 240/3.5, 1e-9);
+  er('jobben gir netto årslønn delt på årsverket', t.jobbPerTime, 200, 1e-9);
+  er('alternativkostnaden er det jobben ville gitt, minus det fisken ga', t.tapt, 700-240, 1e-9);
+  const n=await K(()=>RR.F.fisketur(0,30,0,360000,1800));
+  sant('ingen kast gir null, ikke NaN', n.timer===0 && n.perTime===0 && n.tapt===0);
+}
+
+console.log('\n=== HVA ET KJØRETØY KOSTER I ÅRET ===');
+{ // regnet for hånd: 20 % av 100 000, 10 000 km à 0,7 l per mil à 20 kr, og to faste poster
+  const a=await K(()=>RR.F.kjoretoyAar({pris:100000,tap:.2,km:10000,per100:7,enhetspris:20,forsikring:6000,service:4000}));
+  er('verditap',a.verditap,20000); er('drivstoff',a.drivstoff,14000); er('sum',a.sum,44000);
+  const l=await K(()=>Object.keys(RR.KJORETOY).filter(id=>RR.KJORETOY[id].kr).map(id=>{ const x=RR.kjorAar(id); return {id,kr:RR.KJORETOY[id].kr,sum:x.sum,deler:x.verditap+x.drivstoff+x.forsikring+x.service,tap:x.verditap}; }));
+  l.forEach(x=>{ er(x.id+': postene blir summen',x.sum,x.deler); sant(x.id+': verditapet er mindre enn prisen',x.tap<x.kr); });
+  sant('sykkelen er billigst i året, og hver bil dyrere enn den forrige', l.every((x,i)=>!i||x.sum>l[i-1].sum));
+  sant('ett år med bruktbilen koster mer enn bilen, som skjermen sier', l.find(x=>x.id==='rust').sum>l.find(x=>x.id==='rust').kr);
+}
+
 console.log('\n=== GEBYRER ===');
 {
   const g=await K(()=>RR.F.gebyrlekkasje(36000,0.07,0.0025,0.013,30));
