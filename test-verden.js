@@ -975,6 +975,24 @@ console.log('\n=== DET PRØVESPILLEREN FANT ===');
   sjekk('ingen JavaScript-feil', feil.length, 0); if (feil.length) console.log(feil); await q.close();
 }
 
+console.log('\n=== ÅRSTID, HØYTID OG KJØP ===');
+{
+  const r=await p.evaluate(()=>{
+    const d=(a,m,n)=>RR.hoytidFor(new Date(a,m-1,n)), pd=a=>{ const x=RR.paaske(a); return (x.getMonth()+1)+'-'+x.getDate(); };
+    const foer=RR.tilstand;
+    const ut={paaske:[2024,2025,2026,2027,2028,2038].map(pd).join(' '), dager:[d(2026,12,24),d(2026,12,31),d(2027,1,1),d(2026,12,27),d(2027,3,28),d(2027,5,17),d(2026,10,31),d(2027,2,3)].join(' ')};
+    RR.VARER.prove={id:'prove',gruppe:'prove',n:'Prøve',kr:500,d:''};
+    RR.sett({kontanter:499}); ut.blakk=RR.kjop('prove'); ut.urort=RR.tilstand.kontanter;
+    RR.sett({kontanter:800}); ut.kjopt=RR.kjop('prove'); ut.igjen=RR.tilstand.kontanter; ut.toGanger=RR.kjop('prove'); ut.gjeld=RR.tilstand.gjeld-foer.gjeld;
+    ut.alt=Math.abs(RR.altVerdi(1000)-1000*Math.pow(1+RR.SATSER.realAksjer-RR.SATSER.gebyrIndeks,30))<1e-6;
+    delete RR.VARER.prove; RR.sett({kontanter:foer.kontanter}); return ut; });
+  sant('påsken faller på riktig dag (2024–2028 og 2038)', r.paaske==='3-31 4-20 4-5 3-28 4-16 4-25');
+  sant('høytidene følger kalenderen ('+r.dager+')', r.dager==='julaften nyttaar nyttaar jul paaske mai17 halloween ');
+  sant('du får ikke kjøpt det du ikke har råd til', r.blakk===false && r.urort===499);
+  sant('et kjøp trekker prisen én gang, og gir aldri gjeld', r.kjopt===true && r.igjen===300 && r.toGanger===false && r.gjeld===0);
+  sant('«kunne blitt til» regnes med satsene', r.alt);
+}
+
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
 // Alt det nye koster noe. Budsjettet ved 60 fps er 16,7 ms.
 {

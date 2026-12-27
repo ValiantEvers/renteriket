@@ -214,6 +214,7 @@ table.tab td{padding:7px 9px 7px 0;border-top:1px solid rgba(255,255,255,.09);
   font-variant-numeric:tabular-nums}
 table.tab td.n{font-family:var(--tall);text-align:right;white-space:nowrap}
 table.tab td.t{text-align:left}
+table.tab td.t.h{text-align:right}
 @media(max-width:370px){table.tab td.n{letter-spacing:-.4px}}
 @media(max-width:430px){table.tab{font-size:12px} table.tab th{letter-spacing:.2px;font-size:9.5px} table.tab th,table.tab td{padding-right:6px}}
 .pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800;
@@ -2385,7 +2386,7 @@ const U={                         // små byggeklosser
     const th=U.el('thead'); th.appendChild(tr); t.appendChild(th);
     const tb=U.el('tbody');
     rader.forEach(r=>{ const x=U.el('tr');
-      r.forEach((c,i)=>x.appendChild(U.el('td',i===0?null:tallcelle(c)?'n':'t',c))); tb.appendChild(x); });
+      r.forEach((c,i)=>x.appendChild(U.el('td',i===0?null:tallcelle(c)?'n':/^(<[^>]*>)*[−-]?\d/.test(String(c))?'t h':'t',c))); tb.appendChild(x); });
     t.appendChild(tb); return t;
   },
   tips(html){ return U.el('div','tips',html); }
@@ -3825,7 +3826,7 @@ MINI.L=(v)=>{
   v.appendChild(U.hode('OPPDRAG L','Nøkkelen til boligen',
     'Bente viser deg en leilighet til <b>'+kr(BOLIG)+'</b>. Hun sier «det ordner seg med '+
     'banken». Utlånsforskriften sier <b>tre</b> ting, og den <i>strengeste</i> bestemmer: '+
-    'egenkapital minst '+pst2(SATSER.egenkapital)+' av kjøpesummen; samlet gjeld maks '+
+    'egenkapital minst '+pst0(SATSER.egenkapital)+' av kjøpesummen; samlet gjeld maks '+
     nf1.format(SATSER.gjeldsgrad)+' × brutto årsinntekt; og <b>betjeningsevne</b>, altså at du skal '+
     'ha nok igjen til normale levekostnader selv om renta stiger '+pp2(SATSER.stresspp)+
     ' (minimum '+pst2(SATSER.stressgulv)+').'));
@@ -3863,7 +3864,8 @@ MINI.L=(v)=>{
         svar.innerHTML='';
         svar.appendChild(U.kort('REGNESTYKKET',U.tab(['Skranke','Største lån'],[
           ['Gjeldsgrad: '+kr(bruttoAar)+' × '+nf1.format(SATSER.gjeldsgrad),kr(ram.gjeldsgrad)],
-          ['Egenkapital: '+kr(300000)+' / '+pst2(SATSER.egenkapital)+' − egenkapitalen',kr(ram.belaaning)],
+          ['Egenkapitalkravet: '+kr(300000)+' skal være minst '+pst0(SATSER.egenkapital)+' av prisen, så boligen kan koste høyst '+
+            kr(ram.belaaning+300000)+'. Trekk fra dine egne '+kr(300000)+', og resten er lånet',kr(ram.belaaning)],
           ['Betjeningsevne ved '+pst2(ram.stressrente)+', etter '+kr(ram.levekostnad)+
             ' i levekostnader',kr(ram.betjening)],
           ['<b>Bindende — laveste tall</b>','<b>'+kr(ram.laan)+'</b>'],
@@ -3893,7 +3895,7 @@ MINI.L=(v)=>{
         const forklaring={
           gjeldsgrad:
             'Dette er den vanligste feilen folk gjør når de regner på bolig: de sparer opp '+
-            pst2(SATSER.egenkapital)+' og tror det er nok. Men gjeldstaket på '+
+            pst0(SATSER.egenkapital)+' og tror det er nok. Men gjeldstaket på '+
             nf1.format(SATSER.gjeldsgrad)+' × brutto inntekt gjelder <b>all</b> gjeld: '+
             'billån, studielån, forbrukslån og fellesgjeld i borettslaget. '+
             'Med '+kr(bruttoAar)+' i inntekt er taket '+kr(ram.gjeldsgrad)+' uansett hvor mye '+
@@ -3906,7 +3908,7 @@ MINI.L=(v)=>{
             'ikke bare betale.<br><br>',
           betjeningsevne:
             'De fleste regner bare på de to første kravene: de sparer opp '+
-            pst2(SATSER.egenkapital)+' og sjekker at lånet er under '+
+            pst0(SATSER.egenkapital)+' og sjekker at lånet er under '+
             nf1.format(SATSER.gjeldsgrad)+' × inntekten. Gjeldstaket ville gitt deg '+
             kr(ram.gjeldsgrad)+', og likevel sier banken nei.<br><br>'+
             '<b>Det er renta.</b> Banken må regne som om den stiger til '+
@@ -3918,14 +3920,14 @@ MINI.L=(v)=>{
             'at du skal <i>leve</i> også, ikke bare betale.<br><br>',
           egenkapital:
             'Her er det faktisk sparingen som stopper deg, ikke lønna. Egenkapitalen må være '+
-            'minst '+pst2(SATSER.egenkapital)+' av kjøpesummen, så '+kr(300000)+' rekker til '+
+            'minst '+pst0(SATSER.egenkapital)+' av kjøpesummen, så '+kr(300000)+' rekker til '+
             'en kjøpesum på '+kr(ram.maksPris)+'. Gjeldstaket ville gitt '+kr(ram.gjeldsgrad)+
             ' og betjeningsevnen '+kr(ram.betjening)+', altså mer enn du har egenkapital '+
             'til.<br><br>'
         };
         svar.appendChild(fasit(true,'Riktig, <b>'+navn[riktig]+'</b> binder.',
           forklaring[riktig]+
-          'Egenkapitalkravet ble senket fra 15 % til '+pst2(SATSER.egenkapital)+
+          'Egenkapitalkravet ble senket fra 15 % til '+pst0(SATSER.egenkapital)+
           ' ved årsskiftet 2024/25. Gjeldstaket sto stille, og det er derfor lettelsen '+
           'betydde mindre i praksis enn overskriftene ga inntrykk av.<br><br>'+
           'Bankene har en <b>fleksibilitetskvote</b>: de kan bryte kravene for 10 % av '+
@@ -3952,7 +3954,7 @@ MINI.L=(v)=>{
     ut.innerHTML='';
     ut.appendChild(U.tab(['Skranke','Største lån'],[
       ['Gjeldsgrad ('+nf1.format(SATSER.gjeldsgrad)+' × brutto)',kr(ram.gjeldsgrad)],
-      ['Egenkapital ('+pst2(SATSER.egenkapital)+' av pris)',kr(ram.belaaning)],
+      ['Egenkapitalkravet: '+kr(ek)+' er '+pst0(SATSER.egenkapital)+' av '+kr(ek/SATSER.egenkapital)+', minus det du har selv',kr(ram.belaaning)],
       ['Betjeningsevne ved '+pst2(ram.stressrente),kr(ram.betjening)]
     ].concat(svart?[
       ['<b>Bindende</b>','<b>'+kr(ram.laan)+'</b> — '+navn[ram.bindende]],
@@ -5121,7 +5123,7 @@ HUS.visning=(v)=>{
   ])));
   const TINGL=SATSER.tinglysingSkjote+SATSER.tinglysingPant;
   v.appendChild(U.kort('ENGANGSKOSTNADER',U.tab(['Post','Beløp'],[
-    ['Egenkapital ('+pst2(SATSER.egenkapital)+')',kr(PRIS*SATSER.egenkapital)],
+    ['Egenkapital ('+pst0(SATSER.egenkapital)+')',kr(PRIS*SATSER.egenkapital)],
     ['Dokumentavgift ('+pst2(SATSER.dokumentavgift)+')',kr(F.dokumentavgift(PRIS,false))],
     ['Tinglysing av skjøte og pantedokument',kr(TINGL)],
     ['<b>Sum du må ha i banken</b>','<b>'+kr(PRIS*SATSER.egenkapital+F.dokumentavgift(PRIS,false)+TINGL)+'</b>']
@@ -5206,7 +5208,7 @@ HUS.borettslag=(v)=>{
     ['Regnes med i gjeldsgraden din','ja','ja'],
     ['Regnes med i belåningsgraden','ja','ja']
   ]),U.tips('<b>Her er fella:</b> fellesgjelden regnes med i <i>begge</i> kravene, både '+
-    'gjeldsgraden og belåningsgraden. Egenkapitalkravet er '+pst2(SATSER.egenkapital)+
+    'gjeldsgraden og belåningsgraden. Egenkapitalkravet er '+pst0(SATSER.egenkapital)+
     ' av <b>totalprisen</b>, ikke av prisantydningen. De to kolonnene krever altså '+
     'nøyaktig like mye egenkapital, selv om annonsene ser helt ulike ut.<br><br>'+
     'Borettslagets <b>ene</b> reelle fordel er dokumentavgiften: '+
@@ -7321,6 +7323,51 @@ function betal(n){
   if (n>0) gjeld+=n;
 }
 
+// --- ting du kan kjøpe. Alt betales med pengene på brukskontoen, aldri på kreditt, og ingenting er tilfeldig.
+// Hver del av spillet legger varene sine inn med vare(). Det du eier, ligger i `stat.eier`, det du har valgt, i `stat.valgt`.
+const VARER={};                    // id → {id,gruppe,n,kr,d,krav?,kravTekst?}
+function vare(v){ VARER[v.id]=v; }
+const eier=id=>Array.isArray(stat.eier) && stat.eier.includes(id);
+const valgt=(gruppe,ellers)=>{ const o=stat.valgt, v=o && typeof o==='object' && Object.prototype.hasOwnProperty.call(o,gruppe) ? o[gruppe] : null;
+  return typeof v==='string' ? v : ellers; };
+function velg(gruppe,verdi){ stat.valgt=Object.assign({},stat.valgt && typeof stat.valgt==='object' && !Array.isArray(stat.valgt)?stat.valgt:{},{[gruppe]:verdi}); lagre(); }
+const kanKjope=id=>{ const v=VARER[id]; return !!v && !eier(id) && (!v.krav || v.krav()) && kontanter>=v.kr; };
+function kjop(id){
+  if (!kanKjope(id)) return false;
+  stat.eier=(Array.isArray(stat.eier)?stat.eier:[]).concat(id);
+  girPenger(-VARER[id].kr,VARER[id].n); lagre(); return true;
+}
+// Hva prisen kunne blitt til. Realavkastningen er et anslag, og det står på skjermen (ALTTEKST).
+const ALTAAR=30, altVerdi=n=>F.sluttverdi(n,SATSER.realAksjer-SATSER.gebyrIndeks,ALTAAR);
+const alternativ=n=>'I indeksfond i '+ALTAAR+' år: omtrent '+kr(Math.round(altVerdi(n)/100)*100);
+const ALTTEKST=()=>'Anslag i dagens kroner, med '+pst2(SATSER.realAksjer)+' i året etter prisstigning, minus gebyr og før skatt. Det betyr ikke at du ikke skal kjøpe noe. Det betyr at det koster mer enn det står på lappen.';
+
+// --- årstid og høytid. Årstiden følger datoen i spillet: et oppdrag tar tre måneder, så byen skifter årstid hver gang.
+// Høytidene følger kalenderen på veggen hos spilleren. Begge kan settes fast for testene.
+const AARSTIDER=['vinter','vaar','sommer','host'];
+let fastTid=null, fastHoytid;       // undefined: følg datoen
+function arstid(){ return fastTid || AARSTIDER[Math.floor((mnd%12+1)%12/3)]; }
+function paaske(a){                 // første påskedag etter den gregorianske regelen (Meeus/Jones/Butcher)
+  const g=a%19,c=Math.floor(a/100),h=(c-Math.floor(c/4)-Math.floor((8*c+13)/25)+19*g+15)%30,
+    i=h-Math.floor(h/28)*(1-Math.floor(29/(h+1))*Math.floor((21-g)/11)), j=(a+Math.floor(a/4)+i+2-c+Math.floor(c/4))%7, l=i-j,
+    m=3+Math.floor((l+40)/44); return new Date(a,m-1,l+28-31*Math.floor(m/4)); }
+function hoytidFor(d){
+  const m=d.getMonth()+1, n=d.getDate(), iPaaske=Math.round((new Date(d.getFullYear(),m-1,n)-paaske(d.getFullYear()))/864e5);
+  if (iPaaske>=-7 && iPaaske<=1) return 'paaske';
+  if (m===12 && n===24) return 'julaften';
+  if ((m===12 && n===31) || (m===1 && n===1)) return 'nyttaar';
+  if (m===12) return 'jul';                                      // hele desember, også romjula
+  if (m===2 && n===14) return 'valentin';
+  if (m===4 && n===1) return 'aprilsnarr';
+  if (m===5 && n===17) return 'mai17';
+  if (m===6 && (n===23 || n===24)) return 'sankthans';
+  if (m===10 && n>=25) return 'halloween';
+  return null;
+}
+let hoytidMemo=null, hoytidTid=-1e9;
+function hoytid(){ if (fastHoytid!==undefined) return fastHoytid;
+  const t=performance.now(); if (t-hoytidTid>60000){ hoytidTid=t; hoytidMemo=hoytidFor(new Date()); } return hoytidMemo; }
+
 // --- ett valg etter hvert oppdrag. a og b er knappene; gjor() gir {kr,liv,sier}. «a» er aldri alltid riktig.
 const real=()=>SATSER.realAksjer;
 const LIVET={
@@ -7757,7 +7804,7 @@ function tegnPause(){
       ['Skjermingsrente (for '+SATSER.skjermingsrenteAar+')',pst2(SATSER.skjermingsrente)],
       ['IPS, maks per år',kr(SATSER.ipsMaks)],
       ['BSU, maks per år / totalt',kr(SATSER.bsuMaks)+' / '+kr(SATSER.bsuTotal)],
-      ['Egenkapitalkrav bolig',pst2(SATSER.egenkapital)],
+      ['Egenkapitalkrav bolig',pst0(SATSER.egenkapital)],
       ['Maks gjeldsgrad',nf1.format(SATSER.gjeldsgrad)+' × brutto'],
       ['Rentestresstest','+'+pp2(SATSER.stresspp)+', minimum '+pst2(SATSER.stressgulv)],
       ['Dokumentavgift',pst2(SATSER.dokumentavgift)],
@@ -8063,6 +8110,8 @@ window.RR={
   lukkAlt(){ lukkDialog(); lukkMinispill();
     if (pauseEl.style.display==='block'){ pauseEl.style.display='none'; dempMusikk(false); } },
   nyMaaned, markedSteg, linjegraf,
+  VARER, eier, kjop, kanKjope, velg, valgt, altVerdi, arstid, hoytid, hoytidFor, paaske,
+  settArstid(t){ fastTid=t||null; }, settHoytid(t){ fastHoytid=t; },      // undefined: følg datoen igjen, null: ingen høytid
   get tilstand(){ return {kontanter,buffer,portefolje,gjeld,innskutt,xp,mnd,indeks,
     pos:[sp.x,sp.y], sone:(sonenPaa(sp.x,sp.y)||{}).id||null,
     formue:formue(),formueReal:formueReal(),prisniva:prisniva(),
