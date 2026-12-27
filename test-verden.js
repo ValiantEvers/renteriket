@@ -301,7 +301,7 @@ console.log('\n=== PAUSEMENYEN ===');
   await p.waitForTimeout(120);
   sant('pausemenyen åpner', await p.evaluate(()=>RR.tilstand.pause));
   const faner=await p.$$('#pause .fane button');
-  sant('pausemenyen har åtte faner', faner.length===8);
+  sant('pausemenyen har ni faner', faner.length===9);
   const faneNavn=await p.evaluate(()=>[...document.querySelectorAll('#pause .fane button')]
     .map(b=>b.textContent));
   for (let i=0;i<faner.length;i++){
@@ -633,13 +633,14 @@ console.log('\n=== SEVERDIGHETENE STÅR DER, OG TO AV DEM LESER MARKEDET ===');
       blokkert:RR.blokkert(x.x,x.y),
       sone:(RR.sonenPaa(x.x,x.y)||{}).id||'gate',
       // kan spilleren stå inntil den? naermeste() krever under max(46, r+34)
-      naabar:!RR.blokkert(x.x,x.y+x.r+20)}));
+      // Fiskeplassene står på kanten med sjøen bak seg, så dem når du fra landsiden.
+      naabar:x.evPlass ? [[0,-30],[-30,0]].some(([dx,dy])=>!RR.blokkert(x.x+dx,x.y+dy)&&Math.hypot(dx,dy)<x.r+34) : !RR.blokkert(x.x,x.y+x.r+20)}));
   });
   console.log('    '+sev.length+' navngitte severdigheter:');
   sev.forEach(x=>console.log('      '+x.navn.padEnd(20)+x.t.padEnd(12)+x.sone.padEnd(9)+
     (x.blokkert?'':'fri ')+(x.naabar?'· nåbar':'· IKKE NÅBAR')));
   sant('det finnes minst ti navngitte severdigheter', sev.length>=10);
-  sev.forEach(x=>sant('  '+x.navn+' kan nås fra sør', x.naabar));
+  sev.forEach(x=>sant('  '+x.navn+' kan nås fra '+(x.t==='fiskeplass'?'land':'sør'), x.naabar));
   const soner=new Set(sev.map(x=>x.sone));
   console.log('    fordelt over: '+[...soner].join(', '));
   sant('severdighetene står i minst fire ulike bydeler', soner.size>=4);
@@ -924,7 +925,7 @@ console.log('\n=== HUMOREN ===');
   const snakk=()=>q.evaluate(()=>{ const ut={};
     for (const f of RR.FOLK){ if (f.skjul) continue; RR.lukkAlt(); RR.tilFigur(f.id); RR.handle(); const l=[];
       for (let i=0;i<9&&RR.dialogTekst()&&!RR.dialogValg().length;i++){ l.push(RR.dialogTekst()); RR.handle(); }
-      const t=l.map(x=>RR.TULL[f.id].some(y=>{ const e=document.createElement('div'); e.innerHTML=y; return e.textContent===x; }));
+      const t=l.map(x=>RR.aarLinjer(f.id).concat(RR.TULL[f.id]).some(y=>{ const e=document.createElement('div'); e.innerHTML=y; return e.textContent===x; }));
       ut[f.id]={n:t.filter(Boolean).length, forst:t[0], linje:l[0], fag:l.length-t.filter(Boolean).length}; }
     RR.lukkAlt(); return ut; });
   await q.click('#startknapp'); await q.waitForTimeout(700);
@@ -993,6 +994,161 @@ console.log('\n=== ÅRSTID, HØYTID OG KJØP ===');
   sant('«kunne blitt til» regnes med satsene', r.alt);
 }
 
+console.log('\n=== ÅRSTIDENE OG HØYTIDENE SYNES ===');
+{
+  const TID=['vinter','vaar','sommer','host'], HOY=['jul','julaften','nyttaar','paaske','mai17','sankthans','halloween','valentin','aprilsnarr'];
+  const r=await p.evaluate(([TID,HOY])=>{ RR.lukkAlt(); RR.settDogn(.45); const ut={bakke:{},ting:{},mangler:[],dekker:[],vei:[],feil:[],gull:[]};
+    const over=(a,x,y,w,h)=>a.x<x+w&&a.x+a.w>x&&a.y<y+h&&a.y+a.h>y, n=(h,q)=>h+' '+q.t+' '+q.x+','+q.y;
+    const lum=(r,g,b)=>{ const f=v=>{ v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); }; return .2126*f(r)+.7152*f(g)+.0722*f(b); };
+    RR.settHoytid(null);
+    for (const t of TID){ RR.settArstid(t); RR.maalTegning(1); const g=RR.bakke().getContext('2d');
+      const snitt=(x,y,w,h)=>{ const d=g.getImageData(x/2,y/2,w/2,h/2).data, s=[0,0,0]; for (let i=0;i<d.length;i+=4) for (let k=0;k<3;k++) s[k]+=d[i+k]; return s.map(v=>Math.round(v/(d.length/4))); };
+      ut.bakke[t]=[snitt(230,1620,1000,60),snitt(230,820,1000,70),snitt(300,VH-90,2600,80)];
+      ut.ting[t]=['tre','bytre','busk','gran','hekk'].map(k=>RR.TING[k](1).toDataURL());
+      // kortet er en mørk ramme med gull i: rammen må skille seg fra bakken
+      const L=lum(...ut.bakke[t][0]), K=lum(21,24,31); ut.gull.push((Math.max(L,K)+.05)/(Math.min(L,K)+.05)); }
+    for (const h of HOY) for (const t of TID){ RR.settArstid(t); RR.settHoytid(h); const l=RR.aarPynt();
+      if (l.length<8) ut.mangler.push(h+' '+t); if (new Set(l.map(q=>q.t)).size<3) ut.mangler.push('for likt '+h);
+      l.forEach(q=>{ let b; try { b=RR.tingBoks(q); } catch(e){ ut.feil.push(n(h,q)+' '+e.message); return; }
+        if (RR.GATER.some(g=>q.x>g.x+RR.FORTAU&&q.x<g.x+g.w-RR.FORTAU&&q.y>g.y+RR.FORTAU&&q.y<g.y+g.h-RR.FORTAU)) ut.vei.push(n(h,q));
+        RR.KORT.filter(k=>q.y>k.y-10&&over(b,k.x-10,k.y-12,20,24)).forEach(k=>ut.dekker.push(n(h,q)+' over kort '+k.n));
+        RR.BYGG.filter(x=>{ const e=RR.dor(x); return over(b,e.x-14,e.y-14,28,28); }).forEach(x=>ut.dekker.push(n(h,q)+' foran '+x.navn));
+        RR.FOLK.filter(f=>q.y>f.y0&&over(b,f.x0-12,f.y0-50,24,50)).forEach(f=>ut.dekker.push(n(h,q)+' foran '+f.navn)); }); }
+    ut.iProps=RR.PROPS.some(q=>q.pynt);
+    // snøen på taket følger husbildet, også hus ingen har tegnet ennå
+    RR.settHoytid(null); ut.tak=RR.BYGG.filter(b=>{ const a=RR.aarHus(RR.husFor(b)).sno, d=a.c.getContext('2d').getImageData(0,0,a.c.width,a.c.height).data; let k=0; for (let i=3;i<d.length;i+=4) k+=d[i]>0; return k<a.c.width; }).map(b=>b.id);
+    RR.settArstid('sommer'); const u=[]; for (const t of ['vinter','sommer']){ RR.settArstid(t); RR.settDogn(.27); u.push(RR.dogn().natt); } ut.morgen=u;
+    RR.settDogn(.02); ut.natt=RR.dogn().natt; RR.settDogn(.5); ut.middag=RR.dogn().natt; return ut; },[TID,HOY]);
+  const par=[]; TID.forEach((a,i)=>TID.slice(i+1).forEach(b=>[0,1,2].forEach(k=>{ const x=r.bakke[a][k], y=r.bakke[b][k], d=Math.hypot(...x.map((v,j)=>v-y[j])); if (d<22) par.push(a+'/'+b+' '+['Startgata','Boligfeltet','sjøen'][k]+' '+d.toFixed(0)); })));
+  sant('bakken og sjøen ser ulike ut i alle fire årstidene'+(par.length?': '+par:''), par.length===0);
+  sant('trær, busker og hekker har ett bilde per årstid', [0,1,2,3,4].every(k=>new Set(TID.map(t=>r.ting[t][k])).size>=(k===3?2:4)));
+  sant('rammen rundt kortene skiller seg fra bakken, også i snø ('+r.gull.map(x=>x.toFixed(1)).join(' ')+')', r.gull.every(x=>x>=3));
+  sant('hver høytid har sin egen pynt'+r.mangler, r.mangler.length===0); sant('all pynten lar seg tegne'+r.feil, r.feil.length===0);
+  sant('ingen pynt står i kjørebanen'+(r.vei.length?': '+r.vei:''), r.vei.length===0);
+  sant('ingen pynt dekker et kort, en dør eller en figur'+(r.dekker.length?': '+[...new Set(r.dekker)].join(' · '):''), r.dekker.length===0);
+  sant('pynten ligger ikke i PROPS, så den sperrer aldri', r.iProps===false);
+  sant('alle hus får snø på taket'+r.tak, r.tak.length===0);
+  sant('vintermorgenen er mørkere enn sommermorgenen, og settDogn virker', r.morgen[0]>r.morgen[1]+.05 && r.natt>.4 && r.middag===0);
+
+  // bakken bakes når årstiden skifter, og bare da
+  const bak=await p.evaluate(()=>{ RR.settHoytid(null); RR.settArstid(null); const f=RR.tilstand.mnd; RR.settMnd(6); RR.maalTegning(1); const a=RR.bakke(); RR.maalTegning(5); const b=RR.bakke(); RR.settMnd(7); RR.maalTegning(1); const c=RR.bakke(); RR.settMnd(9); RR.maalTegning(1); const d=RR.bakke(); RR.settMnd(f); return [a===b,b===c,c!==d]; });
+  sant('bakken bakes på nytt når årstiden skifter, ikke hver ramme', bak.every(Boolean));
+
+  // replikkene: korte, hele, ingen dobbel, og de kommer foran de vanlige
+  const l=await p.evaluate(([TID,HOY])=>{ const alle=[], ut={feil:[]}; for (const k of [...TID,...HOY]){ const x=RR.AARTULL[k]||[]; if (x.length!==RR.FOLK.length) ut.feil.push(k+' har '+x.length); alle.push(...x); }
+    if (RR.FOLK.some(f=>!RR.AARFOLK.includes(f.id))) ut.feil.push('figur uten plass'); const vanlige=new Set(Object.values(RR.TULL).flat());
+    ut.n=alle.length; ut.dobbel=alle.length-new Set(alle).size+alle.filter(x=>vanlige.has(x)).length; ut.lange=alle.filter(x=>typeof x!=='string'||x.length>160||x.length<12);
+    RR.settArstid('sommer'); RR.settHoytid('paaske'); RR.settStat({gang:{},aar:'ødelagt'}); const les=()=>{ RR.lukkAlt(); RR.tilFigur('kjell'); RR.handle(); const t=RR.dialogTekst(); RR.lukkAlt(); return t; };
+    const i=RR.AARFOLK.indexOf('kjell'), s=[les(),les(),les(),les(),les()]; ut.rekke=s[0]===RR.AARTULL.paaske[i]&&s[2]===RR.AARTULL.sommer[i]&&RR.TULL.kjell.includes(s[4]); RR.settHoytid(null); return ut; },[TID,HOY]);
+  sant('alle figurene har en linje til hver årstid og høytid'+l.feil, l.feil.length===0);
+  sant('ingen av de '+l.n+' linjene er dobbel eller over 160 tegn'+l.lange, l.dobbel===0 && l.lange.length===0);
+  sant('høytiden først, så årstiden, så de vanlige, også med ødelagt lagring', l.rekke);
+
+  // redusert bevegelse: ingenting faller, og fyrverkeriet står stille. Ett helt døgn mellom bildene, så sola står likt
+  const q=await (await p.context().browser().newContext({reducedMotion:'reduce'})).newPage(); await q.goto(p.url().split('?')[0]); await q.click('#startknapp'); await q.waitForTimeout(600);
+  const still=await q.evaluate(()=>{ RR.lukkAlt(); const ut=[]; for (const [t,h,x,y] of [['vinter','nyttaar',1620,1330],['host','halloween',1650,1990],['vaar','mai17',1620,1330],['sommer','sankthans',800,2200]]){ RR.settArstid(t); RR.settHoytid(h); RR.flyttTil(x,y);
+      const bilde=s=>{ RR.fastSpilltid(s); RR.maalTegning(1); return document.getElementById('cv').toDataURL(); }; const a=bilde(690), b=bilde(690+960); if (a!==b) ut.push(t+' '+h); } return ut; });
+  sant('med redusert bevegelse rører verken været, pynten eller fyrverkeriet seg'+still, still.length===0); await q.context().close();
+
+  // tegnetiden i de tyngste kombinasjonene
+  const tid=await p.evaluate(()=>{ let v=0, hvor=''; for (const [t,h] of [['vinter','julaften'],['host','halloween'],['vaar','mai17'],['vinter','nyttaar'],['sommer','sankthans']]) for (const d of [.42,.03]) for (const [x,y] of [[1625,1250],[735,1890]]){
+      RR.settArstid(t); RR.settHoytid(h); RR.settDogn(d); RR.flyttTil(x,y); RR.maalTegning(3); let m=1e9; for (let i=0;i<40;i++) m=Math.min(m,RR.maalTegning(2));   // beste av førti: andre jobber på maskinen skal ikke telle
+       if (m>v){ v=m; hvor=t+' '+h+' '+d; } } RR.settArstid(null); RR.settHoytid(undefined); RR.settDogn(.42); return {v,hvor}; });
+  sant('årstid og høytid holder seg under 4 ms per ramme ('+tid.v.toFixed(2)+' ms, '+tid.hvor+')', tid.v<4);
+}
+
+console.log('\n=== FISKE, SMÅOPPDRAG OG SAMLEBOK ===');
+{
+  const c=await p.context().browser().newContext({viewport:{width:1280,height:720}}), q=await c.newPage(), jsfeil=[]; q.on('pageerror',e=>jsfeil.push(e.message));
+  const inn=async()=>{ await q.click('#startknapp'); await q.waitForTimeout(650); await q.evaluate(()=>{ RR.liv(false); RR.lukkAlt(); }); };
+  const trykk=async()=>{ await q.keyboard.press('Space'); await q.waitForTimeout(60); };
+  await q.goto(p.url().split('?')[0]); await inn();
+
+  // Fangstene: hva som biter, følger av sted, klokke og årstid, og alt kan tas.
+  const f=await q.evaluate(()=>{ const ut={hull:[],naadd:new Set(),ulik:new Set()};
+    for (const pl in RR.EV_PLASSER) for (const t of ['vinter','vaar','sommer','host']) for (const d of [.02,.45,.9]){ RR.settArstid(t); RR.settDogn(d); const b=RR.evBiter(pl), igjen=RR.evBiter(pl);
+      if (!b.vanlig||!b.stor||b.vanlig!==igjen.vanlig||b.stor!==igjen.stor||b.vanlig===b.stor) ut.hull.push(pl+t+d); else { ut.naadd.add(b.vanlig.id); ut.naadd.add(b.stor.id); } }
+    RR.settArstid(null); const S=RR.EV_FANGST; S.forEach(x=>ut.ulik.add(RR.evBilde(x.id).toDataURL()));
+    const lonn=RR.F.lonnsskatt(38000*12).netto/RR.EV_AARSVERK;
+    return {hull:ut.hull, naadd:ut.naadd.size, n:S.length, ulik:ut.ulik.size, best:Math.max(...S.map(x=>x.kr))*60/RR.EV_KAST_MIN, lonn, billigst:Math.min(...S.filter(x=>!/dag|natt/.test(x.naar[0])).map(x=>x.kr)), dyrest:Math.max(...S.filter(x=>/dag|natt/.test(x.naar[0])).map(x=>x.kr)),
+      soner:[0,.3,.5,.62,1].map(RR.evTreff).join(), hopp:[...Array(17)].map((_,i)=>RR.evTreff(RR.evSvomPos(i*.95+.1,true))).filter(x=>x!=='bom').length,
+      lange:S.filter(x=>x.d.length>160).length+RR.EV_SMAA.flatMap(s=>s.tilbud.concat(s.steg.flatMap(x=>x.sier||[]))).filter(x=>x.length>160).length}; });
+  sant('noe biter overalt, hele døgnet og hele året, og svaret er fast'+f.hull, f.hull.length===0);
+  sant('alle '+f.n+' fangstene kan tas, og har hver sin tegning', f.naadd===f.n && f.ulik===f.n && f.n>=12);
+  sant('selv den beste fisken gir dårligere timelønn enn startlønna ('+Math.round(f.best)+' mot '+Math.round(f.lonn)+' kr)', f.best<f.lonn);
+  sant('det vanskelige treffet gir alltid mer enn det lette', f.billigst>f.dyrest);
+  sant('treffet avhenger bare av hvor skyggen er', f.soner==='bom,bom,stor,vanlig,bom' && f.hopp===6);
+  sant('ingen replikk i eventyrene er over 160 tegn', f.lange===0);
+
+  // Fire kast: midt på, utenfor, i feltet, og ett i rolig fart.
+  await q.evaluate(()=>{ RR.settArstid('vaar'); RR.settDogn(.45); RR.flyttTil(1000,2250); }); await q.waitForTimeout(150);
+  await trykk(); sant('mellomrom på fiskeplassen åpner fisket', await q.evaluate(()=>RR.tilstand.mAapen)==='fiske');
+  // Kastet er en ekte tast. Trekket sendes fra samme ramme som skyggen ble tegnet i, ellers måler testen hvor travel maskinen er.
+  const kast=async maal=>{ await q.waitForTimeout(260); await q.keyboard.press('Space'); await q.waitForTimeout(430);
+    await q.evaluate(m=>new Promise(ok=>{ const n=()=>{ const p=RR.evFiske.pos; if (m==='stor'?Math.abs(p-.5)<.03:m==='vanlig'?Math.abs(Math.abs(p-.5)-.1)<.03:p<.2||p>.8){ document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true,cancelable:true})); ok(); } else requestAnimationFrame(n); }; n(); }),maal);
+    return q.evaluate(()=>document.querySelector('.evsvar').textContent); };
+  sant('midt under kroken gir storfangsten', /Torsk i slips/.test(await kast('stor')));
+  sant('utenfor gir ingenting', /^Bom/.test(await kast('bom')));
+  sant('i ytterkanten av feltet gir den vanlige fangsten', /Regningsål/.test(await kast('vanlig')));
+  await q.click('#evrolig'); sant('rolig fart virker med samme tast', /Torsk i slips/.test(await kast('stor')));
+  const s=await q.evaluate(()=>{ const foer=RR.tilstand, sum=[...RR.evS().botte].reduce((a,id)=>a+RR.EV_FANGST.find(x=>x.id===id).kr,0);
+    [...document.querySelectorAll('#spillinner button')].find(b=>/^Selg alt/.test(b.textContent)).click(); const t=RR.evTur(), e=RR.evS();
+    return {sum, fikk:RR.tilstand.kontanter-foer.kontanter, kast:e.kast, solgt:e.solgt, botte:e.botte.length, per:t.perTime, tekst:document.getElementById('evlonn').textContent, trivsel:foer.trivsel}; });
+  sant('salget gir akkurat det bøtta var verdt', s.sum===65+18+65 && s.fikk===s.sum && s.solgt===s.sum && s.botte===0);
+  sant('bommen teller i timelønna, og teksten sier alternativkostnad', s.kast===4 && Math.abs(s.per-s.sum/2)<1e-9 && s.tekst.includes(Math.round(s.per)+' kr i timen') && /alternativkostnad/.test(s.tekst) && /Anslag/.test(s.tekst));
+  sant('en ny art gir trivsel én gang', s.trivsel===52);
+
+  // Småoppdragene. Et hovedoppdrag går alltid først.
+  const forst=await q.evaluate(()=>{ RR.lukkAlt(); RR.tilFigur('halvard'); RR.loesOppdrag('A'); RR.lukkAlt(); RR.evS().sma.ert=3; RR.handle(); for (let i=0;i<9&&!RR.dialogValg().length;i++) RR.handle(); const v=RR.dialogValg(); RR.lukkAlt(); delete RR.evS().sma.ert; return v; });
+  sant('en figur med hovedoppdrag gir det først, og småoppdraget ligger nederst', /oppdraget \(B/.test(forst[0]) && /småoppdraget/.test(forst.at(-1)) && forst.length===3);
+  await q.evaluate(()=>{ RR.sett({harJobb:true}); RR.loesAlle(); RR.lukkAlt(); RR.evS().tatt={}; });
+  const les=async()=>{ for (let i=0;i<12&&await q.evaluate(()=>RR.tilstand.dAapen&&!RR.dialogValg().length);i++) await trykk(); };
+  const velg=async re=>{ await q.evaluate(r=>[...document.querySelectorAll('#dialog .valg button')].find(b=>new RegExp(r).test(b.textContent)).click(),re); await q.waitForTimeout(40); };
+  const PIL=await q.evaluate(()=>{ const v=RR.veiviser(); return v&&v.id; });
+  for (const o of await q.evaluate(()=>RR.EV_SMAA.map(x=>({id:x.id,n:x.n,fra:x.fra,steg:x.steg.length,kr:x.kr,pynt:!!x.pynt})))){
+    const foer=await q.evaluate(()=>RR.tilstand.kontanter-0);
+    await q.evaluate(id=>{ RR.tilFigur(id); },o.fra); await q.waitForTimeout(90); await trykk(); await les(); await velg('^Småoppdrag'); await les(); await velg('Jeg ordner det'); await les();
+    let vakt=0, naadd=true, merket=true;
+    while (await q.evaluate(id=>RR.evS().sma[id]!=='ferdig',o.id) && vakt++<9){
+      const m=await q.evaluate(id=>{ const s=RR.evStegNaa(RR.EV_SMAA.find(x=>x.id===id)); if (s.fangst) return {fisk:1}; const n=RR.evMaalene().length;
+        const pr=s.samle?RR.PROPS.find(x=>x.evTing===id):s.prop?RR.PROPS.find(x=>x.t===s.prop&&(s.x===undefined||x.x===s.x)):null;
+        const [x,y]=pr?[pr.x,pr.y]:s.bygg?Object.values(RR.dor(RR.BYGG.find(b=>b.id===s.bygg))):(f=>[f.x0,f.y0])(RR.FOLK.find(b=>b.id===s.folk));
+        for (const r of [0,18,30,42]) for (let a=0;a<16;a++){ const X=x+Math.cos(a/8*Math.PI)*r, Y=y+Math.sin(a/8*Math.PI)*r; if (RR.blokkert(X,Y)) continue; RR.flyttTil(X,Y); const t=RR.naermeste();
+          if (t&&(pr?t.pr===pr:s.bygg?t.b&&t.b.id===s.bygg:t.p&&t.p.id===s.folk)) return {ok:1,n}; } return {ok:0,n}; },o.id);
+      if (m.fisk){ await q.evaluate(()=>{ RR.flyttTil(2600,2250); }); await q.waitForTimeout(120); await trykk(); await kast('stor'); await q.keyboard.press('Escape'); continue; }
+      if (!m.ok) naadd=false; if (!m.n) merket=false;
+      await q.waitForTimeout(60); await trykk(); await les();
+      if (await q.evaluate(()=>RR.dialogValg().length)){ await velg('^Skriv koden'); await les(); if (await q.evaluate(()=>RR.evS().sma.lapp)!==0) naadd=false; await trykk(); await les(); await velg('^Legg lappen'); await les(); }
+    }
+    const e=await q.evaluate(([id,foer])=>({ferdig:RR.evS().sma[id]==='ferdig',kr:RR.tilstand.kontanter-foer,pynt:RR.PROPS.some(x=>x.evPynt===id),ting:RR.PROPS.some(x=>x.evTing)}),[o.id,foer]);
+    const lonn=await q.evaluate(()=>RR.stat.mnd);
+    sant('småoppdraget «'+o.n+'» kan spilles fra start til slutt', e.ferdig && naadd && merket && !e.ting);
+    sant('  … og gir det det lover ('+e.kr+' kr)', (e.kr===o.kr || lonn>0) && e.pynt===o.pynt);
+  }
+  sant('pila er den samme som før småoppdragene', PIL===await q.evaluate(()=>{ const v=RR.veiviser(); return v&&v.id; }));
+
+  // Pynt og ting: ikke oppå kort, ikke i veien, og alle kan nås.
+  const t=await q.evaluate(()=>{ const ut=[], over=(a,x,y,w,h)=>a.x<x+w&&a.x+a.w>x&&a.y<y+h&&a.y+a.h>y, S=RR.evS(), gml={...S.sma};
+    const sjekk=()=>RR.PROPS.filter(x=>x.evTing||x.evPynt||x.evPlass).forEach(x=>{ const b=RR.tingBoks(x), n=x.t+' '+x.x;
+      if (RR.KORT.some(k=>x.y>k.y-10&&over(b,k.x-10,k.y-12,20,24))) ut.push(n+' over et kort'); if (RR.BYGG.some(h=>{ const e=RR.dor(h); return over(b,e.x-14,e.y-14,28,28); })) ut.push(n+' foran en dør');
+      if (RR.FOLK.some(f=>x.y>f.y0&&over(b,f.x0-12,f.y0-50,24,50))) ut.push(n+' foran en figur'); if (!RR.GAAFORBI.has(x.t)) ut.push(n+' stenger');
+      if (x.evTing&&RR.PROPS.some(o=>o!==x&&o.y>x.y&&(a=>over(a,b.x+4,b.y+4,b.w-8,b.h-8))(RR.tingBoks(o)))) ut.push(n+' er skjult bak noe'); if ((RR.PROPPRAT[x.t]||[]).length<2&&!x.evTing) ut.push(n+' er stum');
+      if (RR.GATER.some(g=>x.x>g.x+16&&x.x<g.x+g.w-16&&x.y>g.y+16&&x.y<g.y+g.h-16)) ut.push(n+' i kjørebanen'); });
+    sjekk(); return new Promise(ok=>{ S.sma.kongle=0; S.sma.garn=0; S.funn={}; setTimeout(()=>{ sjekk(); S.sma.garn=1; setTimeout(()=>{ sjekk(); S.sma=gml; ok(ut); },600); },600); }); });
+  sant('ingen fiskeplass, pynt eller ting ligger i veien'+(t.length?': '+t.join(' · '):''), t.length===0);
+
+  // Samleboka: tallene stemmer, alt overlever en omlasting, og en ødelagt lagring velter ingenting.
+  const bok=()=>q.evaluate(()=>{ RR.lukkAlt(); RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(b=>b.textContent==='Samlebok').click(); const tx=[...document.querySelectorAll('.evtall')].map(x=>x.textContent).join('|'), i=document.getElementById('pauseinner');
+    const ut={tx, mangler:i.querySelectorAll('.evmangler').length, bilder:i.querySelectorAll('.evfisk .evbilde').length, rart:/undefined|NaN/.test(i.textContent)}; RR.lukkAlt(); return ut; });
+  const b1=await bok(); await q.reload(); await inn(); const b2=await bok();
+  sant('samleboka teller riktig ('+b1.tx+')', /^\d+ av 40\|\d+ av 1\d\|1 av 16\|7 av 7$/.test(b1.tx) && b1.mangler===15 && b1.bilder===16 && !b1.rart);
+  sant('… også etter en omlasting', b2.tx.split('|').slice(2).join()===b1.tx.split('|').slice(2).join());
+  const odelagt=await q.evaluate(()=>[7,'x',[1],{tatt:[1],sma:{kongle:99,ert:'x',__proto__:3},funn:{kongle:'x'},botte:['hval',3],kast:-4,solgt:'mye'}].map(v=>{ RR.settStat({eventyr:v}); const s=RR.evS(); RR.evTur(); return Object.keys(s.sma).length+s.botte.length+s.kast+s.solgt; }).join());
+  sant('en ødelagt lagring gir en tom bok, ikke en krasj', odelagt==='0,0,0,0' && !(await bok()).rart);
+  sant('ingen JavaScript-feil i eventyrene'+jsfeil, jsfeil.length===0);
+  await c.close();
+}
+
 console.log('\n=== GARDEROBEN ===');
 {
   const r=await p.evaluate(()=>{ const G=RR.gard, foer=RR.stat, penger=RR.tilstand.kontanter, ut={}; RR.lukkAlt();
@@ -1044,6 +1200,55 @@ console.log('\n=== GARDEROBEN ===');
   await p.reload(); await p.evaluate(()=>{ RR.start(); RR.lukkAlt(); }); await p.waitForTimeout(700);
   sant('antrekket er der etter omlasting', await p.evaluate(()=>RR.UTSEENDE.spiller.hatt==='maake'&&RR.UTSEENDE.spiller.topp==='#3f7fd0'));
   await p.evaluate(r=>{ RR.lukkAlt(); RR.settStat({eier:[],valgt:{},merker:r.foer.merker||[],stjerner:r.foer.stjerner||{}}); RR.sett({kontanter:r.penger}); RR.gard.oppdater(); },r);
+}
+
+console.log('\n=== HUSET DU BYGGER UT ===');
+{
+  const r=await p.evaluate(async()=>{
+    RR.lukkAlt(); const ut={}, foer=RR.stat, penger=RR.tilstand.kontanter, triv=RR.tilstand.trivsel, b=RR.BYGG.find(x=>x.id==='leilighet');
+    const dor0=JSON.stringify(RR.dor(b)), boks0=[b.x,b.y,b.w,b.h].join(), V=RR.VARER, alle=Object.values(V).filter(v=>['hus','hage','rom'].includes(v.gruppe));
+    const sett=l=>{ RR.settStat({eier:l}); RR.boligBakOm(); };
+    // hvert kjøp utenfra gir et nytt bilde, bunnen står der den sto, og taket kommer aldri ut på fortauet
+    sett([]); const bunn=()=>{ const h=RR.husFor(b).hus; return h.y+h.h; }, b0=bunn(), h0=RR.husFor(b).hus.h; let l=[], sist=RR.husFor(b).hus.c.toDataURL(); ut.like=[]; ut.bunn=[];
+    for (const v of alle.filter(v=>v.gruppe==='hus')){ l=l.concat(v.id); sett(l); const n=RR.husFor(b).hus.c.toDataURL(); if (n===sist) ut.like.push(v.id); sist=n; if (Math.abs(bunn()-b0)>2) ut.bunn.push(v.id); }
+    const full=RR.husFor(b); ut.vekst=full.hus.h/h0; ut.topp=b.y+full.hus.y; const s=RR.SONER.find(x=>x.id==='start'); ut.sone=s.y;
+    ut.samme=RR.husFor(b)===full && JSON.stringify(RR.dor(b))===dor0 && [b.x,b.y,b.w,b.h].join()===boks0;
+    const ram={x:b.x+full.hus.x,y:b.y+full.hus.y,w:full.hus.w,h:full.hus.h};
+    ut.kort=RR.KORT.filter(k=>k.x+13>ram.x&&k.x-13<ram.x+ram.w&&k.y+14>ram.y&&k.y-14<ram.y+ram.h).map(k=>k.n);
+    ut.folk=RR.FOLK.filter(f=>f.x+12>ram.x&&f.x-12<ram.x+ram.w&&f.y<b.y+b.h&&f.y>ram.y).map(f=>f.navn);
+    const over=RR.BOLIGHAGE.map(([id,x,y])=>{ const c=RR.BOLIGTING[id](); return {id,x:x-c.width,y:y+4-c.height*2,w:c.width*2,h:c.height*2,b:y}; });
+    ut.hage=over.flatMap(t=>[...RR.KORT.filter(k=>t.b>k.y-10&&k.x+10>t.x&&k.x-10<t.x+t.w&&k.y+12>t.y&&k.y-12<t.y+t.h).map(k=>t.id+' over kort '+k.n), ...[RR.dor(b)].filter(d=>d.x+14>t.x&&d.x-14<t.x+t.w&&d.y+14>t.y&&d.y-14<t.y+t.h).map(()=>t.id+' foran døra')]);
+    ut.rom=alle.filter(v=>v.gruppe==='rom'&&!RR.BOLIGROM[v.id]).map(v=>v.id).concat(alle.filter(v=>v.gruppe==='hage'&&!RR.BOLIGTING[v.id]).map(v=>v.id));
+    // rekkefølgen: ingenting i lufta, og ingen vare krever noe som ikke finnes
+    sett([]); RR.sett({kontanter:1e7}); ut.tidlig=['husEtasje2','husTerrasse','husPenthouse','husHelipad'].filter(i=>RR.kjop(i));
+    ut.hull=alle.flatMap(v=>v.ting.filter(t=>!V[t]).concat(v.opp.filter(o=>!RR.OPPDRAG.some(q=>q.id===o))));
+    // prisene: noe etter to–tre oppdrag, helipaden er et langt mål
+    ut.lave=alle.filter(v=>v.kr<=30000).length; ut.lang=V.husHelipad.kr+V.husPenthouse.kr+V.husEtasje1.kr+V.husEtasje2.kr+V.husTerrasse.kr;
+    // kjøp slik en spiller gjør det: ruta, fanen, knappen
+    sett([]); RR.sett({kontanter:50000}); RR.aapneMinispill('hus-leilighet',RR.HUS.leilighet); const $=q=>document.querySelector('#spillinner '+q);
+    const px=()=>$('.boligbilde').toDataURL(); $('[data-bolig=rom]').click(); const r0=px(); $('[data-vare=romSofa] button').click();
+    ut.sofa=px()!==r0 && RR.eier('romSofa') && RR.tilstand.kontanter===50000-V.romSofa.kr && !$('[data-vare=romSofa] button') && /Du har denne/.test($('[data-vare=romSofa]').textContent) && /Sofa er på plass/.test($('.boligstatus').textContent) && document.activeElement===$('.boligstatus');
+    $('[data-bolig=ute]').click(); const u0=px(), a0=RR.husFor(b); $('[data-vare=husMaling] button').click(); const a1=RR.husFor(b); ut.maling=px()!==u0 && a1!==a0; $('[data-farge=rosa]').click(); ut.rosa=RR.valgt('maling')==='rosa' && RR.husFor(b)!==a1;
+    ut.laast=/Låst: kjøp «En etasje til» først/.test($('[data-vare=husEtasje2]').textContent) && /Du mangler/.test($('[data-vare=husEtasje1]').textContent)===(RR.tilstand.kontanter<V.husEtasje1.kr) && !$('[data-vare=husEtasje2] button');
+    const t=RR.minispillTekst(); ut.tekst=/Oppussing er forbruk/.test(t)&&/Måkepriser/.test(t)&&/Du leier for/.test(t)&&/I indeksfond i 30 år/.test(t)&&/Anslag i dagens kroner/.test(t); $('[data-bolig=rom]').click(); RR.lukkAlt();
+    // naboene: én ting om gangen, aldri det samme to ganger, og ødelagt lagring tåles
+    sett(['husBalkong','husHelipad']); RR.settStat({bolig:{}}); ut.prat=['halvard','halvard','halvard','aakre','gro'].map(i=>RR.boligPrat(i).join('')); ut.pratId=Object.values(RR.BOLIGPRAT).flatMap(o=>Object.keys(o)).filter(i=>!V[i]);
+    ut.odelagt=[['tull',7],[{},null],['husPenthouse','husMaling']].every(([e,q])=>{ try { RR.settStat({eier:e,valgt:q,bolig:q}); RR.boligBakOm(); RR.husFor(b); RR.boligPrat('halvard'); RR.aapneMinispill('hus-leilighet',RR.HUS.leilighet); RR.lukkAlt(); return true; } catch(x){ return false; } });
+    RR.settStat({eier:foer.eier||[],valgt:foer.valgt||{},bolig:foer.bolig||{},trivsel:triv}); RR.boligBakOm(); RR.husFor(b); RR.sett({kontanter:penger}); return ut; });
+  sant('hvert kjøp utenfra synes på huset'+(r.like.length?', men ikke '+r.like:''), !r.like.length);
+  sant('huset vokser oppover: '+r.vekst.toFixed(1)+' ganger så høyt, og bunnen står stille', r.vekst>1.9 && !r.bunn.length);
+  sant('taket holder seg sør for gata ('+r.topp+')', r.topp>=r.sone);
+  sant('grunnflate og dør er urørt, og bildet bakes bare når noe er kjøpt', r.samme && r.maling && r.rosa);
+  sant('huset dekker verken kort eller figurer'+(r.kort+r.folk?': '+r.kort+' '+r.folk:''), !r.kort.length && !r.folk.length);
+  sant('tingene på tomta dekker verken kort eller dør'+(r.hage.length?': '+r.hage:''), !r.hage.length);
+  sant('alt du kan kjøpe til rommet og tomta, er tegnet', !r.rom.length);
+  sant('ingen etasje kan henge i lufta, og penthouset venter på oppdragene', !r.tidlig.length && !r.hull.length);
+  sant('noe er innen rekkevidde tidlig ('+r.lave+' ting), og helipaden er et langt mål ('+r.lang+')', r.lave>=10 && r.lang>400000);
+  sant('et møbel dukker opp i rommet når du kjøper det, og pengene går fra kontoen', r.sofa);
+  sant('det som er låst eller for dyrt, sier hva som mangler', r.laast);
+  sant('ruta sier at du leier, at oppussing er forbruk, og hva pengene kunne blitt', r.tekst);
+  sant('naboene sier noe om hvert bygg én gang', !!r.prat[0] && !!r.prat[1] && r.prat[0]!==r.prat[1] && r.prat[2]==='' && !!r.prat[3] && r.prat[4]==='' && !r.pratId.length);
+  sant('ødelagt lagring stopper ikke huset', r.odelagt);
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');

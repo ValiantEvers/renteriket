@@ -254,6 +254,16 @@ canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0
 .maaler{height:9px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;margin:5px 0}
 .maaler i{display:block;height:100%;border-radius:99px;transition:width .35s ease}
 
+/* hjemme: rommet, huset og varene */
+.boligbilde{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:12px;border:2px solid #15181f}
+.boligbilde.hus{width:min(100%,360px);margin:0 auto}
+.boligstatus{margin:10px 0 0;font-size:14px;color:#c3ceda;outline:none} .boligstatus b{color:#fff}
+.boligtit{margin:20px 0 10px;font-size:12px;font-weight:850;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim)}
+.boligvare{cursor:default;display:flex;flex-direction:column;align-items:flex-start;gap:9px} .boligvare .vt{margin:0}
+.boligvare .vd{flex:1} .boligvare .vd b{color:var(--tekst)} .boligvare small{font-size:11.5px} .boligvare .knapp{padding:9px 22px;font-size:13.5px}
+.boligvare .pill{white-space:normal;border-radius:9px;line-height:1.45;padding:4px 10px}
+.boligmaling{align-items:center;margin:12px 0 0;font-size:13px;color:var(--dim)} .boligpris{margin-top:14px}
+
 /* livet i byen */
 .prikk{display:inline-block;width:12px;height:12px;border-radius:99px;flex:none}
 .snakker{display:flex;align-items:center;gap:9px;font-size:13px;letter-spacing:.4px;margin-bottom:2px}
@@ -1468,7 +1478,7 @@ function sonenPaa(x,y){
 const BYGG=[
   // --- STARTGATA ---
   {id:'leilighet', navn:'LEILIGHETEN',      x:320, y:1770,w:210,h:150,f:'#5c4a3a',d:'s',sone:'start',
-   info:'Ditt eget. Kunnskapskortene henger på veggen.'},
+   info:'Hjemme. Du leier, og kunnskapskortene henger på veggen.'},
   {id:'jobb',      navn:'JOBBSENTERET',     x:640, y:1750,w:240,h:170,f:'#3f5b6b',d:'s',sone:'start',
    info:'Lønn, skattekort og den første slippen.'},
   {id:'kafe',      navn:'KAFÉ KRONA',       x:980, y:1790,w:180,h:130,f:'#7a4b3c',d:'s',sone:'start',
@@ -4811,21 +4821,12 @@ const HUS={};
 
 HUS.leilighet=(v)=>{
   v.appendChild(U.hode('LEILIGHETEN','Hjemme hos deg',
-    'Du har funnet <b>'+funnetKort.size+' av '+KORT.length+'</b> kunnskapskort. '+
-    'De du har, henger på veggen her.'));
-  const vegg=U.el('div','kortvegg');
-  KORT.forEach(kt=>{
-    const d=U.el('div','kkort'+(funnetKort.has('k'+kt.n)?'':' tom'));
-    d.innerHTML = funnetKort.has('k'+kt.n)
-      ? '<div class="knr">KORT '+kt.n+'</div><div class="kt">'+kt.t+'</div>'+kt.s
-      : '<div class="knr">KORT '+kt.n+'</div>ikke funnet ennå';
-    vegg.appendChild(d);
-  });
-  if (gjort('B')) v.appendChild(trekkKort());                // før fantes det bare i kvartalsruta
-  v.appendChild(gardSpeilknapp());
-  v.appendChild(U.kort('KUNNSKAPSVEGGEN',vegg));
+    'Du leier for <b>'+kr((UTGIFT.husleie+(livsstil.dyrleilighet?4500:0))*prisniva())+' i måneden</b>. Huset eies av måka. I kontrakten står det at du kan bygge så høyt du vil, '+
+    'så lenge du betaler selv og den får stå øverst. Husleia endrer seg ikke av det du bygger.'));
   if (!gjort('B') && laastOpp(oppdrag('B')))
     v.appendChild(U.fot(U.knapp('Sett opp budsjettet (oppdrag B)',()=>aapneMinispill('B',MINI.B))));
+  boligRute(v);
+  if (gjort('B')) v.appendChild(trekkKort());                // før fantes det bare i kvartalsruta
 };
 
 HUS.jobb=(v)=>{
@@ -5773,7 +5774,7 @@ function aarLinje(id){                                                // den fø
 function tull(id){ const l=TULL[id]; if (!l) return []; const n=gangNr(id); return n%2 ? [] : [aarLinje(id)||l[n/2%l.length]]; }
 // Én linje øverst når du går inn i et hus. Tre per hus, på omgang, og aldri i et oppdrag.
 const HUSTULL={
-  leilighet:['Sofaen later som den ikke hørte deg komme.','Planten har flyttet nærmere vinduet. Den vurderer flere tilbud.','Kjøleskapet brummer. Dere er uenige om noe, men ingen vet hva.'],
+  leilighet:['Klappstolen later som den ikke hørte deg komme.','Pappeska har flyttet nærmere vinduet. Den vurderer flere tilbud.','Kjøleskapet brummer. Dere er uenige om noe, men ingen vet hva.'],
   jobb:['Du trekker kølapp nummer fire. De betjener nå «mandag».','Månedens ansatte henger på veggen. Det er en stiftemaskin.','Venterommet har én stol. Den er inne til intervju.'],
   kafe:['Dagens suppe er kaffe.','I glassmonteren står et tomt fat: «BOLLE. SE EGEN SAK.»','En gjest krangler med en skje. Skja leder.'],
   butikk:['«TA TRE, BETAL FOR TRE!» Det er kø helt ut.','Handlekurven trekker mot venstre. Den har ikke hjul.','Døra sier pling. Du får det med på kvitteringen.'],
@@ -5812,6 +5813,7 @@ function pratMed(p){
   const ferdig=(o ? gjort(o.id) : (stat.valg||{}).D) && ETTER[p.id];   // Vera har ikke noe oppdrag, men hun husker svaret ditt
   const linjer=(ferdig ? ETTER[p.id]() : (o && o.id!==p.oppdrag && PRAT_NESTE[o.id]) || PRAT[p.id] || ['«...»']).slice();
   linjer.unshift(...(gardReplikk(p.id)||tull(p.id)));
+  linjer.unshift(...boligPrat(p.id));
   let valg=null;
   if (o && !gjort(o.id)){
     if (laastOpp(o)) valg=[
@@ -6639,6 +6641,7 @@ const BOKSTAV={A:'010101111101101',B:'110101110101110',D:'110101101101110',E:'11
   R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',Y:'101101010010010','Å':'010101111101101',
   '!':'010010010000010','?':'110001010000010','-':'000000111000000','8':'111101111101111','4':'101101111001001','7':'111001010010010'};
 function lagHus(b){
+  if (b.id==='leilighet'&&!b.bolig) return boligHus(b);      // huset ditt kan bygges ut
   const W=b.w/2, H=b.h/2, F=b.f, m=(k,f)=>mork(f||F,k), lag={}, vinduer=[];
   const paa=n=>{ if (!lag[n]){ const c=document.createElement('canvas'); c.width=W+2*HM; c.height=H+2*HM;
     lag[n]=c.getContext('2d',{willReadFrequently:true}); lag[n].translate(HM,HM); } return lag[n]; };
@@ -6737,14 +6740,37 @@ function beskjaer(c){
   return {c:k,x:(x0-HM)*2,y:(y0-HM)*2,w:k.width*2,h:k.height*2};               // plass og størrelse i verdenspiksler
 }
 const HUSTEGN={
-  // Balkong med klesvask, parabol og pipe
-  leilighet({W,H,p,m,F,vegg,tak,pipe,rute,rad,dor,oval,plante}){
-    vegg(2,30,W-4,H-30,m(1.55),'tegl'); tak(0,3,W,29,11,'#a8483a','stein'); pipe(76,0,9,13,'#8a5a48');
-    oval(24,12,5,5,OMRISS); oval(24,12,4,4,'#d6dbe2'); oval(25,11,2,2,STAAL); p(25,9,4,1,GRAA);
-    rad(2,9,37,37,10,9); rad(2,68,96,37,10,9); rad(2,68,96,57,10,9); rute(12,54,22,14,{hel:1});
-    p(6,56,34,13,OMRISS); p(7,57,32,11,'#d8d2c0'); for (let i=9;i<38;i+=3) p(i,58,1,9,'#8d8672');
-    p(7,51,32,1,KREM); [['#e0524f',9],['#6fb7e8',16],[HGULL,23],['#8ad08f',30]].forEach(([f,x])=>{ p(x,52,6,6,f); p(x+1,58,4,1,m(.8,f)); });
-    dor(13,17,'#2f6f8f'); plante(41,70,'#f29ab8'); plante(64,70,'#f29ab8');
+  // Ditt eget: klesvask, parabol og pipe, og så alt du har kjøpt. H er høyden med påbygg, R er der taket begynner.
+  leilighet({W,H,c,p,m,F,vegg,tak,flatt,pipe,rute,rad,dor,oval,plante,til}){
+    const M=boligMaal(), R=M.pent+M.heli, farge=boligFarge(), f0=farge?BOLIGFARGE[farge][1]:m(1.55), bal=eier('husBalkong'), kasser=eier('husKasser');
+    vegg(2,R+30,W-4,H-R-30,f0,'tegl');
+    for (let i=M.e;i>0;i--){ const y=H-45-i*20; if (!farge) vegg(2,y,W-4,20,i===1?'#a9825a':'#7f8b96',i===1?'panel':'stein',1); p(1,y+19,W-2,2,m(.62,farge?f0:'#8a7a66')); }   // hver etasje fikk det materialet måka fant
+    if (M.e||farge) p(2,R+30,W-4,3,m(.6,f0));
+    if (eier('husTerrasse')){                                                                       // flatt tak med tregulv, rekkverk og lyslenke
+      flatt(0,R,W,32,'#8f7a5c'); p(4,R+5,W-8,20,VED[1]); for (let y=R+8;y<R+25;y+=4) p(4,y,W-8,1,VED[2]);
+      pipe(88,R-3,8,12,'#8a5a48'); p(12,R+7,1,14,STAAL); oval(12,R+6,9,3,'#d8394a'); for (let i=-7;i<8;i+=5) p(12+i,R+4,2,4,KREM); p(7,R+17,11,2,VED[0]); p(8,R+19,1,4,VED[3]); p(16,R+19,1,4,VED[3]);
+      oval(92,R+16,4,2,OMRISS); oval(92,R+15,4,2,'#4b535e'); p(90,R+14,2,1,'#e0524f'); p(93,R+14,2,1,'#e0524f'); p(89,R+18,1,5,GRAA); p(95,R+18,1,5,GRAA);
+      if (!M.pent){ plante(30,R+16,'#f29ab8'); plante(72,R+16,HGULL); p(42,R+12,18,6,OMRISS); p(43,R+13,16,4,'#5f9be0'); p(43,R+13,4,4,KREM); }
+      for (let x=1;x<W;x+=6) p(x,R+23,1,8,KREM); p(0,R+23,W,1,KREM); p(0,R+30,W,2,'#b9ae98');
+      const lenke=n=>{ for (let i=0;i<17;i++) p(3+i*6,R+25+[0,1,2,1][i%4],2,2,n<0?'#d8b45a':(i+n)%2?'#fff3c4':'#ffb84a'); }; lenke(-1); til('neon0',()=>lenke(0)); til('neon1',()=>lenke(1));
+    } else {
+      tak(0,R+3,W,29,11,'#a8483a','stein'); pipe(76,R,9,13,'#8a5a48');
+      oval(24,R+12,5,5,OMRISS); oval(24,R+12,4,4,'#d6dbe2'); oval(25,R+11,2,2,STAAL); p(25,R+9,4,1,GRAA);
+    }
+    if (M.pent){ const y=M.heli;                                                                    // glass på alle kanter
+      vegg(22,y+12,61,30,'#e6e0d2',0,1); flatt(19,y,67,15,'#59626d'); rute(26,y+18,14,18,{hel:1}); rute(45,y+18,15,18,{hel:1}); rute(65,y+18,14,18,{hel:1}); p(19,y+14,67,2,HGULL); p(22,y+40,61,2,'#b9ae98'); plante(24,y+37,HGULL); plante(81,y+37,HGULL); }
+    if (M.heli){ p(c-20,8,3,14,GRAA); p(c+18,8,3,14,GRAA);
+      oval(c,10,30,8,OMRISS); oval(c,9,29,7,'#4b535e'); oval(c,8,29,7,'#6a737f'); oval(c,8,24,5,HGULL); oval(c,8,22,4,'#6a737f'); p(c-7,5,3,7,KREM); p(c+4,5,3,7,KREM); p(c-4,8,8,2,KREM);
+      p(c+12,2,9,5,OMRISS); p(c+13,3,7,3,'#f4f4f6'); p(c+12,3,4,2,'#9aa6b4'); p(c+18,-2,5,6,OMRISS); p(c+19,-1,3,4,'#f4f4f6'); p(c+21,0,1,1,OMRISS); p(c+22,1,2,1,'#f0a429'); p(c+19,3,1,3,'#d8394a'); p(c+15,7,1,2,'#f0a429'); p(c+17,7,1,2,'#f0a429');   // måka har landet
+      const lys=f=>{ for (let i=0;i<10;i++){ const a=(i+.5)/10*TAU; p(c+Math.cos(a)*27-1,8+Math.sin(a)*6,2,1,f(i)); } }; lys(()=>'#a8343a'); [0,1].forEach(n=>til('neon'+n,()=>lys(i=>i%2===n?'#ff5a5a':'#9bf0a8'))); }
+    const kasse=(x,y,w)=>{ if (!kasser) return; p(x-3,y,w+6,4,OMRISS); p(x-2,y+1,w+4,3,VED[1]); for (let i=0;i<w+4;i+=2) p(x-2+i,y-1-(i>>1)%2,2,2,['#e0524f','#55ad58','#f29ab8','#55ad58',HGULL,'#55ad58'][(i>>1)%6]); };
+    const balkong=(x,y)=>{ rute(x+9,y-3,16,13,{hel:1}); p(x-1,y+4,36,12,OMRISS); p(x,y+5,34,10,farge?KREM:'#d8d2c0'); for (let i=2;i<33;i+=3) p(x+i,y+6,1,8,'#8d8672'); p(x,y+5,34,1,'#fff'); p(x,y+14,34,1,'#8d8672'); p(x+27,y+1,4,4,KREM); p(x+31,y+2,1,2,KREM); };
+    for (let i=0;i<=M.e;i++){ const y=H-38-i*20, v=i%2?68:9, h=i%2?9:68;                            // balkongen bytter side for hver etasje
+      if (bal) balkong(i%2?65:6,y+(i?0:-2)); else { rad(2,v,v+28,y,10,9); kasse(v,y+10,10); kasse(v+18,y+10,10); }
+      rad(2,h,h+28,y,10,9); kasse(h,y+10,10); kasse(h+18,y+10,10); if (i) rute(47,y,10,9); }
+    const g=H-75; rad(2,68,96,g+57,10,9); kasse(68,g+67,10); kasse(86,g+67,10); rute(12,g+56,22,11,{hel:1});
+    p(7,g+53,32,1,KREM); [['#e0524f',9],['#6fb7e8',16],[HGULL,23],['#8ad08f',30]].forEach(([f,x])=>{ p(x,g+54,6,6,f); p(x+1,g+60,4,1,m(.8,f)); });
+    dor(13,17,eier('husDor')?'#d8394a':'#2f6f8f'); plante(41,g+70,'#f29ab8'); plante(64,g+70,'#f29ab8');
   },
   // Glassfasade og en dresskoffert på taket
   jobb({W,H,p,m,F,c,vegg,flatt,vifte,rad,dor,skilt}){
@@ -7000,7 +7026,7 @@ function tegnVerden(){
   const neon=REDUSERT?'neon0':'neon'+Math.floor(spilltid*1.5)%2, jul=aarJul(), blink=aarBlink(), snudd=hoytid()==='aprilsnarr';
   BYGG.forEach((b,nr)=>{
     const z=kam.z, snap=v=>Math.round(v*DPR)/DPR, p=tilSkjerm(b.x,b.y), w=b.w*z, h=b.h*z, luft=60*z;
-    if (p.x+w<-luft||p.y+h<-luft||p.x>W+luft||p.y>H+luft) return;
+    if (p.x+w<-luft||p.y+h<-luft||p.x>W+luft||p.y-(b.topp||0)*z>H+luft) return;
     p.x=snap(p.x); p.y=snap(p.y);                                     // hele skjermpiksler, så rutene ikke skjelver når du går
     const hus=husFor(b), lag=(l,dx,dy)=>{ if (l) ctx.drawImage(l.c,p.x+snap(l.x*z+(dx||0)),p.y+snap(l.y*z+(dy||0)),snap(l.w*z),snap(l.h*z)); };
     lag(hus.sti);
@@ -7019,7 +7045,7 @@ function tegnVerden(){
       ctx.font='800 '+(11*z).toFixed(1)+'px -apple-system,system-ui,sans-serif';
       const tw=ctx.measureText(b.navn).width;
       const sw=tw+16*z, sh=17*z;
-      const sx=p.x+w/2-sw/2, sy=p.y-sh-5*z;
+      const sx=p.x+w/2-sw/2, sy=Math.max(p.y-(b.topp||0)*kam.z-sh-5*z,Math.min(p.y-sh-5*z,b.topp?50:1e9));   // på et høyt hus glir skiltet ned til det synes
       ctx.fillStyle='rgba(8,11,15,.90)'; rr(ctx,sx,sy,sw,sh,4*z); ctx.fill();
       ctx.strokeStyle=gjortHer(b)?'rgba(47,191,122,.55)':'rgba(255,255,255,.16)';
       ctx.lineWidth=1; ctx.stroke();
@@ -7071,6 +7097,7 @@ function tegnVerden(){
       if (pr.t==='klokke') tegnKlokkevisere(o); }]);
   };
   PROPS.forEach(tegnProp); aarPynt().forEach(tegnProp);
+  boligIByen(tingNaa,skygge,tz);
   ctx.fillStyle='rgba(0,0,0,'+(L.styrke*.9).toFixed(3)+')'; ctx.fill(skygger); flate.forEach(f=>f());
   lyser.forEach(([s,x,y,b,al])=>{ if (!s) return; ctx.globalAlpha=al; ctx.drawImage(s,x,y,b,b); ctx.globalAlpha=1; });
 
@@ -7953,8 +7980,8 @@ const LIVET={
   O:{hvem:'bjarne',t:'Ny leilighet, ny budrunde. Bente hvisker: «'+kr(20000)+' til, så er den din.» Det er '+kr(20000)+' over grensen din.',
     a:{t:'Det er jo bare 20 000',gjor:()=>({kr:-20000,liv:-3,sier:'Du vant den, og måtte selge sykkelen og låne av en venn til omkostningene. Grensen var ikke en følelse. Den var et regnestykke.'})},
     b:{t:'Jeg er ute',gjor:()=>({liv:2,sier:'Bjarne vant. Du sov godt. Uka etter kom det en leilighet til i samme gate.'})}},
-  P:{hvem:'halvard',t:'Generalforsamling i borettslaget. Balkonger til alle for '+kr(3000000)+', på felles lån. Dere er tretti.',
-    a:{t:'Stem ja',gjor:()=>({kr:-Math.round(F.terminbelop(100000,F.mndFraNominell(SATSER.boliglaansrente),360))*MND_PER_OPPDRAG,liv:9,sier:'Din del er '+kr(100000)+' i fellesgjeld, rundt '+
+  P:{hvem:'halvard',t:'Måka eier leiligheten din, og har sendt deg til generalforsamlingen med fullmakt. Balkonger til alle for '+kr(3000000)+', på felles lån. Leilighetene er tretti. «Du tar vår del over husleia,» står det på lappen.',
+    a:{t:'Stem ja',gjor:()=>({kr:-Math.round(F.terminbelop(100000,F.mndFraNominell(SATSER.boliglaansrente),360))*MND_PER_OPPDRAG,liv:9,sier:'Delen til leiligheten er '+kr(100000)+' i fellesgjeld, rundt '+
       kr(Math.round(F.terminbelop(100000,F.mndFraNominell(SATSER.boliglaansrente),360)/10)*10)+' mer i måneden. Du drikker kaffe ute i april. Begge deler er sant.'})},
     b:{t:'Stem nei',gjor:()=>({liv:-2,sier:'Forslaget falt med én stemme. Halvard hilser ikke i trappa på en stund. Felleskostnadene står stille.'})}}
 };
@@ -8000,6 +8027,207 @@ function sjekkMerker(){ if (gjeld>1) stat.haddeGjeld=true; MERKER.forEach(m=>{ i
 function visMerker(dt){                                            // ett om gangen, og aldri oppå et annet banner
   merkeTid-=dt; if (!merkeKo.length || merkeTid>0 || bEl.classList.contains('vis')) return;
   const m=merkeKo.shift(); sfx('nivaa'); banner(m.s+' '+m.n.toUpperCase(),'Nytt merke: '+m.d); merkeTid=3.2;
+}
+
+// --- hjemme: huset og rommet du bygger ut. Alt er varer, og alt synes: utenfra i byen, inne på tegningen av rommet.
+// Grunnflaten er den samme hele tiden. Huset vokser bare oppover, så kollisjon, dør og minikart er urørt.
+// liv er trivselen kjøpet gir. merk: prisen er en spøk, og teksten sier det.
+const boligLos=(...o)=>o.filter(x=>!gjort(x)), boligMangler=(ting,opp)=>{ const l=ting.filter(x=>!eier(x)).map(x=>'«'+VARER[x].n+'»'), o=boligLos(...(opp||[]));
+  return [l.length?'kjøp '+l.join(' og ')+' først':'', o.length?'løs oppdrag '+o.join(' og '):''].filter(Boolean).join(', og '); };
+const boligVare=(gruppe,id,n,kr,liv,d,ting,opp)=>vare({id,gruppe,n,kr,liv,d,ting:ting||[],opp:opp||[],
+  krav:()=>!boligMangler(ting||[],opp), kravTekst:()=>boligMangler(ting||[],opp)});
+[['husMaling','Maling utvendig',2900,2,'Fire farger å velge mellom. Du kan male om så ofte du vil. Spannet er stort, og måka ser det ikke.'],
+ ['husDor','Rød dør',4900,2,'Den gamle døra var blå og litt lei seg.'],
+ ['husKasser','Blomsterkasser',900,1,'Én under hvert vindu. Halvard har allerede telt blomstene.'],
+ ['husBalkong','Balkong',24000,4,'Måka hadde noen til overs. Det følger med en kopp. Den er tom, men utsikten er med.'],
+ ['husEtasje1','En etasje til',48000,5,'Måka bygger. Den kom med planker og ingen tegninger. Etasjen er tom, men den er din. Nei, den er måkas.'],
+ ['husEtasje2','Enda en etasje',64000,5,'Trappa ble glemt. Den kommer i neste etasje.',['husEtasje1']],
+ ['husTerrasse','Takterrasse',38000,5,'Parasoll, lyslenke og en grill som bare kan én rett.',['husEtasje1']],
+ ['husPenthouse','Penthouse',140000,7,'Glass på alle kanter. Du ser hele byen, og hele byen ser hva du har på deg.',['husEtasje2','husTerrasse'],['L','O']],
+ ['husHelipad','Helipad',190000,8,'Helikopter følger ikke med. Måka har lest kontrakten: Bare den har lov til å lande.',['husPenthouse']]
+].forEach(v=>boligVare('hus',...v));
+[['hagePost','Egen postkasse',700,1,'Med lokk. Regningene holder seg tørre.'],
+ ['hageNisse','Hagenisse',400,1,'Den har sommerjobb. Resten av året sier den ingenting om det.'],
+ ['hageFlagg','Flaggstang',2500,1,'Vimpelen kan henge ute hele året. Halvard setter pris på det.'],
+ ['hageBasseng','Basseng',1900,3,'Oppblåsbart. Plass til én person eller to ender. Endene har bestilt.']
+].forEach(v=>boligVare('hage',...v));
+[['romTeppe','Teppe',1500,1,'Det samler rommet. Det samler også smuler.'],
+ ['romPlante','Stor plante',300,1,'Den trenger vann én gang i uka og ros to ganger.'],
+ ['romLampe','Stålampe',900,1,'Rommet blir varmere om kvelden. Strømmen er med i de faste utgiftene.'],
+ ['romGrevling','Grevlingseng',1200,2,'Du har ikke grevling. Senga var brukt neste morgen.'],
+ ['romDisko','Diskokule',1800,2,'Halvard banker i taket. Han banker i takt.'],
+ ['romBok','Bokhylle',2200,2,'Kjell kom med den første boka. Den er på førtitre år lån.'],
+ ['romKunst','Kunst på veggen',3500,2,'«Børsuka, olje på lerret». Bildet går opp og ned. Kunstneren sier det skal henge sånn.'],
+ ['romKaffe','Kaffemaskin',4900,2,'Den lager god kaffe og veldig mye damp. Ingrid later som hun ikke vet om den.'],
+ ['romAkvarium','Akvarium',5500,3,'To fisker, Brutto og Netto. Netto er den minste.'],
+ ['romSofa','Sofa',7900,3,'Den er så god at du blir liggende. Klappstolen tar det tungt.']
+].forEach(v=>boligVare('rom',...v));
+const BOLIGFARGE={bla:['Blå','#6f9fc8'],gul:['Gul','#e2b45a'],rosa:['Rosa','#e3a0b4'],gronn:['Grønn','#7fae7c']};
+const boligFarge=()=>eier('husMaling') ? (Object.prototype.hasOwnProperty.call(BOLIGFARGE,valgt('maling','bla')) ? valgt('maling','bla') : 'bla') : null;
+// Hvor mye huset har vokst, i ruter à to verdenspiksler. Høyest mulig er 80: da er taket fortsatt sør for fortauet.
+function boligMaal(){ const e=(eier('husEtasje1')?1:0)+(eier('husEtasje2')?1:0), pent=eier('husPenthouse')?26:0, heli=eier('husHelipad')?14:0;
+  return {e, pent, heli, opp:e*20+pent+heli}; }
+// Huset bakes som ett høyere hus og flyttes så opp, slik at bunnen står der den alltid har stått.
+function boligHus(b){
+  const opp=boligMaal().opp*2, ark=lagHus(Object.assign({},b,{h:b.h+opp,bolig:1}));
+  for (const n in ark) if (ark[n]) ark[n].y-=opp;
+  b.topp=opp; return ark;
+}
+const boligBakOm=()=>{ delete HUSARK.leilighet; };                      // bare når noe er kjøpt eller malt
+// Det som står på tomta: [id, x, y]. Du går rett forbi det, så ingenting kan sperre.
+const BOLIGHAGE=[['hageFlagg',303,1800],['hageBasseng',284,1884],['hagePost',372,1952],['hageNisse',346,1946]], BOLIGARK={};
+const BOLIGTING={
+  hagePost:()=>lagTing(16,24,({px})=>{ px(7,12,2,11,VED[2]); px(2,3,12,9,'#d8394a'); px(2,3,12,2,'#f07a80'); px(11,5,3,7,'#a82a38'); px(4,7,5,1,OMRISS); px(13,1,1,5,HGULL); px(4,22,8,1,'#3f7f56'); }),
+  hageNisse:()=>lagTing(14,22,({px})=>{ px(6,1,2,2,'#e0524f'); px(5,3,4,2,'#e0524f'); px(4,5,6,3,'#c0392b'); px(4,8,6,3,'#f2cda6'); px(5,9,1,1,OMRISS); px(8,9,1,1,OMRISS);
+    px(3,10,8,4,KREM); px(4,13,6,2,KREM); px(3,14,8,5,'#3f7fd0'); px(3,16,8,1,HGULL); px(3,19,3,2,OMRISS); px(8,19,3,2,OMRISS); }),
+  hageFlagg:()=>lagTing(30,54,({px})=>{ px(23,2,2,50,'#f4f4f6'); px(24,2,1,50,'#b9bec6'); px(22,1,4,2,HGULL); px(20,51,8,2,STAAL);
+    for (let i=0;i<20;i++){ const h=Math.max(1,Math.round(9-i*.42)), y=5+Math.round(i*.35+Math.sin(i*.7)); px(22-i,y,1,h,'#d8394a'); if (h>3){ px(22-i,y+(h>>1)-1,1,3,KREM); px(22-i,y+(h>>1),1,1,'#26407a'); } } }),
+  hageBasseng:()=>lagTing(32,19,({px,oval})=>{ oval(15,10,14,7,'#3f7fd0'); oval(15,9,14,6,'#7fc4f0'); for (let i=0;i<7;i++) px(3+i*4,14-(Math.abs(3-i)>2?3:0),2,3,KREM); oval(15,8,11,4,'#2f7fb0'); oval(15,9,10,3,'#5ab0ef'); px(8,8,5,1,'#c4e6ff'); px(18,10,6,1,'#c4e6ff');
+    px(17,5,5,3,HGULL); px(20,3,3,3,HGULL); px(23,4,2,1,'#f08050'); px(21,4,1,1,OMRISS); })
+};
+const boligTing=id=>BOLIGARK[id]||(BOLIGARK[id]=BOLIGTING[id]());
+// Kalles fra tegnVerden(): tingene på tomta, og den øvre delen av huset, som skal stå foran den som går bak det.
+function boligIByen(naa,skygge,z){
+  const b=bygg('leilighet'), p=tilSkjerm(b.x,b.y); if (p.x>W+60||p.x+b.w*z<-160||p.y-(b.topp||0)*z>H||p.y+b.h*z<-160) return;
+  BOLIGHAGE.forEach(([id,x,y])=>{ if (!eier(id)) return; const a=boligTing(id), s=tilSkjerm(x,y);
+    skygge(s.x,s.y,a.width*.6,4); naa.push([id==='hageBasseng'?y-30:y,()=>tegnTing(a,s.x,s.y,z,graahet('start'))]); });
+  if (!b.topp) return;
+  naa.push([b.y,()=>{
+    const hus=husFor(b), bak=kjorer&&sp.y<b.y&&sp.y>b.y-b.topp-12&&sp.x>b.x-14&&sp.x<b.x+b.w+14, al=bak?.55:1, snap=v=>Math.round(v*DPR)/DPR, X=snap(p.x), Y=snap(p.y);
+    const topp=l=>{ if (!l) return; const r=Math.min(l.c.height,Math.ceil((8-l.y)/2)); if (r>0) ctx.drawImage(l.c,0,0,l.c.width,r,X+snap(l.x*z),Y+snap(l.y*z),snap(l.w*z),snap(r*2*z)); };
+    ctx.save(); ctx.imageSmoothingEnabled=false; ctx.globalAlpha=al; topp(hus.hus); if (nattMengde()>.3) topp(apentNaa(b)?hus.aapent:hus.stengt);
+    const g=graahet('start'); if (g>.01){ if (!hus.graa){ const c=document.createElement('canvas'); c.width=hus.hus.c.width; c.height=hus.hus.c.height; const q=c.getContext('2d'); q.drawImage(hus.hus.c,0,0);
+      q.globalCompositeOperation='saturation'; q.fillStyle='#808080'; q.fillRect(0,0,c.width,c.height); q.globalCompositeOperation='destination-in'; q.drawImage(hus.hus.c,0,0); hus.graa=Object.assign({},hus.hus,{c}); }
+      ctx.globalAlpha=al*g; topp(hus.graa); }
+    ctx.restore(); }]);
+}
+
+// Rommet, sett rett forfra. [x, bunn, tegning]. Det som står bakerst, står først.
+const BOLIGROM={
+  romKunst:[47,31,()=>lagTing(28,21,({px})=>{ px(1,1,26,19,GULL[2]); px(2,2,24,17,GULL[1]); px(4,4,20,13,KREM); [9,8,10,7,9,6,8,5,7,4].forEach((v,i)=>px(4+i*2,4+v,2,13-v,i%2?'#f08050':'#5ab0ef')); })],
+  romDisko:[27,19,()=>lagTing(15,19,({px,oval})=>{ px(7,1,1,6,GRAA); oval(7,12,5,5,STAAL); for (let y=8;y<17;y+=2) for (let x=3;x<12;x+=2) if ((x-7)**2+(y-12)**2<27) px(x,y,1,1,(x+y)%3?'#e8edf4':'#ff8ad0'); px(5,9,2,2,'#ffffff'); })],
+  romBok:[124,64,()=>lagTing(26,46,({px,r})=>{ px(1,1,24,44,VED[2]); px(3,3,20,40,VED[3]); for (let h=0;h<4;h++){ px(3,12+h*10,20,2,VED[1]); for (let x=3;x<21;){ const w=2+Math.floor(r()*2), l=5+Math.floor(r()*4); if (r()>.12) px(x,12+h*10-l,w,l,['#d8394a','#3f7fd0','#f0b429','#4aa86a','#8a5ab8',KREM][Math.floor(r()*6)]); x+=w; } } },5)],
+  romLampe:[152,66,()=>lagTing(15,46,({px})=>{ px(7,12,1,31,GRAA); px(3,43,9,2,GRAA); for (let i=0;i<10;i++) px(5-(i>>1),2+i,5+(i>>1)*2,1,i%2?'#ffd766':'#ffe7a8'); })],
+  romKaffe:[23,64,()=>lagTing(20,34,({px})=>{ px(1,16,18,17,VED[1]); px(1,16,18,2,VED[0]); px(3,20,14,5,VED[2]); px(3,27,14,5,VED[2]); px(9,22,2,1,HGULL); px(9,29,2,1,HGULL);
+    px(3,3,13,13,'#d8394a'); px(3,3,13,2,'#f07a80'); px(5,8,9,7,'#2a2320'); px(8,8,3,2,STAAL); px(8,12,4,3,KREM); px(6,5,1,1,HGULL); px(9,5,1,1,KREM); })],
+  romAkvarium:[87,67,()=>lagTing(28,32,({px})=>{ px(2,19,24,12,VED[2]); px(2,19,24,2,VED[1]); px(13,22,1,8,VED[3]); px(2,2,24,17,'#c4e6ff'); px(3,5,22,13,'#4a9fd6'); px(3,16,22,2,'#e0c98a');
+    px(6,9,1,7,'#3f7f56'); px(7,11,1,5,'#55ad58'); px(21,8,1,8,'#3f7f56'); px(11,7,6,4,'#f08050'); px(9,8,2,2,'#f08050'); px(15,8,1,1,OMRISS); px(16,13,3,2,HGULL); px(19,13,1,1,HGULL); px(16,13,1,1,OMRISS); px(18,5,1,1,'#fff'); px(4,6,1,8,'#c4e6ff'); })],
+  romSofa:[43,71,()=>lagTing(42,25,({px})=>{ px(3,2,36,14,'#3f8f8a'); px(3,2,36,2,'#5fb8b0'); px(20,4,1,10,'#2c6a68'); px(5,13,32,6,'#4aa39c'); px(5,13,32,1,'#7fd0c8'); px(20,13,1,6,'#2c6a68'); px(1,8,5,13,'#357c78'); px(36,8,5,13,'#357c78'); px(1,8,5,2,'#5fb8b0'); px(36,8,5,2,'#5fb8b0'); px(5,19,32,2,'#2c6a68'); px(3,21,3,3,VED[3]); px(36,21,3,3,VED[3]); px(8,7,8,7,HGULL); px(8,7,8,1,'#ffe27a'); })],
+  romTeppe:[48,93,()=>lagTing(72,19,({oval})=>{ oval(35,9,33,7,'#b83a4a'); oval(35,9,29,6,KREM); oval(35,9,26,5,'#b83a4a'); oval(35,9,17,3,HGULL); oval(35,9,12,2,'#b83a4a'); })],
+  romPlante:[146,85,()=>lagTing(22,38,({px,form})=>{ px(6,27,10,10,'#a8583a'); px(5,26,12,3,'#c9764f'); px(14,29,2,8,'#7e3d28'); px(10,16,2,10,VED[2]); form([[11,9,8,7],[5,14,4,5],[17,15,4,5],[11,18,5,4]],LOV,.6); },9)],
+  romGrevling:[118,94,()=>lagTing(30,16,({px,oval})=>{ oval(14,10,13,4,VED[1]); oval(14,9,11,3,'#6fb7e8'); oval(16,7,8,4,'#6d7480'); px(16,5,10,6,'#6fb7e8'); px(16,5,10,1,'#a9d7f8'); px(5,2,2,2,OMRISS); px(13,2,2,2,OMRISS); px(5,3,10,8,KREM); px(6,3,2,6,'#23262e'); px(12,3,2,6,'#23262e'); px(7,6,1,1,'#fff'); px(12,6,1,1,'#fff'); px(9,9,2,2,'#23262e'); })]
+};
+const BOLIGFAST={skap:[3,64,()=>lagTing(19,44,({px})=>{ px(1,1,17,42,'#dfe4ea'); px(1,1,17,2,'#ffffff'); px(15,3,3,40,'#aeb6c0'); px(1,16,17,1,'#7d8590'); px(4,8,1,5,'#7d8590'); px(4,20,1,8,'#7d8590'); px(8,6,4,4,'#ffe27a'); px(8,22,5,6,KREM); px(9,24,3,1,'#d8394a'); })],
+  stol:[19,86,()=>lagTing(16,24,({px})=>{ px(3,2,9,2,'#3f7fd0'); px(3,5,9,2,'#3f7fd0'); px(2,1,1,14,STAAL); px(12,1,1,14,STAAL); px(2,13,12,2,'#5f9be0'); for (let i=0;i<8;i++){ px(3+i,15+i,1,1,STAAL); px(12-i,15+i,1,1,GRAA); } })],
+  eske:[33,92,()=>lagTing(20,17,({px,tekst})=>{ px(1,4,18,12,'#c49a62'); px(1,4,18,1,'#e0bc86'); px(9,4,2,12,'#e6d3a8'); px(16,5,3,11,'#a37c48'); px(3,8,5,3,'#8a6536'); px(12,1,4,3,KREM); px(16,2,1,1,KREM); })]};
+const boligSprite=(id,f)=>BOLIGARK[id]||(BOLIGARK[id]=f());
+function boligTegnRom(c){
+  const g=c.getContext('2d'), B=168, natt=nattMengde()>.3, m=boligMaal(), p=(x,y,w,h,f)=>{ g.fillStyle=f; g.fillRect(x,y,w,h); };
+  g.imageSmoothingEnabled=false;
+  p(0,0,B,58,'#c9a77e'); for (let x=0;x<B;x+=8) p(x,0,1,58,'#bd9a70'); p(0,0,B,3,'#8a6a4a'); p(0,54,B,4,KREM); p(0,57,B,1,'#a89c84');
+  p(0,58,B,38,'#8f5f36'); for (let y=58,r=0;y<96;y+=6,r++){ p(0,y,B,1,'#6b4426'); for (let x=(r%2)*18;x<B;x+=36) p(x,y,1,6,'#6b4426'); p(0,y+1,B,1,'#a06c40'); }
+  // vinduet: jo høyere du bor, jo mindre gate og jo mer himmel
+  p(82,5,38,36,OMRISS); p(83,6,36,34,KREM); p(85,8,32,30,natt?'#1a2450':'#8fc8ee'); if (!natt) p(85,8,32,8,'#74b4e2');
+  const by=Math.min(24,8+m.e*6+(m.pent?4:0)), y0=8+by;                    // y0: der byen begynner
+  if (natt) [[88,10],[97,12],[110,9],[104,14],[114,13]].forEach(([x,y])=>{ if (y<y0) p(x,y,1,1,'#fff'); }); else { p(90,10,8,2,'#fff'); p(92,9,4,1,'#fff'); if (m.e){ p(106,13,7,2,'#fff'); } }
+  [[85,6,'#b5584a'],[92,3,'#5f7f9a'],[99,8,'#c08a4a'],[107,4,'#6f8a5a'],[112,7,'#8a6a9a']].forEach(([x,d,f],i)=>{ const y=y0+d-2; if (y<38){ p(x,y,Math.min(8,117-x),38-y,natt?mork(f,.45):f); p(x,y,Math.min(8,117-x),1,natt?'#2a3050':mork(f,.7)); for (let q=y+3;q<36;q+=4) p(x+2+(i%2),q,2,2,natt?TENT:'#cfe4f2'); } });
+  if (!m.e) p(85,34,32,4,natt?'#22402e':'#55ad58');
+  if (m.pent){ p(100,17,5,1,'#fff'); p(102,18,2,1,'#fff'); p(99,16,2,1,'#9aa6b4'); p(104,16,2,1,'#9aa6b4'); p(102,19,1,2,'#d8394a'); }   // måka på inspeksjon
+  p(100,8,2,30,KREM); p(85,22,32,1,KREM); p(81,40,40,2,'#d6cfba');
+  const sett=(id,[x,bunn,f])=>{ const a=boligSprite(id,f); g.drawImage(a,x,bunn-a.height); };
+  sett('skap',BOLIGFAST.skap);
+  ['romKunst','romDisko','romBok','romLampe','romKaffe','romAkvarium','romTeppe','romSofa'].forEach(id=>{ if (eier(id)) sett(id,BOLIGROM[id]); });
+  sett('stol',BOLIGFAST.stol);
+  g.drawImage(arkFor('spiller'),0,0,PB,PH,92,57,PB,PH);
+  sett('eske',BOLIGFAST.eske); ['romPlante','romGrevling'].forEach(id=>{ if (eier(id)) sett(id,BOLIGROM[id]); });
+  if (natt){ g.fillStyle='rgba(14,24,66,'+(eier('romLampe')?.12:.4)+')'; g.fillRect(0,0,B,4); g.fillRect(0,4,82,92); g.fillRect(120,4,B-120,92); g.fillRect(82,41,38,55);
+    if (eier('romLampe')) { g.globalCompositeOperation='lighter'; for (const r of [30,24,17,10]) for (let y=-r;y<=r;y++){ const q=Math.round(Math.sqrt(r*r-y*y)); p(159-q,28+y,2*q+1,1,'rgba(255,190,90,.075)'); } g.globalCompositeOperation='source-over'; } }
+  if (eier('romDisko')) [[12,12],[34,8],[52,38],[64,40],[126,10],[140,14],[158,30],[36,46],[70,72],[112,80],[20,74]].forEach(([x,y],i)=>{ g.globalAlpha=natt?.75:.4; p(x,y,3,2,['#ff8ad0','#8ad0ff','#ffe27a','#9bf0a8'][i%4]); g.globalAlpha=1; });
+}
+// Huset slik det står i byen, samme ark.
+function boligTegnHus(c){
+  const g=c.getContext('2d'), a=husFor(bygg('leilighet')), natt=nattMengde()>.3, bunn=c.height-12;
+  g.imageSmoothingEnabled=false; g.fillStyle=natt?'#1a2450':'#8fc8ee'; g.fillRect(0,0,c.width,c.height); g.fillStyle=natt?'#22402e':'#6f9a5f'; g.fillRect(0,bunn-34,c.width,46);
+  const x0=Math.round(c.width/2-52), y0=bunn-75, lag=l=>{ if (l) g.drawImage(l.c,x0+l.x/2,y0+l.y/2); };
+  lag(a.sti); BOLIGHAGE.slice(0,2).forEach(([id,x,y])=>{ if (eier(id)){ const t=boligTing(id); g.drawImage(t,Math.round(x0+(x-320)/2-t.width/2)-4,Math.round(y0+(y-1770)/2-t.height+2)); } });
+  lag(a.hus); if (natt) lag(a.aapent); lag(a.neon0);
+  BOLIGHAGE.slice(2).forEach(([id,x,y])=>{ if (eier(id)){ const t=boligTing(id); g.drawImage(t,Math.round(x0+(x-320)/2-t.width/2),Math.round(y0+(y-1770)/2-t.height-4)); } });
+}
+const BOLIGFANER=[['rom','Rommet'],['ute','Bygg ut huset'],['kort','Kunnskapsveggen']];
+let boligFane='rom';
+function boligRute(v){
+  const vis=U.el('div'), faner=U.el('div','fane');
+  const tegn=melding=>{
+    vis.innerHTML=''; [...faner.children].forEach(b=>{ const paa=b.dataset.bolig===boligFane; b.classList.toggle('pa',paa); b.setAttribute('aria-pressed',paa); });
+    if (boligFane==='kort') return boligKunnskap(vis);
+    const rom=boligFane==='rom', c=U.el('canvas','boligbilde'); c.width=rom?168:180; c.height=rom?96:96+boligMaal().opp; if (!rom) c.classList.add('hus');
+    const har=Object.values(VARER).filter(x=>(rom?x.gruppe==='rom':x.gruppe==='hus'||x.gruppe==='hage')&&eier(x.id)).map(x=>x.n.toLowerCase());
+    c.setAttribute('role','img'); c.setAttribute('aria-label',rom?'Rommet ditt: kjøleskap, klappstol og pappeske'+har.map(x=>', '+x).join('')+'.':'Huset fra gata, '+['to','tre','fire'][boligMaal().e]+' etasjer'+(har.length?'. Du har kjøpt: '+har.join(', '):'')+'.');
+    (rom?boligTegnRom:boligTegnHus)(c); vis.appendChild(c);
+    const st=U.el('p','boligstatus',(melding?melding+' ':'')+'På brukskontoen: <b>'+kr(kontanter)+'</b>.'); st.setAttribute('role','status'); st.tabIndex=-1; vis.appendChild(st);
+    if (trekk()!=='konto' && kontanter<10000 && buffer+portefolje>0) vis.appendChild(U.tips('Det faste trekket ditt sender resten til '+(portefolje>0?'bufferen og indeksfondet':'bufferen')+'. Vil du bruke av det, endrer du trekket nederst her.'));
+    if (rom) vis.appendChild(gardSpeilknapp());
+    if (!rom && eier('husMaling')){ const g=U.el('div','fane boligmaling'); g.appendChild(U.el('span',null,'Farge på huset:')); Object.keys(BOLIGFARGE).forEach(k=>{ const b=U.el('button',boligFarge()===k?'pa':'',(boligFarge()===k?'✓ ':'')+BOLIGFARGE[k][0]);
+      b.dataset.farge=k; b.setAttribute('aria-pressed',boligFarge()===k); b.onclick=()=>{ sfx('klikk'); velg('maling',k); boligBakOm(); tegn(); const n=vis.querySelector('[data-farge="'+k+'"]'); if (n) n.focus({preventScroll:true}); }; g.appendChild(b); }); vis.appendChild(g); }
+    const gruppe=(tit,g)=>{ vis.appendChild(U.el('h3','boligtit',tit)); const l=U.el('div','grid2 boligvarer'); Object.values(VARER).filter(x=>x.gruppe===g).forEach(x=>l.appendChild(boligVarekort(x,tegn))); vis.appendChild(l); };
+    if (rom) gruppe('Til rommet','rom');
+    else { vis.appendChild(U.el('div','tips boligpris','<b>Måkepriser.</b> Balkongen, etasjene, terrassen, penthouset og helipaden koster langt mindre her enn i virkeligheten. Der koster en ekstra etasje gjerne millioner, og du trenger byggetillatelse, noen som kan regne på bæreveggene, og et skriftlig ja fra den som eier huset.'));
+      gruppe('Huset','hus'); gruppe('På tomta','hage'); }
+    vis.appendChild(U.tips((rom?'':'<b>Oppussing er forbruk.</b> Gjør det fordi du vil ha det fint. Eier du boligen, stiger ikke verdien nødvendigvis like mye som du bruker. Leier du, blir det du bygger, som regel stående når du flytter.<br><br>')+ALTTEKST()));
+  };
+  BOLIGFANER.forEach(([k,n])=>{ const b=U.el('button',null,n); b.dataset.bolig=k; b.onclick=()=>{ sfx('klikk'); boligFane=k; tegn(); }; faner.appendChild(b); });
+  v.appendChild(faner); v.appendChild(vis); tegn();
+}
+function boligVarekort(x,tegn){
+  const k=U.el('div','valgkort boligvare'), har=eier(x.id), krav=!har&&x.kravTekst(), mangler=x.kr-kontanter; k.dataset.vare=x.id;
+  k.innerHTML='<div class="vt">'+x.n+'</div><div class="vd"><b>'+kr(x.kr)+'</b> · ♥ +'+x.liv+'<br>'+x.d+(har?'':'<br><small>'+alternativ(x.kr)+'</small>')+'</div>';
+  if (har) k.appendChild(U.el('span','pill g','Du har denne'));
+  else if (krav) k.appendChild(U.el('span','pill y','Låst: '+krav));
+  else if (mangler>0) k.appendChild(U.el('span','pill y','Du mangler '+kr(Math.ceil(mangler))));
+  else { const b=U.knapp('Kjøp',()=>{ if (!kjop(x.id)) return; girTrivsel(x.liv); boligBakOm(); sjekkMerker(); lagre(); oppdaterHud();
+      tegn('<b>'+x.n+'</b> er på plass. ♥ +'+x.liv+'.'); const s=innerEl.querySelector('.boligstatus'); if (s) s.focus({preventScroll:true}); spillEl.scrollTop+=innerEl.querySelector('.boligbilde').getBoundingClientRect().top-12; },'sek');
+    b.setAttribute('aria-label','Kjøp '+x.n+' for '+kr(x.kr)); k.appendChild(b); }
+  return k;
+}
+function boligKunnskap(v){
+  const vegg=U.el('div','kortvegg');
+  KORT.forEach(kt=>{
+    const d=U.el('div','kkort'+(funnetKort.has('k'+kt.n)?'':' tom'));
+    d.innerHTML = funnetKort.has('k'+kt.n)
+      ? '<div class="knr">KORT '+kt.n+'</div><div class="kt">'+kt.t+'</div>'+kt.s
+      : '<div class="knr">KORT '+kt.n+'</div>ikke funnet ennå';
+    vegg.appendChild(d);
+  });
+  v.appendChild(U.kort('KUNNSKAPSVEGGEN',vegg));
+}
+// Naboene sier noe om det du bygde sist, én gang hver per ting. Husket i stat.bolig.
+const BOLIGPRAT={
+  halvard:{husMaling:'«Du har malt.» Halvard går to skritt bakover. «Jeg hadde budsjettert med at det var brunt.»',
+    husDor:'«Rød dør. Dristig.» Halvard noterer. «Jeg så den fra senga. Med øynene igjen.»',
+    husKasser:'«Førtien blomster,» sier Halvard. «I går var det førtito. Jeg sier ikke noe.»',
+    husBalkong:'«Nå ser du rett inn på kjøkkenet mitt.» Halvard tenker. «Jeg spiser klokka fem. Bare så du vet det.»',
+    husEtasje1:'«Du har bygd en etasje.» Halvard ser opp. «Skyggen din ligger i hagen min fra kvart over to. Jeg har sendt den en regning.»',
+    husEtasje2:'«Enda en? Hva har du der oppe?» «Ingenting,» sier du. «Dyrt ingenting,» sier Halvard.',
+    husTerrasse:'«Jeg hører at du griller.» Halvard snuser. «Pølse. Tilbudspølse. Bra.»',
+    husPenthouse:'«Penthouse. Som leietaker.» Halvard setter seg på fortauet. «Du vet at det er måka som får beholde det?»',
+    husHelipad:'«En helipad.» Halvard lukker notatboka. «Jeg har ingen kolonne til det.»',
+    hageNisse:'«Den nissen ser på meg.» Halvard ser tilbake. «Vi har blitt enige om å ikke hilse.»',
+    hagePost:'«Fin postkasse. Min er fra 1988. De er på nikk.»', hageFlagg:'Halvard retter på snora til vimpelen din. «To centimeter,» sier han. «Nå kan jeg sove.»',
+    hageBasseng:'«Er det basseng?» Halvard har plutselig badebukse under buksa. «Jeg spør for en venn.»'},
+  aakre:{husMaling:'«Ny farge på huset, ser jeg.» Fru Åkre nikker. «Maling varer i ti år. Det liker jeg med maling.»',
+    husKasser:'Fru Åkre gir deg en pose blomsterfrø fra 38 land. «Aldri bare én sort, vennen.»',
+    husBalkong:'«Balkong! Da kan du sitte helt stille og se på at ingenting skjer,» sier Fru Åkre. «Det er det beste jeg vet.»',
+    husEtasje1:'«Du bygger i høyden,» sier Fru Åkre. «Jeg bygger i bredden. Vi får se hvem som får vondest i knærne.»',
+    husEtasje2:'«Koste seg er lov,» sier Fru Åkre. «Så lenge det faste trekket går først.» Hun peker på huset. «Og den der går sist.»',
+    husTerrasse:'Fru Åkre har strikket et trekk til parasollen din. «Den så kald ut.»',
+    husPenthouse:'«Så fin utsikt! Ser du førti år fram?» Fru Åkre myser. «Ikke? Da er den for lav.»',
+    husHelipad:'«Helipad.» Fru Åkre strikker videre. «Jeg tar bussen. Den lander også, før eller siden.»',
+    hageNisse:'«Jeg kjente nissen din igjen,» hvisker Fru Åkre. «Han sitter i styret mitt.»', hageBasseng:'«To ender i bassenget,» sier Fru Åkre. «Det er begynnelsen på en portefølje.»'}};
+function boligPrat(id){
+  const l=BOLIGPRAT[id]; if (!l || !Array.isArray(stat.eier)) return [];
+  const s=stat.bolig && typeof stat.bolig==='object' && !Array.isArray(stat.bolig) ? stat.bolig : {}, sagt=Array.isArray(s[id]) ? s[id] : [];
+  const ny=[...stat.eier].reverse().find(x=>typeof x==='string' && Object.prototype.hasOwnProperty.call(l,x) && !sagt.includes(x)); if (!ny) return [];
+  stat.bolig=Object.assign({},s,{[id]:sagt.concat(ny)}); lagre(); return [l[ny]];
 }
 
 // --- fargene: byen er grå når du kommer, og hver bydel får fargene tilbake oppdrag for oppdrag
@@ -9186,6 +9414,7 @@ window.RR={
   nyMaaned, markedSteg, linjegraf,
   EV_FANGST, EV_SMAA, EV_PLASSER, evS, evBiter, evTreff, evSvomPos, evStegNaa, evMaalene, evBilde, evTur, EV_KAST_MIN, EV_AARSVERK, get evFiske(){ return evFiske; },
   gard:{PLAGG:GARD_PLAGG, VALG:GARD_VALG, PLASS:GARD_PLASS, REPLIKK:GARD_REPLIKK, har:gardHar, paa:gardPaa, utseende:gardUtseende, oppdater:garderobeOppdater, proverom(){ aapneMinispill('gard-prove',gardProverom); }}, lagArk,
+  boligMaal, boligHus, boligBakOm, BOLIGHAGE, BOLIGTING, BOLIGROM, boligPrat, BOLIGPRAT, boligTegnRom,
   VARER, eier, kjop, kanKjope, velg, valgt, altVerdi, arstid, hoytid, hoytidFor, paaske,
   settArstid(t){ fastTid=t||null; }, settHoytid(t){ fastHoytid=t; },      // undefined: følg datoen igjen, null: ingen høytid
   get tilstand(){ return {kontanter,buffer,portefolje,gjeld,innskutt,xp,mnd,indeks,
