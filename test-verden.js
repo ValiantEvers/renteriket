@@ -301,7 +301,7 @@ console.log('\n=== PAUSEMENYEN ===');
   await p.waitForTimeout(120);
   sant('pausemenyen åpner', await p.evaluate(()=>RR.tilstand.pause));
   const faner=await p.$$('#pause .fane button');
-  sant('pausemenyen har sju faner', faner.length===7);
+  sant('pausemenyen har åtte faner', faner.length===8);
   const faneNavn=await p.evaluate(()=>[...document.querySelectorAll('#pause .fane button')]
     .map(b=>b.textContent));
   for (let i=0;i<faner.length;i++){
@@ -991,6 +991,59 @@ console.log('\n=== ÅRSTID, HØYTID OG KJØP ===');
   sant('du får ikke kjøpt det du ikke har råd til', r.blakk===false && r.urort===499);
   sant('et kjøp trekker prisen én gang, og gir aldri gjeld', r.kjopt===true && r.igjen===300 && r.toGanger===false && r.gjeld===0);
   sant('«kunne blitt til» regnes med satsene', r.alt);
+}
+
+console.log('\n=== GARDEROBEN ===');
+{
+  const r=await p.evaluate(()=>{ const G=RR.gard, foer=RR.stat, penger=RR.tilstand.kontanter, ut={}; RR.lukkAlt();
+    const ren=()=>{ RR.settStat({eier:[],valgt:{},merker:[],stjerner:{}}); G.oppdater(); }; ren();
+    const id=Object.keys(G.PLAGG), url=u=>RR.lagArk(u).toDataURL();
+    // hvert plagg synes i alle tre retninger, og i portrettet når det sitter på hodet eller i ansiktet
+    const rute=(u,rad,topp)=>{ const a=RR.lagArk(u), b=a.width/3, h=a.height/3; return a.getContext('2d').getImageData(0,rad*h,b,topp?28:h).data.join(); };
+    ut.usynlig=id.filter(x=>[0,1,2].some(rad=>rute(G.utseende(x),rad)===rute(G.utseende(),rad))).filter(x=>!['sol','monokkel','slips','skjerf'].includes(x));
+    ut.forfra=id.filter(x=>rute(G.utseende(x),0)===rute(G.utseende(),0)); ut.fraSiden=id.filter(x=>rute(G.utseende(x),2)===rute(G.utseende(),2));
+    ut.portrett=id.filter(x=>/hode|ansikt/.test(G.PLAGG[x].plass)&&rute(G.utseende(x),0,1)===rute(G.utseende(),0,1));
+    ut.like=id.length-new Set(id.map(x=>url(G.utseende(x)))).size;
+    ut.priser=id.filter(x=>!G.PLAGG[x].krav).map(x=>G.PLAGG[x].kr); ut.krav=id.filter(x=>G.PLAGG[x].krav).length; ut.utenTekst=id.filter(x=>!G.PLAGG[x].d||(G.PLAGG[x].krav&&!G.PLAGG[x].kravTekst)).length;
+    ut.valgSynes=[]; for (const f in G.VALG){ const n=Object.keys(G.VALG[f].v), s=new Set(n.map(k=>{ RR.velg('gard-'+f,k); return url(G.utseende()); })); if (s.size!==n.length) ut.valgSynes.push(f); RR.velg('gard-'+f,G.VALG[f].std); }
+    // ødelagte valg gir standarden, og et plagg du ikke eier, blir ikke tegnet
+    ren(); const std=JSON.stringify(G.utseende());
+    ut.raat=[{'gard-hud':'#ff0000','gard-stil':'constructor','gard-hode':'krone','gard-kropp':'__proto__'},{'gard-hud':7,'gard-hode':'avis'},[1,2],'tull',null].filter(v=>{ RR.settStat({valgt:v,eier:v===null?{}:['gard-krone2']}); return JSON.stringify(G.utseende())!==std; }).length;
+    RR.settStat({eier:['gard-krone'],valgt:{'gard-ansikt':'krone'}}); ut.feilPlass=JSON.stringify(G.utseende())!==std;
+    // arket bakes på nytt bare når utseendet endres
+    ren(); const a1=RR.arkFor('spiller'); G.oppdater(); RR.velg('noe-annet','x'); G.oppdater(); ut.sammeArk=RR.arkFor('spiller')===a1; RR.velg('gard-topp','lilla'); G.oppdater(); ut.nyttArk=RR.arkFor('spiller')!==a1;
+    // kravene: merker, stjerner og oppdrag, aldri penger
+    ren(); ut.laast=G.har('kikkert')||G.har('laurbaer')||G.har('skjerf'); RR.settStat({merker:['natt','kort20'],stjerner:Object.fromEntries(RR.OPPDRAG.slice(0,10).map(o=>[o.id,3]))}); ut.aapnet=G.har('kikkert')&&G.har('laurbaer')&&G.har('skjerf');
+    ut.replikker=Object.entries(G.REPLIKK).filter(([f,l])=>!RR.FOLK.some(x=>x.id===f)||Object.keys(l).some(x=>!G.PLAGG[x])).length;
+    ren(); RR.sett({kontanter:5000}); G.proverom(); ut.foer=foer; ut.penger=penger; return ut; });
+  sant('hvert plagg synes, også bakfra ('+r.usynlig+')', r.usynlig.length===0);
+  sant('… alle forfra og fra siden ('+r.forfra+' '+r.fraSiden+')', r.forfra.length===0 && r.fraSiden.length===0);
+  sant('hatter og briller synes i portrettet ('+r.portrett+')', r.portrett.length===0);
+  sant('ingen to plagg er like', r.like===0);
+  sant('minst femten plagg til salgs, fra 200 til 15 000 kr, og noen som må fortjenes', r.priser.length>=15 && Math.min(...r.priser)===200 && Math.max(...r.priser)===15000 && r.krav>=3 && r.utenTekst===0);
+  sant('hvert valg av farge og frisyre gir en egen figur ('+r.valgSynes+')', r.valgSynes.length===0);
+  sant('ugyldige valg gir standardfiguren ('+r.raat+')', r.raat===0 && !r.feilPlass);
+  sant('arket bakes på nytt bare når utseendet endres', r.sammeArk && r.nyttArk);
+  sant('stjerner og merker låser opp plagg', !r.laast && r.aapnet);
+  sant('replikkene peker på figurer og plagg som finnes', r.replikker===0);
+  const plagg=n=>p.locator('.gard-plagg',{hasText:n}), handling=p.locator('.gard-info .knapp'), kontant=()=>p.evaluate(()=>RR.tilstand.kontanter);
+  await plagg('Krone').click(); sant('prøving er gratis, og det du ikke har råd til, sier hva som mangler', await kontant()===5000 && await handling.isDisabled() && /mangler 10.000 kr/.test(await handling.textContent()));
+  await plagg('Nattkikkert').click(); sant('låste plagg sier hva som skal til', await handling.isDisabled() && /Nattravn/.test(await p.textContent('.gard-pris')));
+  await plagg('Måke på hodet').click(); sant('prisen og hva den kunne blitt til, står sammen', /4.900 kr.*indeksfond/.test(await p.textContent('.gard-pris')) && /Anslag/.test(await p.textContent('#spillinner')));
+  await handling.click(); const k=await kontant();
+  sant('kjøpet trekker prisen og tar plagget på', k===100 && await p.evaluate(()=>RR.gard.paa('hode'))==='maake' && /Kjøpt/.test(await p.textContent('.gard-svar')) && /på deg/.test(await plagg('Måke på hodet').textContent()));
+  await handling.click(); await handling.click(); sant('av og på igjen koster ingenting', await kontant()===100 && await p.evaluate(()=>RR.gard.paa('hode'))==='maake');
+  await plagg('Måke på hodet').focus(); await p.keyboard.press('ArrowRight'); sant('piltastene går videre i hylla', /Krone/.test(await p.evaluate(()=>document.activeElement.textContent)));
+  await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); sant('Tab går fra hylla til figuren og videre', await p.evaluate(()=>!document.activeElement.closest('.gard-hylle')));
+  const odd=await p.evaluate(()=>{ RR.lukkAlt(); RR.tilFigur('odd'); RR.handle(); const t=RR.dialogTekst(); RR.lukkAlt(); RR.handle(); const t2=RR.dialogTekst(); RR.lukkAlt(); return [t,t2]; });
+  sant('Odd ser måka på hodet ditt, og sier det én gang', /mistenkte/.test(odd[0]) && !/mistenkte/.test(odd[1]));
+  await p.evaluate(()=>RR.aapneMinispill('hus-leilighet',RR.HUS.leilighet)); await p.click('text=Se deg i speilet');
+  await p.focus('input[name=gard-topp]:checked'); await p.keyboard.press('ArrowRight');
+  sant('i speilet bytter piltasten farge, og fargen står med ord', /Genser: blå/.test(await p.textContent('#spillinner')) && await p.evaluate(()=>RR.UTSEENDE.spiller.topp)==='#3f7fd0');
+  sant('måka ligger i klesskapet', await p.locator('input[name=gard-hode]').count()===2);
+  await p.reload(); await p.evaluate(()=>{ RR.start(); RR.lukkAlt(); }); await p.waitForTimeout(700);
+  sant('antrekket er der etter omlasting', await p.evaluate(()=>RR.UTSEENDE.spiller.hatt==='maake'&&RR.UTSEENDE.spiller.topp==='#3f7fd0'));
+  await p.evaluate(r=>{ RR.lukkAlt(); RR.settStat({eier:[],valgt:{},merker:r.foer.merker||[],stjerner:r.foer.stjerner||{}}); RR.sett({kontanter:r.penger}); RR.gard.oppdater(); },r);
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
