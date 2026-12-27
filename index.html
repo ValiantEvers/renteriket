@@ -519,6 +519,7 @@ const SATSER = {
   // --- pensjon og trygd ---
   dagpengesats: 0.624,               // 62,4 % av dagpengegrunnlaget (folketrygdloven § 4-12)
   dagpengeTakG: 6,                   // grunnlaget begrenses til 6 G
+  dagpengeVentUker: 18,              // ingen dagpenger så lenge etter egen oppsigelse uten rimelig grunn (§ 4-10; nav.no/dagpenger, lest 2026-12-27)
   dagpengeMinsteG: 1.5,              // krav til arbeidsinntekt siste 12 måneder (§ 4-4; nav.no/dagpenger)
   folketrygdSats: 0.181,             // 18,1 % av pensjonsgivende inntekt
   folketrygdTak: 7.1,                // opp til 7,1 G (gjennomsnittlig grunnbeløp)
@@ -2064,7 +2065,7 @@ const OPPDRAG=[
   {id:'C',navn:'Bufferstormen',bygg:'bank',figur:'gro',krav:['B'],xp:350,lonn:0,
    tema:'likviditet, uforutsette utgifter',
    mal:'Gro i SPAREBANKEN vil vise deg hvorfor tre måneders utgifter må ligge tilgjengelig.',
-   kron:'Tolv måneder med uhell. Bufferen tok dem alle uten at jeg måtte låne en krone.'},
+   kron:'Tolv måneder med uhell, to av dem uten lønn. Bufferen gjorde dem til utgifter i stedet for et lån som varte.'},
   {id:'D',navn:'Rentetrappa',bygg:'bank',figur:'gro',krav:['C'],xp:400,lonn:0,
    tema:'renters rente, tid framfor beløp',
    mal:'Ned i bankens kjeller står trappa. Bygg den til målhøyden.',
@@ -2076,7 +2077,7 @@ const OPPDRAG=[
   {id:'F',navn:'Inflasjonstyven',bygg:'kafe',figur:'ingrid',krav:['D'],xp:400,lonn:0,
    tema:'nominell mot real, kjøpekraft',
    mal:'Ingrid på KAFÉ KRONA husker da kaffen kostet 12 kroner. Følg kjøpekraften i 25 år.',
-   kron:'Pengene under madrassen tapte halvparten av verdien på 25 år. De hadde ikke falt i kroner, bare i det de kunne kjøpe.'},
+   kron:'Pengene under madrassen tapte over halvparten av verdien på 25 år. De hadde ikke falt i kroner, bare i det de kunne kjøpe.'},
   {id:'G',navn:'Kurven som lurer',bygg:'bors',figur:'tobias',krav:['D'],xp:450,lonn:0,
    tema:'risiko, avkastning, horisont',
    mal:'Tobias i BØRSHUSET vil at du skal velge miks for tre ulike sparemål.',
@@ -2095,8 +2096,8 @@ const OPPDRAG=[
    kron:'Fire krakk. Jeg satt gjennom alle, og det var det vanskeligste oppdraget i hele byen.'},
   {id:'K',navn:'Kontoen som sparer skatt',bygg:'ask',figur:'amina',krav:['H'],xp:450,lonn:0,
    tema:'ASK, IPS, BSU, aksjeskatt',
-   mal:'Amina på ASK-KONTORET har fem sparere som står i feil konto.',
-   kron:'Amina viste meg at kontotypen kan være verdt mer enn fondsvalget.'},
+   mal:'Amina på ASK-KONTORET har fem sparere som trenger riktig konto.',
+   kron:'Amina viste meg at kontoen avgjør når skatten kommer, ikke om den kommer.'},
   {id:'L',navn:'Nøkkelen til boligen',bygg:'megler',figur:'bente',krav:['E','G'],xp:500,lonn:0,
    tema:'egenkapital, gjeldsgrad, stresstest',
    mal:'Bente på MEGLERKONTORET vil selge deg noe du ikke får lån til. Finn taket ditt selv.',
@@ -2390,8 +2391,23 @@ const U={                         // små byggeklosser
       r.forEach((c,i)=>x.appendChild(U.el('td',i===0?null:tallcelle(c)?'n':/^(<[^>]*>)*[−-]?\d/.test(String(c))?'t h':'t',c))); tb.appendChild(x); });
     t.appendChild(tb); return t;
   },
-  tips(html){ return U.el('div','tips',html); }
+  tips(html){ return U.el('div','tips',html); },
+  // Avrunder tallene så de kan legges sammen: 4 505,6 + 589,6 + 2 888 = 7 983 ble vist som 4 506 + 590 + 2 888.
+  avrund(tall){ const g=tall.map(Math.floor), rest=Math.round(tall.reduce((a,b)=>a+b,0))-g.reduce((a,b)=>a+b,0);
+    tall.map((x,i)=>[x-g[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,rest).forEach(([,i])=>g[i]++); return g; },
+  // Etter et galt svar: tilbake til det du skal endre, med fokus på første kontroll der.
+  gaaTil(el){ const e=el.querySelector('input,button')||el; el.scrollIntoView({block:'center'}); e.focus({preventScroll:true}); },
+  tilbakeTil(txt,finn){ return U.knapp(txt,()=>U.gaaTil(finn())); },
+  omigjen(id){ return U.knapp('Prøv oppdraget på nytt',()=>aapneMinispill(id,MINI[id])); },
+  // Vis fra toppen av ett kort til bunnen av et annet, og sett fokus på overskriften i det siste.
+  // Er begge for høye for skjermen, vinner det siste: det er der du skal gjøre noe.
+  visFraTil(fra,til){ const topp=fra.getBoundingClientRect().top-12, bunn=til.getBoundingClientRect().bottom+12-spillEl.clientHeight;
+    spillEl.scrollTop+=Math.max(topp,bunn);
+    const h=til.querySelector('h3'); h.tabIndex=-1; h.focus({preventScroll:true}); }
 };
+// Satser slik loven skriver dem: 22 %, 7,6 % og 37,84 %, ikke 22,00 %.
+const miniNf=new Intl.NumberFormat('nb-NO',{maximumFractionDigits:2});
+const miniTall=x=>miniNf.format(x), miniPst=x=>miniNf.format(x*100)+' %', miniPp=x=>miniNf.format(x*100)+' prosentpoeng';
 
 // Forklaringen på et galt svar står til du svarer på nytt. Før forsvant den etter 5–7 sekunder,
 // midt i lesingen, og knappen var sperret så den ikke kunne hentes fram igjen.
@@ -2479,59 +2495,41 @@ MINI.A=(v)=>{
     'Du er ansatt med <b>'+kr(brutto)+' i året</b>, altså '+kr(brutto/12)+' i måneden brutto. '+
     'Før du ser slippen: hvor mye tror du havner på konto hver måned, i snitt over året?'));
   let gjett=brutto/12;                 // starter på brutto: det er den feilen oppdraget handler om
-  const sk=U.skyv('gjett','Din gjetning per måned',brutto/12*0.5,brutto/12,500,gjett,
+  // Skyveren begynner i brutto og går nedover i trinn på 500, så verdien den viser, er verdien som brukes.
+  const sk=U.skyv('gjett','Din gjetning per måned',brutto/12-500*38,brutto/12,500,gjett,
     x=>kr(x),x=>gjett=x);
-  const k1=U.kort('STEG 1 — GJETT FØRST',sk);
-  v.appendChild(k1);
-  const svar=U.el('div');
-  v.appendChild(svar);
-
-  v.appendChild(U.fot(U.knapp('Åpne slippen',()=>{
-    svar.innerHTML='';
-    const avvik=Math.abs(gjett-s.netto/12);
-    const rader=[
-      ['Bruttolønn',kr(brutto/12)],
-      ['− minstefradrag (46 %, maks '+kr(SATSER.minstefradragMaks)+')','−'+kr(s.minstefradrag/12)],
-      ['− personfradrag','−'+kr(s.personfradrag/12)],
-      ['= alminnelig inntekt',kr(s.alminneligInntekt/12)],
-      ['Skatt på alminnelig inntekt ('+pst0(SATSER.alminnelig)+')','−'+kr(s.skattAlminnelig/12)],
-      ['Trinnskatt','−'+kr(s.trinnskatt/12)],
-      ['Trygdeavgift ('+pst2(SATSER.trygdeavgift)+')','−'+kr(s.trygdeavgift/12)],
-      ['SUM SKATT','−'+kr(s.sum/12)],
-      ['UTBETALT I SNITT',kr(s.netto/12)]
-    ];
+  const svar=U.el('div'), svar2=U.el('div');
+  const aapne=U.knapp('Åpne slippen',()=>{
+    aapne.disabled=true; sk.querySelectorAll('input,button').forEach(x=>x.disabled=true);
+    const avvik=Math.round(Math.abs(gjett-s.netto/12));
+    const [skAlm,skTrinn,skTrygd]=U.avrund([s.skattAlminnelig/12,s.trinnskatt/12,s.trygdeavgift/12]);
+    const trinn=SATSER.trinn.filter(t=>brutto>t.fra).map(t=>miniPst(t.sats)+' over '+kr(t.fra));
     // Året står for satsene, ikke for kalenderen: et lagret spill kan være kommet til et annet år.
-    svar.appendChild(U.kort('LØNNSSLIPPEN — '+MNDLANG[mnd%12]+', satser for '+SATSER.aar,U.tab(['Post','Per måned, i snitt'],rader),
-      U.tips(gamleSatser()+'Gjennomsnittsskatten din er <b>'+pst2(s.snittsats)+'</b>. '+
-        'Det er ikke det samme som marginalskatten.')));
-    const trekk=s.sum/SATSER.trekkmaaneder;
-    svar.appendChild(U.kort('SLIK KOMMER DET PÅ KONTO',U.tab(['Måned','På konto'],[
-      ['Ti vanlige måneder',kr(brutto/12-trekk)],
-      ['Desember, halvt skattetrekk',kr(brutto/12-trekk/2)],
-      ['Feriemåneden, uten skattetrekk',kr(brutto/12)]
-    ]),U.tips('Skatten trekkes over '+nf1.format(SATSER.trekkmaaneder)+' måneder, så en vanlig måned gir <b>mindre</b> enn snittet. '+
-      'Budsjetter med den. I feriemåneden får du feriepenger i stedet for lønn, minst '+pst1(SATSER.feriepengeSats)+' av det du tjente '+
-      'hos arbeidsgiveren året før. Det første året har du ikke tjent opp noen, og ferie blir trukket i lønna.<br><br>'+
-      '<b>Skattekortet</b> henter arbeidsgiveren selv. Sjekk hos Skatteetaten at inntekten på det stemmer når du begynner i ny jobb.')));
-    svar.appendChild(fasit(avvik<2500,
-      avvik<2500 ? 'Godt truffet. Du bommet med '+kr(avvik)+' i måneden.'
-                 : 'Du bommet med '+kr(avvik)+' i måneden, altså '+kr(avvik*12)+' i året.',
-      'De fleste tenker i brutto fordi det er tallet i arbeidsavtalen. Budsjettet må stå i netto, '+
-      'ellers går det i minus hver måned uten at man forstår hvorfor.'));
-    feilNaa=0;                          // gjetningen skal være en gjetning: den koster ingen stjerne
+    svar.appendChild(U.kort('LØNNSSLIPPEN — '+MNDLANG[mnd%12]+', satser for '+SATSER.aar,
+      // En gjetning er ikke en feil: den koster ingen stjerne og får ikke noe kryss.
+      U.el('div','mlead',avvik<2500 ? '<b>Godt truffet.</b> Du bommet med '+kr(avvik)+' i måneden.'
+        : '<b>Du bommet med '+kr(avvik)+' i måneden.</b> Arbeidsavtalen sier brutto. Budsjettet må stå i netto.'),
+      U.tab(['Post','Per måned, i snitt'],[
+        ['Bruttolønn',kr(brutto/12)],
+        ['− '+pst0(SATSER.alminnelig)+' av '+kr(s.alminneligInntekt/12)+' (lønna minus fradrag, se under)','−'+kr(skAlm)],
+        ['− trinnskatt: '+trinn.join(', ')+' i årslønn','−'+kr(skTrinn)],
+        ['− trygdeavgift: '+miniPst(SATSER.trygdeavgift)+' av hele lønna','−'+kr(skTrygd)],
+        ['<b>= utbetalt i snitt</b>','<b>'+kr(s.netto/12)+'</b>']
+      ]),
+      U.tips(gamleSatser()+'Skatten er til sammen '+kr(s.sum/12)+', altså <b>'+pst1(s.snittsats)+'</b> av lønna i gjennomsnitt.')));
 
     const k2=U.kort('STEG 2 — DEN NESTE TUSENLAPPEN',
-      U.el('div','mlead','Du får 1 000 kr mer i månedslønn. Hvor mye av det havner på konto?'));
+      U.el('div','mlead','Du får 1 000 kr mer i månedslønn. Hvor mye av det havner på konto? Alle satsene du trenger, står i slippen over.'));
     const g=U.el('div','grid2');
     const alt=[
       {t:kr(500),v:500,r:false,f:'Halvparten er marginalskatten helt øverst i systemet. '+
-        'Maks marginalsats på lønn er '+pst2(SATSER.alminnelig+SATSER.trinn[4].sats+SATSER.trygdeavgift)+
+        'Maks marginalsats på lønn er '+miniPst(SATSER.alminnelig+SATSER.trinn[4].sats+SATSER.trygdeavgift)+
         ', og den treffer først over '+kr(SATSER.trinn[4].fra)+'.'},
       {t:kr(Math.round((1-marg)*1000)),v:Math.round((1-marg)*1000),r:true,f:''},
       {t:kr(1000*(1-SATSER.alminnelig)),v:1000*(1-SATSER.alminnelig),r:false,
-       f:'Det ville vært riktig hvis bare de '+pst2(SATSER.alminnelig)+
+       f:'Det ville vært riktig hvis bare de '+miniPst(SATSER.alminnelig)+
          ' på alminnelig inntekt gjaldt. Trinnskatt og trygdeavgift kommer i tillegg.'},
-      {t:kr(1000),v:1000,r:false,f:'Skattefri lønnsøkning finnes ikke.'}
+      {t:kr(1000),v:1000,r:false,f:'Fradragene er alt brukt opp på lønna du har, så hver ny krone skattlegges fullt ut.'}
     ].sort((a,b)=>a.v-b.v);
     alt.forEach(a=>{
       const b=U.el('button','valgkort');
@@ -2539,20 +2537,38 @@ MINI.A=(v)=>{
       b.onclick=()=>{
         if (a.r){
           b.classList.add('valgt'); fjernFeilsvar(g);
-          seier(svar,'A','Riktig. Marginalskatten din er <b>'+pst2(marg)+'</b>, '+
-            'ikke gjennomsnittssatsen på '+pst2(s.snittsats)+'.',
-            'Marginalskatten er '+pst0(SATSER.alminnelig)+' alminnelig skatt + trinnskatt i ditt trinn + '+
-            pst2(SATSER.trygdeavgift)+' trygdeavgift. Den bestemmer hva en ekstravakt eller '+
-            'en lønnsøkning er verdt. Et vanlig fradrag er derimot bare verdt '+pst0(SATSER.alminnelig)+', fordi det trekkes fra i alminnelig inntekt.');
+          const topp=SATSER.trinn.filter(t=>brutto+1000>t.fra).pop();
+          seier(svar2,'A','Riktig. Av den neste tusenlappen går <b>'+miniPst(marg)+'</b> til skatt: '+
+            [SATSER.alminnelig,topp?topp.sats:0,SATSER.trygdeavgift].filter(Boolean).map(miniPst).join(' + ')+'.',
+            'Det kalles <b>marginalskatten</b>. Den er høyere enn gjennomsnittet på '+pst1(s.snittsats)+', fordi fradragene bare hjelper på de første kronene. '+
+            'Den bestemmer hva en ekstravakt eller en lønnsøkning er verdt. Et vanlig fradrag er derimot bare verdt '+
+            pst0(SATSER.alminnelig)+', fordi det trekkes fra i alminnelig inntekt.');
           g.querySelectorAll('button').forEach(x=>{ x.disabled=true; });          // én riktig fasit holder
         } else { b.classList.add('feil'); sfx('feil');
           visFeilsvar(g,U.el('div','tips','<b>Ikke helt.</b> '+a.f)); }
       };
       g.appendChild(b);
     });
-    k2.appendChild(g); svar.appendChild(k2);
-    visNytt(svar);
-  }),U.el('div','fyll')));
+    k2.appendChild(g); svar.append(k2,svar2);
+    svar.appendChild(U.kort('HVOR KOMMER '+kr(s.alminneligInntekt/12)+' FRA?',U.tab(['Post','Per måned, i snitt'],[
+      ['Bruttolønn',kr(brutto/12)],
+      ['− minstefradrag ('+pst0(SATSER.minstefradragSats)+' av lønna, men høyst '+kr(SATSER.minstefradragMaks)+' i året)','−'+kr(s.minstefradrag/12)],
+      ['− personfradrag ('+kr(SATSER.personfradrag)+' i året)','−'+kr(s.personfradrag/12)],
+      ['= alminnelig inntekt',kr(s.alminneligInntekt/12)]
+    ])));
+    const trekk=s.sum/SATSER.trekkmaaneder;
+    svar.appendChild(U.kort('SLIK KOMMER DET PÅ KONTO',U.tab(['Måned','På konto'],[
+      ['Ti vanlige måneder',kr(brutto/12-trekk)],
+      ['Desember, halvt skattetrekk',kr(brutto/12-trekk/2)],
+      ['Feriemåneden, uten skattetrekk',kr(brutto/12)]
+    ]),U.tips('Skatten trekkes over '+miniTall(SATSER.trekkmaaneder)+' måneder, så en vanlig måned gir <b>mindre</b> enn snittet. '+
+      'Budsjetter med den. I feriemåneden får du feriepenger i stedet for lønn, minst '+pst1(SATSER.feriepengeSats)+' av det du tjente '+
+      'hos arbeidsgiveren året før. Det første året har du ikke tjent opp noen, og ferie blir trukket i lønna.<br><br>'+
+      '<b>Skattekortet</b> henter arbeidsgiveren selv. Sjekk hos Skatteetaten at inntekten på det stemmer når du begynner i ny jobb.')));
+    U.visFraTil(svar.firstChild,k2);
+  });
+  v.appendChild(U.kort('STEG 1 — GJETT FØRST',sk,U.fot(aapne)));
+  v.appendChild(svar);
 };
 
 // ---------------------------------------------------------------- B
@@ -2578,7 +2594,7 @@ MINI.B=(v)=>{
   v.appendChild(U.hode('OPPDRAG B','Budsjettet som holder',
     'Du har <b>'+kr(netto)+'</b> netto i måneden. '+kr(maaSum)+' er låst. Det må du bare betale. '+
     'Resten er valgfritt, og hvert valg gir livskvalitet. '+
-    '<b>Klar oppgaven:</b> spar minst '+Math.round(MAAL_SPAR*100)+' % av netto '+
+    '<b>Klar oppgaven:</b> spar minst '+Math.round(MAAL_SPAR*100)+' % av netto, altså '+kr(netto*MAAL_SPAR)+', '+
     'OG få minst '+MAAL_Q+' livskvalitetspoeng. Det er ikke å kutte alt.'));
 
   const maaK=U.kort('LÅST — MÅ BETALES',
@@ -2622,16 +2638,15 @@ MINI.B=(v)=>{
       kr(spar)+' — '+nf1.format(andel*100)+' % '+(andel>=MAAL_SPAR?'✓':'(mål '+Math.round(MAAL_SPAR*100)+' %)')));
     status.appendChild(bar('Livskvalitet',q,MAAL_Q*1.5,
       q>=MAAL_Q?'var(--gull)':'var(--dim)', q+' poeng '+(q>=MAAL_Q?'✓':'(mål '+MAAL_Q+')')));
-    status.appendChild(U.tips('Valgfrie utgifter: <b>'+kr(kanSum)+'</b>. '+
-      'Sparing er det som er igjen, men i praksis må den trekkes <i>først</i>, '+
-      'ellers blir den alltid null.'));
+    status.appendChild(U.tips(kr(netto)+' i lønn − '+kr(maaSum)+' låst − <b>'+kr(kanSum)+'</b> valgfritt = <b>'+kr(spar)+'</b> til sparing.'));
     const ok=andel>=MAAL_SPAR && q>=MAAL_Q;
     if (ok && !svar.dataset.lost){
       svar.dataset.lost='1';
       const opt=beste();
+      brikker.querySelectorAll('button').forEach(x=>x.disabled=true);      // ellers står fasiten igjen med gamle tall
       seier(svar,'B','Budsjettet holder: '+kr(spar)+' spart ('+nf1.format(andel*100)+' %) '+
         'og '+q+' livskvalitetspoeng.',
-        'Det finnes flere løsninger. Den beste kombinasjonen ga '+opt.q+' poeng med '+
+        'Det finnes flere løsninger. Den beste gir '+opt.q+' poeng og fortsatt minst '+
         Math.round(MAAL_SPAR*100)+' % sparing. Bilen er nesten alltid det første som må gå, '+
         'fordi den koster '+kr(3800)+' for 5 poeng, mens ferie koster '+kr(1500)+' for de samme 5. '+
         '<br><br>Regelen som gjør dette enkelt i virkeligheten: <b>fast trekk til sparing samme dag '+
@@ -2658,73 +2673,56 @@ MINI.B=(v)=>{
 // Bufferstormen: tolv måneder med uhell. For liten buffer koster renter,
 // for stor koster tapt avkastning. Poenget er at det finnes et midtpunkt.
 MINI.C=(v)=>{
-  const utg=Math.round(utgiftSum());
-  let bufferValg=Math.round(utg*1.5/1000)*1000, laan=0, buf=0, betaltRente=0, logg=[];
-  // (Her sto en lokal `const FORBRUKSRENTE=0.229` som skygget modulkonstanten.
-  //  Fjernet 2026-08-17 — den ville latt oppdrag C beholde gammel rente i det
-  //  stille neste gang satsen endres. Modulnivået leser nå SATSER.)
-  // Tre måneder uten jobb, med dagpenger. Uten dette inneholdt stormen bare
-  // husholdningsuhell på 2 000–16 000 kr, og da bunnet regnskapet ut på ÉN
-  // måneds buffer — altså motsatt av tommelfingerregelen oppdraget lærer bort.
-  // Tremånedersregelen handler om å miste inntekten, så inntektstapet må være
-  // i modellen. Målt: med dette faller totalkostnaden lavest på tre måneder.
-  const PERM_FRA=3, PERM_MND=3;
+  // Faste tall, ikke spillerens: ellers flyttet et kjøp i byen svaret i oppdraget.
+  const utg=Object.values(UTGIFT).reduce((a,b)=>a+b,0);
+  let bufferValg=Math.round(utg*1.5/5000)*5000, laan=0, buf=0, betaltRente=0, logg=[];
+  const forsok=[];                     // hver kjøring: bufferen og hva den kostet
+  // To måneder helt uten inntekt. Uten dette er stormen bare husholdningsuhell på 2 000–16 000 kr, og da
+  // bunner regnskapet ut på ÉN måneds buffer, motsatt av tommelfingerregelen oppdraget lærer bort.
+  // Forrige utgave hadde tre måneder på dagpenger og regnet hele lønnsfallet (9 552 kr) som et hull «du må
+  // dekke selv». Men dagpengene etter skatt (20 465 kr) dekket de faste utgiftene (20 000 kr), så det hullet
+  // fantes ikke. Den som sier opp selv, får derimot ingenting fra Nav de første 18 ukene (ftrl. § 4-10), og da
+  // er hullet hele utgiftssummen. Målt over 400 stormer: medianen av den billigste bufferen er tre måneder.
+  const UTEN_FRA=3, UTEN_MND=2;
   const OPPFYLLING=2500;      // kr/mnd til å bygge bufferen opp igjen eller betale ned lånet
-  const dagpengegrunnlag=Math.min(bruttoAar,SATSER.grunnbelop*SATSER.dagpengeTakG);
-  const lonnNetto=F.lonnsskatt(bruttoAar).netto/12;
-  const dagpengerNetto=F.lonnsskatt(dagpengegrunnlag*SATSER.dagpengesats).netto/12;
-  const inntektsfall=Math.max(0,Math.round(lonnNetto-dagpengerNetto));
 
   v.appendChild(U.hode('OPPDRAG C','Bufferstormen',
-    'De faste utgiftene dine er <b>'+kr(utg)+' i måneden</b>. Gro setter deg gjennom tolv '+
-    'måneder med helt vanlige uhell, og med <b>tre måneder uten jobb</b>, som er den '+
-    'hendelsen folk glemmer når de regner på buffer. Du bestemmer bare én ting på '+
-    'forhånd: hvor stor bufferen skal være. Det du ikke setter i bufferen, ligger i et '+
-    'indeksfond og jobber for deg.'));
+    'De faste utgiftene er <b>'+kr(utg)+' i måneden</b>: husleie, mat, transport og abonnementer. Du sier opp jobben, og '+
+    'den nye lønna kommer først etter <b>to måneder uten jobb</b>. I tillegg kommer noen helt vanlige uhell. '+
+    'Hvor stor buffer må du ha for å komme gjennom året? '+
+    '<b>Klar oppgaven: unngå et lån som varer, uten å ha mer på sparekonto enn du trenger.</b>'));
 
   const sk=U.skyv('buf','Buffer på sparekonto',0,utg*6,5000,bufferValg,
     x=>kr(x)+'  ('+nf1.format(x/utg)+' mnd)',x=>bufferValg=x);
-  v.appendChild(U.kort('VELG BUFFER',sk,
-    U.tips('Tommelfingerregelen er tre måneders utgifter. Den er ikke hentet ut av lufta. '+
-      'Kjør stormen og se hvorfor.<br><br>'+
-      '<b>Én forutsetning som avgjør svaret:</b> du klarer å sette av '+kr(OPPFYLLING)+
-      ' i måneden til å bygge bufferen opp igjen, eller til å betale ned lånet hvis '+
-      'den tok slutt. Resten av overskuddet ditt står i indeksfondet. Kunne du kastet '+
-      'hele overskuddet på et forbrukslån, ville en liten buffer holdt; det er nettopp '+
-      'derfor beløpet står her og ikke skjult i regnestykket.'),
-    U.tab(['Under permitteringen','Per måned'],[
-      ['Lønn etter skatt i dag',kr(lonnNetto)],
-      ['Dagpenger etter skatt ('+pst2(SATSER.dagpengesats)+' av grunnlaget)',kr(dagpengerNetto)],
-      ['<b>Hullet du må dekke selv</b>','<b>'+kr(inntektsfall)+'</b>']
-    ])));
+  const valgK=U.kort('VELG BUFFER',sk,
+    U.tips('Tar bufferen slutt, må du låne resten til '+miniPst(FORBRUKSRENTE)+' rente. Det du ikke setter i bufferen, ligger i et '+
+      'indeksfond.<br><b>Antakelse:</b> i måneder med lønn bruker du '+kr(OPPFYLLING)+' på å betale ned lånet eller fylle opp bufferen.'));
+  v.appendChild(valgK);
 
-  const loggK=U.kort('TOLV MÅNEDER'); const tab=U.el('div'); loggK.appendChild(tab);
+  const loggK=U.kort('TOLV MÅNEDER'); const tab=U.el('div'); loggK.appendChild(tab); loggK.style.display='none';
   const svar=U.el('div');
   const kjor=U.knapp('Kjør stormen',()=>{
     laan=0; betaltRente=0; buf=bufferValg; logg=[];
+    kjor.textContent='Kjør stormen på nytt'; loggK.style.display=''; loggK.style.marginTop='14px';
     const rr=lagRnd(4711);
     for (let i=0;i<12;i++){
-      const permittert = i>=PERM_FRA && i<PERM_FRA+PERM_MND;
-      let rad={m:MND[i],h:permittert?'Permittert — dagpenger':'—',k:0,buf:buf,laan:laan};
-      if (permittert) rad.k+=inntektsfall;
+      const utenLonn = i>=UTEN_FRA && i<UTEN_FRA+UTEN_MND;
+      let rad={m:MND[i],h:utenLonn?'Uten jobb: faste utgifter':'Ingen uhell',k:utenLonn?utg:0,buf:buf,laan:laan};
       if (rr()<0.42){
         const h=UFORUTSETT[Math.floor(rr()*UFORUTSETT.length)];
         const belop=h.min+Math.round(rr()*(h.maks-h.min));
-        rad.h = permittert ? rad.h+' + '+h.t.toLowerCase() : h.t;
+        rad.h = utenLonn ? rad.h+' + '+h.t.toLowerCase() : h.t;
         rad.k+=belop;
       }
       if (rad.k>0){
         if (buf>=rad.k) buf-=rad.k;
         else { laan+=rad.k-buf; buf=0; }
       }
-      // Bufferen fylles opp igjen med OPPFYLLING i måneden — men ikke mens du er
-      // permittert, for da er det ingenting å fylle den med. Beløpet er ikke
-      // hele overskuddet ditt: resten går i indeksfondet, som oppdraget sier i
-      // åpningen. Hvilket beløp det er, avgjør hvor kurven bunner ut, så det
-      // skal STÅ i teksten og ikke ligge skjult i en løkke.
+      // Bufferen fylles opp igjen med OPPFYLLING i måneden, men ikke mens du er uten lønn, for da er det
+      // ingenting å fylle den med. Beløpet avgjør hvor kurven bunner ut, så det STÅR i teksten.
       if (laan>0){ const rente=laan*F.mndFraNominell(FORBRUKSRENTE); laan+=rente; betaltRente+=rente;
-        laan-=Math.min(laan,OPPFYLLING); }
-      else if (!permittert) buf=Math.min(bufferValg,buf+OPPFYLLING);
+        if (!utenLonn) laan-=Math.min(laan,OPPFYLLING); }
+      else if (!utenLonn) buf=Math.min(bufferValg,buf+OPPFYLLING);
       rad.buf=buf; rad.laan=laan; logg.push(rad);
     }
     const laanEtterAaret=laan;
@@ -2734,12 +2732,13 @@ MINI.C=(v)=>{
     let mndTilNull=0, vokser=false;
     while (laan>0.5){
       const rente=laan*F.mndFraNominell(FORBRUKSRENTE); laan+=rente; betaltRente+=rente;
-      laan-=Math.min(laan,2500); mndTilNull++;
+      laan-=Math.min(laan,OPPFYLLING); mndTilNull++;
       if (mndTilNull>600){ vokser=true; break; }
     }
     tab.innerHTML='';
-    tab.appendChild(U.tab(['Mnd','Hendelse','Kostnad','Buffer','Forbruks<wbr>lån'],
-      logg.map(l=>[l.m,l.h,l.k?kr(l.k):'—',kr(l.buf),l.laan>1?kr(l.laan):'—'])));
+    tab.append(U.tab(['Mnd','Hendelse','Kostnad','Buffer','Forbruks<wbr>lån'],
+      logg.map(l=>[l.m,l.h,l.k?kr(l.k):'—',kr(l.buf),l.laan>1?kr(l.laan):'—'])),
+      U.tips('Buffer og lån er slik de står ved slutten av måneden, etter renter og etter at '+kr(OPPFYLLING)+' er satt av.'));
     // Begge sider etter skatt, ellers er de ikke sammenlignbare — oppdrag F sier
     // det selv om nøyaktig dette. Aksjealternativet sto før skatt her, og
     // bufferkostnaden ble dermed overdrevet med realAksjer × aksjeskatt.
@@ -2747,46 +2746,38 @@ MINI.C=(v)=>{
     const bankEtterSkatt=F.realrente(SATSER.innskuddsrente*(1-SATSER.alminnelig),SATSER.kpi);
     const tapt=bufferValg*(aksjeEtterSkatt-bankEtterSkatt);
     svar.innerHTML='';
-    const anbefalt=utg*3;
-    const ok = laanEtterAaret<1 && bufferValg<=utg*4;
-    svar.appendChild(U.kort('REGNSKAPET',U.tab(['Post','Hele regningen'],[
-      ['Lån igjen etter de tolv månedene',laanEtterAaret>1?kr(laanEtterAaret):'0 kr'],
-      ['Måneder til lånet er nedbetalt',
-        vokser?'<b>aldri</b>: renta er større enn avdraget':(mndTilNull?nf0.format(mndTilNull):'—')],
-      ['Renter på forbrukslån, til lånet er ute av verden',
-        betaltRente>0?'−'+(vokser?'over '+kr(betaltRente):kr(betaltRente)):'0 kr'],
-      ['Tapt realavkastning på bufferen, ett år','−'+kr(tapt)],
-      ['SUM KOSTNAD','−'+(vokser?'over '+kr(betaltRente+tapt):kr(betaltRente+tapt))]
-    ]),U.tips('Bufferen koster deg noe uansett: enten i renter du betaler, '+
-      'eller i avkastning du ikke får. Skyv bufferen og kjør om igjen: '+
-      'regnestykket bunner ut rundt <b>'+kr(anbefalt)+'</b>, altså tre måneders utgifter. '+
-      'Det er hele begrunnelsen for tommelfingerregelen, og den kommer av '+
-      'tallene i tabellen, ikke av at noen har sagt det.')));
-    svar.appendChild(fasit(ok,
-      ok ? 'Du kom gjennom tolv måneder, tre av dem uten jobb, '+
-           (logg.some(l=>l.laan>1) ? 'men måtte låne litt på veien. Lånet var borte før året var ute, og bufferen var omtrent så stor som den må være.'
-             : 'uten å låne en krone, med en buffer som ikke var større enn den måtte være.')
-         : (laanEtterAaret>=1
-              ? 'Bufferen tok slutt. Du endte med '+kr(laanEtterAaret)+' i forbrukslån til '+
-                pst2(FORBRUKSRENTE)+', og '+
-                (vokser ? 'avdraget på 2 500 kr i måneden dekker ikke engang renta. '+
-                          'Lånet vokser av seg selv.'
-                        : 'det tar '+nf0.format(mndTilNull)+' måneder å bli kvitt det.')
-              : 'Du kom gjennom, men bufferen var '+nf1.format(bufferValg/utg)+' måneder. '+
-                'Alt over rundt fire måneder ligger og taper kjøpekraft.'),
-      'Bufferen er ikke en investering, og den skal ikke være det. Den er nedsidebeskyttelse: '+
-      'den gjør at et uhell blir en utgift i stedet for et lån. Forskjellen mellom de to er '+
-      pst2(FORBRUKSRENTE)+' i året.<br><br>'+
-      '<b>Og legg merke til hvilken hendelse som bestemte svaret.</b> Tannlegen og '+
-      'vaskemaskinen klarer du med én måneds buffer. Det er de tre månedene uten lønn '+
-      'som krever tre. Dagpengene dekker '+kr(dagpengerNetto)+' av de '+kr(lonnNetto)+
-      ' du er vant til, og hullet på '+kr(inntektsfall)+' i måneden må komme fra deg.<br><br>'+
-      '<b>Er du fersk i jobb?</b> Dagpenger krever at du har tjent minst '+kr(SATSER.grunnbelop*SATSER.dagpengeMinsteG)+
-      ' det siste året. Har du ikke det, får du som regel ingenting, og da er tre måneders utgifter et minimum.'+
-      (ok?'':'<br><br>Prøv igjen med en annen buffer. Knappen står der fortsatt.')));
-    if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'C',
-      'Tolv måneder, tre uten jobb, '+(logg.some(l=>l.laan>1)?'og lånet er borte.':'ingen lån.'),'Nå kan du gå videre, men kom gjerne '+
-      'tilbake og prøv en buffer på null, bare for å se hva som skjer.'); }
+    const ok = laanEtterAaret<1 && bufferValg<=utg*4, laante=logg.some(l=>l.laan>1);
+    const sum=(vokser?'over ':'')+kr(betaltRente+tapt);
+    if (!forsok.some(f=>f.b===bufferValg)) forsok.push({b:bufferValg,sum});
+    svar.appendChild(U.kort('HVA BUFFEREN KOSTET',U.tab(['Post','Beløp'],[
+      ['Renter på forbrukslån, til lånet er nedbetalt',betaltRente>0?(vokser?'over ':'')+kr(betaltRente):'0 kr'],
+      ['Tapt avkastning på bufferen, ett år: '+kr(bufferValg)+' × '+pst2(aksjeEtterSkatt-bankEtterSkatt)+
+        ' (fond minus sparekonto, etter skatt og prisstigning)',kr(tapt)],
+      ['<b>SUM KOSTNAD</b>','<b>'+sum+'</b>'],
+      ['Måneder til lånet er nedbetalt, etter året',vokser?'<b>aldri</b>: renta er større enn avdraget':(mndTilNull?nf0.format(mndTilNull):'—')]
+    ])));
+    if (forsok.length>1) svar.appendChild(U.kort('FORSØKENE DINE',U.tab(['Buffer','Sum kostnad'],
+      forsok.slice().sort((a,b)=>a.b-b.b).map(f=>[kr(f.b)+' ('+nf1.format(f.b/utg)+' mnd)',f.sum]))));
+    if (!ok){
+      svar.appendChild(fasit(false,
+        laanEtterAaret>=1
+          ? 'Bufferen tok slutt. Ved årsslutt skylder du '+kr(laanEtterAaret)+' i forbrukslån, og '+
+            (vokser ? kr(OPPFYLLING)+' i måneden dekker ikke engang renta.'
+                    : 'det tar '+nf0.format(mndTilNull)+(mndTilNull===1?' måned':' måneder')+' til å bli kvitt det.')
+          : 'Du kom gjennom, men bufferen på '+nf1.format(bufferValg/utg)+' måneder er større enn den må være. '+
+            'Hver krone over det du trenger, taper avkastning.',
+        laanEtterAaret>=1 ? 'Se på månedene uten jobb i tabellen over. Hva må bufferen dekke da, og hva må den ha igjen til uhellene?'
+          : 'Se på det laveste tallet i kolonnen «Buffer». Så mye ble aldri brukt.'));
+      svar.appendChild(U.fot(U.tilbakeTil('Prøv en annen buffer',()=>valgK)));
+    } else seier(svar,'C','Du kom gjennom året, to måneder av det uten lønn, '+
+        (laante ? 'med et lite lån som var borte før året var ute.' : 'uten å låne en krone.'),
+      '<b>Regnestykket bak tommelfingerregelen:</b> to måneder uten lønn er 2 × '+kr(utg)+' = '+kr(2*utg)+
+      '. Legg til uhellene, og du er på rundt <b>tre måneders utgifter</b>. For liten buffer koster renter, for stor koster '+
+      'avkastning, og summen er lavest omtrent der.<br><br>'+
+      '<b>Hvorfor ingenting fra Nav?</b> Sier du opp selv uten rimelig grunn, får du ikke dagpenger de første '+SATSER.dagpengeVentUker+
+      ' ukene. Mister du jobben, kan du få '+miniPst(SATSER.dagpengesats)+' av lønna, men det går uker før første utbetaling, og du må ha tjent minst '+
+      kr(SATSER.grunnbelop*SATSER.dagpengeMinsteG)+' det siste året (eller dobbelt så mye de siste tre).<br><br>'+
+      'Prøv gjerne en buffer på null også, bare for å se hva som skjer.');
     visNytt(svar);
   });
   v.appendChild(U.fot(kjor));
@@ -2872,15 +2863,14 @@ MINI.D=(v)=>{
   v.appendChild(U.hode('OPPDRAG D','Rentetrappa',
     '<b>Ada</b> sparer '+kr(ADA)+' i måneden fra hun er 25 til hun er 35, altså i ti år, '+
     'og setter aldri inn en krone mer. <b>Bodil</b> begynner når hun er 35 og sparer helt til 67, '+
-    'altså 32 år. Begge får '+pst2(r)+' realavkastning. '+
-    '<b>Hvor mye må Bodil spare i måneden for å ende likt med Ada?</b><br><br>'+
-    'Gjett før du skyver. De fleste gjetter for høyt, og grunnen til at de gjetter feil '+
-    'er verdt mer enn selve tallet.'));
+    'altså 32 år. Begge får '+miniPst(r)+' avkastning i året, etter at prisstigningen er trukket fra. '+
+    '<b>Hvor mye må Bodil spare i måneden for å ende likt med Ada?</b> Gjett først. Grafen viser Bodil når du har svart.'));
 
   const c=U.graf(250); const k=U.kort('KONTOENE VED 67 ÅR',c);
-  const sk=U.skyv('bodil','Bodils månedsbeløp',500,9000,50,bodil,x=>kr(x),x=>{bodil=x;tegn();});
+  const sk=U.skyv('bodil','Bodils månedsbeløp',500,9000,50,bodil,x=>kr(x),x=>{bodil=x;tegn(false);});
+  const res=U.el('div','tips'); res.style.marginBottom='10px'; k.appendChild(res);
   k.appendChild(sk);
-  const res=U.el('div','tips'); k.appendChild(res);
+  const svarFot=U.fot(U.knapp('Svar',()=>sjekk())); k.appendChild(svarFot);
   v.appendChild(k);
   const svar=U.el('div');
 
@@ -2898,20 +2888,30 @@ MINI.D=(v)=>{
     }
     return d;
   }
-  function tegn(){
+  // Bodils linje kommer først når spilleren har svart. Før sto «Bodil er 1 306 081 kr over» under skyveren
+  // hele tiden, så oppdraget ble løst ved å dra til teksten skiftet.
+  function tegn(vis){
     const a=serie(ADA,ADA_START,ADA_AAR), b=serie(bodil,BODIL_START,SLUTT-BODIL_START);
     linjegraf(c,[
       {n:'Ada — '+kr(ADA)+'/mnd i 10 år',d:a,f:'#2fbf7a',fyll:'rgba(47,191,122,.10)'},
-      {n:'Bodil — '+kr(bodil)+'/mnd i 32 år',d:b,f:'#f0b429'}
-    ],{fyll:true,x0:ADA_START,xmerke:'alder'});
+      vis?{n:'Bodil — '+kr(bodil)+'/mnd i 32 år',d:b,f:'#f0b429'}:null
+    ].filter(Boolean),{fyll:true,x0:ADA_START,xmerke:'alder'});
     const ab=a[a.length-1], bb=b[b.length-1];
     const innA=ADA*12*ADA_AAR, innB=bodil*12*(SLUTT-BODIL_START);
-    res.innerHTML='Ada ender med <b>'+kr(ab)+'</b> etter å ha satt inn '+kr(innA)+'. '+
-      'Bodil ender med <b>'+kr(bb)+'</b> etter å ha satt inn '+kr(innB)+'. '+
-      (Math.abs(bb-ab)/ab<0.03 ? '<span class="pill g">likt</span>'
-        : bb<ab ? '<span class="pill r">Bodil mangler '+kr(ab-bb)+'</span>'
-                : '<span class="pill y">Bodil er '+kr(bb-ab)+' over</span>');
-    if (Math.abs(bb-ab)/ab<0.03 && !svar.dataset.lost){
+    res.innerHTML='Ada ender med <b>'+kr(ab)+'</b> etter å ha satt inn '+kr(innA)+'.'+
+      (vis?' Bodil ender med <b>'+kr(bb)+'</b> etter å ha satt inn '+kr(innB)+'.':'');
+    return {ab,bb,innA,innB};
+  }
+  function sjekk(){
+    const {ab,bb,innA,innB}=tegn(true);
+    if (Math.abs(bb-ab)/ab>=0.03){
+      sfx('feil');
+      visFeilsvar(svarFot,U.tips('<b>'+(bb>ab?'For mye.':'For lite.')+'</b> Med '+kr(bodil)+' i måneden ender Bodil '+kr(Math.abs(bb-ab))+
+        (bb>ab?' over':' under')+' Ada. Dobbelt så mye i måneden gir dobbelt så mye til slutt, så du kan regne deg fram.'));
+      return;
+    }
+    fjernFeilsvar(svarFot);
+    if (!svar.dataset.lost){
       svar.dataset.lost='1';
       // Den ærlige fasiten: Bodil klarer det med et LAVERE månedsbeløp, men hun må
       // sette inn langt mer til sammen. Det er der lærdommen ligger — ikke i et
@@ -2920,8 +2920,7 @@ MINI.D=(v)=>{
       const likt32=F.sluttverdiSerie(ADA,F.mndRente(r),(SLUTT-BODIL_START)*12,true);
       svar.appendChild(fasit(true,'Der var den: <b>'+kr(bodil)+' i måneden</b> for Bodil, '+
         'mot Adas '+kr(ADA)+'.',
-        'Legg merke til hva som faktisk skjedde: Bodil kommer dit med et <b>lavere</b> '+
-        'månedsbeløp: trettito år er lang tid, og hennes egne penger rekker å vokse også. '+
+        'Bodil trenger et lavere månedsbeløp, for hun sparer i 32 år og ikke 10. '+
         'Men se på hva de to har satt inn av <i>egne</i> penger:<br><br>'+
         '· Ada: '+kr(innA)+'<br>'+
         '· Bodil: '+kr(innB)+', <b>'+nf1.format(innB/innA)+' ganger så mye</b><br><br>'+
@@ -2936,12 +2935,13 @@ MINI.D=(v)=>{
       seier(svar,'D','','',0);
     }
   }
-  v.appendChild(svar); tegn();
+  v.appendChild(svar); tegn(false);
   v.appendChild(U.kort('OG FOR DIN DEL',
     U.tips('Skal du ha <b>3 millioner i dagens kroner</b> når du er 67, og du er 30 nå, '+
       'må du spare <b>'+kr(F.sparebehov(3e6,portefolje,F.mndRente(r),37*12,true))+
-      ' i måneden</b> med '+pst2(r)+' realavkastning. Venter du til 40, er tallet '+
-      kr(F.sparebehov(3e6,portefolje,F.mndRente(r),27*12,true))+'.')));
+      ' i måneden</b> med '+miniPst(r)+' realavkastning. Venter du til 40, er tallet '+
+      kr(F.sparebehov(3e6,portefolje,F.mndRente(r),27*12,true))+'.'+
+      (portefolje>0?' Da er de '+kr(portefolje)+' du alt har i fond, regnet med.':''))));
 };
 
 // ---------------------------------------------------------------- E
@@ -2957,20 +2957,22 @@ MINI.E=(v)=>{
     {n:'Studielån',   b:38000,r:SATSER.studielaansrente,min:0.010}
   ];
   const BETALING=13000;
+  const minste=LAAN.map(l=>Math.round(Math.max(l.b*(1+F.mndFraNominell(l.r))*l.min,300)));   // samme regel som i simuler()
   // Startrekkefølgen er bevisst IKKE den riktige. Er den det, løses oppdraget
   // ved å trykke «Kjør» én gang uten å ha tenkt.
   let rekke=[3,2,1,0];
 
   v.appendChild(U.hode('OPPDRAG E','Gjeldsraset',
     'Fire lån, til sammen <b>'+kr(LAAN.reduce((a,b)=>a+b.b,0))+'</b>. '+
-    'Du har <b>'+kr(BETALING)+' i måneden</b> til gjeld. Minstebeløpet må betales på alle fire, '+
-    'resten går til <i>ett</i> lån av gangen. Du bestemmer rekkefølgen. '+
+    'Du har <b>'+kr(BETALING)+' i måneden</b> til gjeld. Minstebeløpene må betales på alle fire, '+
+    'til sammen '+kr(minste.reduce((a,b)=>a+b,0))+' den første måneden. De siste '+kr(BETALING-minste.reduce((a,b)=>a+b,0))+
+    ' går til det <i>øverste</i> lånet på lista, og videre nedover når det er borte. Du bestemmer rekkefølgen. '+
     'Rolf mener det er «omtrent det samme». Det er det ikke.'));
 
   const liste=U.el('div');
   const k=U.kort('DIN REKKEFØLGE — klikk en rad for å flytte den opp',liste);
-  v.appendChild(k);
-  const res=U.el('div'); v.appendChild(res);
+  k.appendChild(U.tips('Lånene og rentene er eksempler. Bare studielånsrenta er dagens faktiske.'));
+  const knappRad=U.el('div'), res=U.el('div'); v.append(k,knappRad,res);
 
   function simuler(ordre){
     const s=LAAN.map(l=>({...l}));
@@ -2998,16 +3000,15 @@ MINI.E=(v)=>{
       const l=LAAN[li];
       const row=U.el('button','brikke');   // knapp, ikke div: må kunne nås med Tab
       row.style.width='100%'; row.style.justifyContent='space-between';
-      row.innerHTML='<span><b>'+(pos+1)+'.</b> '+l.n+'</span>'+
-        '<span class="kr">'+kr(l.b)+'</span>'+
-        '<span class="pill '+(l.r>0.15?'r':l.r>0.08?'y':'g')+'">'+pst2(l.r)+'</span>';
+      row.innerHTML='<span style="flex:1;text-align:left"><b>'+(pos+1)+'.</b> '+l.n+'<br><small style="font-weight:400">minst '+kr(minste[li])+' i måneden</small></span>'+
+        '<span class="kr">'+kr(l.b)+'</span><span class="pill poeng">'+pst2(l.r)+' rente</span>';   // et merke for god og dårlig her ville vært svaret
       row.onclick=()=>{ if (pos>0){ const t=rekke[pos-1]; rekke[pos-1]=rekke[pos]; rekke[pos]=t;
         sfx('klikk'); tegn(); } };
       liste.appendChild(row);
     });
   }
   tegn();
-  v.appendChild(U.fot(U.knapp('Kjør nedbetalingen',()=>{
+  knappRad.appendChild(U.fot(U.knapp('Kjør nedbetalingen',()=>{
     const min=simuler(rekke);
     const beste=simuler([...LAAN.keys()].sort((a,b)=>LAAN[b].r-LAAN[a].r));
     const snoball=simuler([...LAAN.keys()].sort((a,b)=>LAAN[a].b-LAAN[b].b));
@@ -3018,21 +3019,20 @@ MINI.E=(v)=>{
       ['Dyreste rente først (rasmetoden)',beste.mnd,kr(beste.renter)],
       ['Minste lån først (snøballmetoden)',snoball.mnd,kr(snoball.renter)],
       ['Billigste rente først',verst.mnd,kr(verst.renter)]
-    ]),U.tips('Alle fire betaler samme beløp hver måned. Den eneste forskjellen er rekkefølgen.')));
+    ]),U.tips('Alle strategiene betaler '+kr(BETALING)+' hver måned. Den eneste forskjellen er rekkefølgen.')));
     const ok=min.renter<=beste.renter*1.02;
     res.appendChild(fasit(ok,
       ok?'Optimalt. Du sparte '+kr(verst.renter-min.renter)+' mot den dårligste rekkefølgen.'
         :'Din rekkefølge koster '+kr(min.renter-beste.renter)+' mer enn nødvendig.',
-      '<b>Dyreste rente først</b> er alltid matematisk best, fordi renta er prisen på tid og '+
-      'du fjerner den dyreste tiden først. Snøballmetoden, altså minste lån først, gir raskere '+
-      'seiersfølelse og fungerer for mange i praksis, men koster '+
-      kr(snoball.renter-beste.renter)+' her.<br><br>'+
-      'Legg merke til noe annet: å betale ned kredittkortet til '+pst2(LAAN[0].r)+' er en '+
-      '<b>garantert</b> avkastning. Etter rentefradraget er den '+
-      pst2(LAAN[0].r*(1-SATSER.rentefradrag))+', og for å slå den i et aksjefond må du '+
-      'tjene '+pst2(LAAN[0].r*(1-SATSER.rentefradrag)/(1-SATSER.aksjeskatt))+' før skatt, '+
-      'hvert år, uten å bomme. Derfor kommer dyr gjeld før sparing, helt ned til renta er '+
-      'lavere enn det du realistisk kan forvente å tjene.'));
+      !ok ? 'Hvilket lån koster mest for hver tusenlapp du skylder?'
+      : '<b>Dyreste rente først</b> gir lavest rentesum, fordi hver krone da fjerner den dyreste renta. '+
+      'Å ta minste lån først gir raskere seiersfølelse og fungerer for mange, men koster '+
+      kr(snoball.renter-beste.renter)+' ekstra her.<br><br>'+
+      'Å betale ned kredittkortet til '+pst2(LAAN[0].r)+' er en <b>garantert</b> avkastning. Rentefradraget gir '+
+      pst0(SATSER.rentefradrag)+' tilbake, så den er '+pst2(LAAN[0].r)+' × '+miniTall(1-SATSER.rentefradrag)+' = '+
+      pst2(LAAN[0].r*(1-SATSER.rentefradrag))+' etter skatt. For å slå den i et aksjefond må du tjene '+
+      pst2(LAAN[0].r*(1-SATSER.rentefradrag)/(1-SATSER.aksjeskatt))+' før skatt, hvert år. Derfor kommer dyr gjeld før sparing.'));
+    if (!ok) res.appendChild(U.fot(U.tilbakeTil('Endre rekkefølgen',()=>liste)));
     if (ok && !res.dataset.lost){ res.dataset.lost='1'; seier(res,'E','','',0); }
     visNytt(res);
   }),U.el('div','fyll')));
@@ -3047,15 +3047,15 @@ MINI.F=(v)=>{
   // oppdraget som handler om realavkastning etter skatt.
   const STED=[
     {n:'Under madrassen',brutto:0,skatt:'ingen',
-     forkl:'Ingen rente, ingen risiko, ingen kjøpekraft igjen.'},
+     forkl:'Ingen rente og ingen kurssvingninger.'},
     {n:'Sparekonto',brutto:SATSER.innskuddsrente,skatt:'lopende',
-     forkl:pst2(SATSER.innskuddsrente)+' rente, beskattet '+pst2(SATSER.alminnelig)+
+     forkl:miniPst(SATSER.innskuddsrente)+' rente, beskattet '+miniPst(SATSER.alminnelig)+
        ' hvert år etter hvert som den påløper.'},
-    {n:'Rentefond',brutto:SATSER.realObligasjoner+SATSER.kpi,skatt:'uttak22',
-     forkl:'Historisk '+pst2(SATSER.realObligasjoner)+' realt. Avkastningen er '+
-       'renteinntekt: '+pst2(SATSER.alminnelig)+' skatt, men først ved uttak.'},
-    {n:'Globalt indeksfond',brutto:SATSER.realAksjer+SATSER.kpi,skatt:'uttak3784',
-     forkl:'Historisk '+pst2(SATSER.realAksjer)+' realt. '+pst2(SATSER.aksjeskatt)+
+    {n:'Rentefond',brutto:F.nominell(SATSER.realObligasjoner,SATSER.kpi),skatt:'uttak22',
+     forkl:'Historisk '+miniPst(SATSER.realObligasjoner)+' over prisstigningen. Avkastningen er '+
+       'renteinntekt: '+miniPst(SATSER.alminnelig)+' skatt, men først ved uttak.'},
+    {n:'Globalt indeksfond',brutto:F.nominell(SATSER.realAksjer,SATSER.kpi),skatt:'uttak3784',
+     forkl:'Historisk '+miniPst(SATSER.realAksjer)+' over prisstigningen. '+miniPst(SATSER.aksjeskatt)+
        ' skatt på gevinsten ved uttak. Svinger mye underveis.'}
   ];
   // Effektiv årlig avkastning ETTER skatt, slik den skal sammenlignes
@@ -3071,7 +3071,7 @@ MINI.F=(v)=>{
   v.appendChild(U.hode('OPPDRAG F','Inflasjonstyven',
     'Ingrid husker da kaffen kostet 12 kroner. I dag koster den <b>'+kr(KAFFE)+'</b>. '+
     'Du har <b>'+kr(START)+'</b> og skal ikke bruke dem før om '+AAR+' år. '+
-    'Prisene stiger med '+pst2(SATSER.kpi)+' i året. <b>Hvor legger du dem?</b>'));
+    'Prisene stiger med '+miniPst(SATSER.kpi)+' i året. <b>Hvor legger du dem?</b>'));
 
   const g=U.el('div','grid2');
   const c=U.graf(240);
@@ -3079,13 +3079,13 @@ MINI.F=(v)=>{
   STED.forEach((s,i)=>{
     const b=U.el('button','valgkort');
     b.innerHTML='<div class="vt">'+s.n+'</div><div class="vd">'+
-      pst2(s.brutto)+' nominelt i året<br>'+s.forkl+'</div>';
+      pst2(s.brutto)+' i året før skatt<br>'+s.forkl+'</div>';
     b.onclick=()=>{ valgt=i; [...g.children].forEach(x=>x.classList.remove('valgt'));
       b.classList.add('valgt'); sfx('klikk'); tegn(); };
     g.appendChild(b);
   });
   v.appendChild(U.kort('FIRE STEDER Å LEGGE PENGENE',g));
-  v.appendChild(U.kort('KJØPEKRAFT I DAGENS KRONER',c,res));
+  v.appendChild(U.kort('KRONENE DINE MOT PRISENE, '+AAR+' ÅR FRAM',c,res));
 
   function tegn(){
     const serier=[], k=[];
@@ -3093,9 +3093,9 @@ MINI.F=(v)=>{
     // «hva du trenger for å kjøpe det samme» — inflasjonslinja
     serier.push({n:'Så mye trengs for å kjøpe det samme',d:k,f:'#e0524f',stiplet:true});
     STED.forEach((s,i)=>{
-      if (valgt!==-1 && i!==valgt) return;
+      if (i!==valgt) return;                          // før du har valgt, vises bare prisene: de fire linjene ER svaret
       const d=[]; for (let a=0;a<=AAR;a++) d.push(F.sluttverdi(START,etterSkatt(s),a));
-      serier.push({n:s.n+' (kroner)',d,f:i===3?'#2fbf7a':i===2?'#4aa3df':i===1?'#f0b429':'#9aa8b8'});
+      serier.push({n:s.n+', etter skatt',d,f:i===3?'#2fbf7a':i===2?'#4aa3df':i===1?'#f0b429':'#9aa8b8'});
     });
     linjegraf(c,serier,{x0:0,xmerke:'år'});
     if (valgt===-1){ res.innerHTML=''; return; }
@@ -3108,34 +3108,31 @@ MINI.F=(v)=>{
     const rr=F.realrente(ns,SATSER.kpi);
     res.innerHTML='';
     res.appendChild(U.tab(['Etter '+AAR+' år','Verdi'],[
-      ['Nominell avkastning per år, før skatt',pst2(s.brutto)],
-      ['Beløp før skatt',kr(forSkatt)],
-      ['Skatt',forSkatt>nom?'−'+kr(forSkatt-nom):'0 kr'],
-      ['<b>Beløp etter skatt</b>','<b>'+kr(nom)+'</b>'],
-      ['Samme beløp i dagens kjøpekraft',kr(real)],
-      ['<b>Realrente etter skatt, per år</b>','<b>'+(rr<0?'−':'')+pst2(Math.abs(rr))+'</b>'],
-      ['Kaffekopper du kunne kjøpt i dag',nf0.format(kaffeNaa)],
-      ['Kaffekopper du kan kjøpe da',nf0.format(kaffeSen)]
+      [kr(START)+' med '+pst2(s.brutto)+' i året',kr(forSkatt)],
+      // Skatten på sparekontoen tas hvert år, så differansen er mer enn skatten: den er også renta på den.
+      [s.skatt==='lopende'?'− skatt hvert år, og rentene du mister på den':'− skatt ved uttak',forSkatt>nom?'−'+kr(Math.round(forSkatt)-Math.round(nom)):'0 kr'],
+      ['<b>= beløp etter skatt</b>','<b>'+kr(nom)+'</b>'],
+      ['Verdt i dagens penger: delt på '+nf2.format(F.prisFram(1,SATSER.kpi,AAR))+', som prisene har steget med',kr(real)],
+      ['<b>Realrente etter skatt</b> (vekst i kjøpekraft per år)','<b>'+(rr<0?'−':'')+pst2(Math.abs(rr))+'</b>'],
+      ['Kaffekopper i dag, til '+kr(KAFFE),nf0.format(kaffeNaa)],
+      ['Kaffekopper om '+AAR+' år, til '+kr(F.prisFram(KAFFE,SATSER.kpi,AAR)),nf0.format(kaffeSen)]
     ]));
     const ok = rr>0.004;
     res.appendChild(fasit(ok,
       ok?'Kjøpekraften holdt. Du kan kjøpe '+nf0.format(kaffeSen-kaffeNaa)+' flere kopper enn i dag.'
-        :'Kjøpekraften forsvant. Du har flere kroner, men kan kjøpe '+
+        :'Kjøpekraften forsvant. Du har '+(nom>START+1?'flere':'like mange')+' kroner, men kan kjøpe '+
           nf0.format(kaffeNaa-kaffeSen)+' <b>færre</b> kopper.',
-      'Alle fire kolonnene over er <b>etter skatt</b>, ellers er de ikke sammenlignbare. '+
-      'Legg merke til at sparekontoen beskattes hvert år etter hvert som renten påløper, '+
-      'mens fondene først beskattes når du tar pengene ut, og at utsettelsen alene er '+
-      'verdt noe.<br><br>'+
-      'Realrenten regnes ikke som «rente minus inflasjon». Det er en tilnærming som blir feil '+
-      'når tallene blir store. Riktig formel er <b>(1+r)/(1+i) − 1</b>. '+
-      'For sparekonto etter skatt høsten 2026: '+
-      '(1+'+pst2(SATSER.innskuddsrente*(1-SATSER.alminnelig))+')/(1+'+pst2(SATSER.kpi)+') − 1 = '+
+      !ok ? 'Pengene må vokse raskere enn prisene, også etter skatt. Velg et annet sted.'
+      : 'Realrenten er ikke «rente minus prisstigning». Det er en tilnærming. Riktig er <b>(1+r)/(1+i) − 1</b>. '+
+      'For sparekontoen, med tallene fra '+isoMaaned(SATSER.kpiMaaned)+' og etter skatt: '+
+      '(1 + '+pst2(SATSER.innskuddsrente*(1-SATSER.alminnelig))+')/(1 + '+miniPst(SATSER.kpi)+') − 1 = '+
       (F.realrente(SATSER.innskuddsrente*(1-SATSER.alminnelig),SATSER.kpi)<0?'−':'')+
       pst2(Math.abs(F.realrente(SATSER.innskuddsrente*(1-SATSER.alminnelig),SATSER.kpi)))+
       ' i året.<br><br>Det betyr ikke at sparekonto er dumt. Bufferen <i>skal</i> ligge der, '+
-      'fordi den skal være trygg og tilgjengelig, ikke fordi den skal vokse. '+
-      'Feilen er å ha <i>langsiktige</i> penger der.'));
+      'fordi den skal være trygg og tilgjengelig. Feilen er å ha <i>langsiktige</i> penger der. '+
+      'Fondene har vært bedre historisk, men de svinger, og historien er ingen garanti.'));
     if (ok && !res.dataset.lost){ res.dataset.lost='1'; seier(res,'F','','',0); }
+    visNytt(res);
   }
   tegn();
 };
@@ -3166,9 +3163,9 @@ MINI.G=(v)=>{
   const andel=[90,10,20];
   v.appendChild(U.hode('OPPDRAG G','Kurven som lurer',
     'Tre sparemål, samme person, tre horisonter. Velg aksjeandel for hvert. '+
-    'Tobias kjører <b>1 200 utfall</b> per mål og viser <b>medianen</b> og '+
-    '<b>5.-persentilen</b>, altså beløpet du får minst av i 95 av 100 utfall.<br><br>'+
-    '<b>Kravene er ikke like for de tre.</b> Det er hele saken.'));
+    'Tobias kjører <b>1 200 utfall</b> per mål. Du ser <b>medianen</b> (det midterste utfallet) og '+
+    'beløpet du får <b>minst i 95 av 100 utfall</b>. Alt er i dagens kroner.<br><br>'+
+    '<b>Klar oppgaven: få begge kravene til å holde for alle tre.</b> Kravene er ikke like.'));
 
   const kort=MAAL.map((m,i)=>{
     const k=U.kort(m.n.toUpperCase()+' — '+m.aar+' ÅR');
@@ -3210,7 +3207,7 @@ MINI.G=(v)=>{
       kort[i].ut.innerHTML='';
       kort[i].ut.appendChild(U.tab(['Utfall','Verdi'],[
         ['Forventet realavkastning',pst2(s.avk)+' i året'],
-        ['Svingning (standardavvik)',pst2(s.risiko)],
+        ['Svingning i året (standardavvik)',pst2(s.risiko)],
         ['Median (krav '+kr(m.medianMin)+')',kr(s.median)+merke(medOk)],
         ['I 95 av 100 utfall minst (krav '+kr(m.p5Min)+')',kr(s.p5)+merke(p5Ok)],
         ['I 5 av 100 utfall over',kr(s.p95)],
@@ -3219,11 +3216,11 @@ MINI.G=(v)=>{
     });
     if (alleOk && !svar.dataset.lost){
       svar.dataset.lost='1';
-      svar.appendChild(fasit(true,'Alle tre målene står trygt: '+
+      svar.appendChild(fasit(true,'Alle seks kravene holder: '+
         andel.map((a,i)=>MAAL[i].aar+' år → '+a+' % aksjer').join(' · '),
         '<b>Horisonten bestemmer, ikke magefølelsen.</b> Kort horisont tåler ikke svingning, '+
         'fordi du ikke har tid til å hente inn et fall, og et fall på 50 % krever '+
-        pst2(F.hentInn(0.5))+' oppgang for å komme tilbake. Lang horisont tåler svingning godt, '+
+        pst0(F.hentInn(0.5))+' oppgang for å komme tilbake. Lang horisont tåler svingning godt, '+
         'og der er den <i>virkelige</i> risikoen at pengene ligger for trygt og taper kjøpekraft.<br><br>'+
         'Merk at simuleringen er en modell, ikke en spådom. Den bruker historisk avkastning og '+
         'historisk volatilitet, og virkeligheten har fete haler: de virkelig dårlige årene er '+
@@ -3259,12 +3256,12 @@ MINI.H=(v)=>{
 
   v.appendChild(U.hode('OPPDRAG H','Ikke alt i én kurv',
     'Du har <b>'+kr(START)+'</b> og seks steder å legge dem: fem sektorer og ett globalt '+
-    'indeksfond. Fem år går, ett år per runde, og hvert år rammes én sektor hardt. '+
+    'indeksfond som eier litt av alle fem. Fem år går, ett år per runde, og hvert år får én sektor et sjokk. '+
     'Mellom årene kan du flytte. To skyggeporteføljer følger med: '+
     '<b>alt i teknologi</b> og <b>alt i indeksfondet</b>. '+
     '<b>Klar oppgaven: kom gjennom alle fem årene uten å ha mer enn 40 % i én enkelt sektor.</b>'));
 
-  const vk=U.kort('FORDELINGEN — 100 brikker'); const rader=U.el('div');
+  const vk=U.kort('FORDELINGEN — til sammen 100 %'); const rader=U.el('div');
   vk.appendChild(rader); const sum=U.el('div','tips'); vk.appendChild(sum);
   v.appendChild(vk);
   const loggK=U.kort('DE FEM ÅRENE'); const loggT=U.el('div'); loggK.appendChild(loggT);
@@ -3278,9 +3275,9 @@ MINI.H=(v)=>{
     const t=vekt.reduce((a,b)=>a+b,0);
     const maks=Math.max(...vekt.slice(0,5));
     sum.innerHTML='Sum: <b>'+t+' %</b> '+
-      (t===100?'<span class="pill g">ok</span>':'<span class="pill r">må være 100</span>')+
-      ' · største enkeltsektor: <b>'+maks+' %</b>'+
-      (maks<=40?' <span class="pill g">spredt</span>':' <span class="pill y">konsentrert</span>')+
+      (t===100?'<span class="pill g">ok</span>':'<span class="pill r">'+(t<100?'mangler '+(100-t):(t-100)+' for mye')+'</span>')+
+      (t===100?' · største enkeltsektor: <b>'+maks+' %</b>'+
+        (maks<=40?' <span class="pill g">spredt</span>':' <span class="pill y">konsentrert</span>'):'')+
       (maksUnderveis>40?'<br>Du har alt hatt <b>'+maksUnderveis+' % i én sektor</b> et av årene. Trykk «Start på nytt» for å klare oppgaven.':'');
     kjorKnapp.disabled = t!==100 || runde>=5;
   }
@@ -3305,7 +3302,7 @@ MINI.H=(v)=>{
     logg.push({r:runde,ramt:SEKTOR[ramt].n,tap:avk[ramt],
       din:(verdi/forrige-1),verdi,kons:skygge.konsentrert,ind:skygge.indeks});
     loggT.innerHTML='';
-    loggT.appendChild(U.tab(['År','Hardest rammet','Sektorens år','Din endring','Din verdi','Alt i teknologi','Alt i indeks'],
+    loggT.appendChild(U.tab(['År','Sektor med sjokk','Sektorens år','Din endring','Din verdi','Alt i teknologi','Alt i indeks'],
       logg.map(l=>[l.r,l.ramt,(l.tap>=0?'+':'−')+nf0.format(Math.abs(l.tap)*100)+' %',
         (l.din>=0?'+':'−')+nf1.format(Math.abs(l.din)*100)+' %',kr(l.verdi),
         kr(l.kons),kr(l.ind)])));
@@ -3356,16 +3353,15 @@ MINI.H=(v)=>{
     const din=fordeling(vekt,NP), tek=fordeling([0,0,0,100,0,0],NP),
           ind=fordeling([0,0,0,0,0,100],NP);
     svar.appendChild(U.kort('OG '+nf0.format(NP)+' ANDRE FEMÅRSPERIODER MED SAMME FORDELING',
-      U.tab(['Fordeling','Median','I 5 av 100 under','I 5 av 100 over','Svingning'],[
-        ['<b>Din</b>','<b>'+kr(din.median)+'</b>','<b>'+kr(din.p5)+'</b>',kr(din.p95),kr(din.std)],
+      U.tab(['Fordeling','Median','I 5 av 100 under','I 5 av 100 over','Svingning (standardavvik)'],[
+        ['<b>Din, slik den sto i år 5</b>','<b>'+kr(din.median)+'</b>','<b>'+kr(din.p5)+'</b>',kr(din.p95),kr(din.std)],
         ['Alt i teknologi',kr(tek.median),kr(tek.p5),kr(tek.p95),kr(tek.std)],
         ['Alt i globalt indeksfond',kr(ind.median),kr(ind.p5),kr(ind.p95),kr(ind.std)]
       ]),
-      U.tips('<b>Se på hvilken kolonne som endrer seg.</b> Medianen er nesten den '+
-        'samme for alle tre: i denne modellen har hver sektor samme forventede '+
-        'avkastning, så spredning gir deg ikke mer. Det den gir deg, står i de to '+
-        'siste kolonnene: nedsiden og svingningen. Alt i teknologi kan gi '+
-        kr(tek.p95)+', og det er nettopp derfor det også kan gi '+kr(tek.p5)+'.')));
+      U.tips('<b>Se på «I 5 av 100 under».</b> Hver sektor har samme forventede avkastning i denne modellen, så spredning '+
+        'gir ikke høyere gjennomsnitt. Den gir mindre svingning, og dermed et bedre dårlig utfall: '+kr(ind.p5)+' mot '+kr(tek.p5)+
+        '. Prisen er at det beste utfallet også blir mindre: '+kr(ind.p95)+' mot '+kr(tek.p95)+'.<br><br>'+
+        'Tallene i modellen er anslag: markedet gir 9 % i snitt, hver sektor svinger 16 % for seg selv, og sjokket tar 20 til 45 prosentpoeng.')));
     const r1=F.porteføljerisiko(1,0.35,0.25), r5=F.porteføljerisiko(5,0.35,0.25),
           r30=F.porteføljerisiko(30,0.35,0.25), rInf=Math.sqrt(0.35*0.35*0.25);
     svar.appendChild(fasit(ok,
@@ -3373,29 +3369,25 @@ MINI.H=(v)=>{
          kr(din.p5)+' mot '+kr(tek.p5)+' for den som satset alt på én.'
         :'Du hadde '+maks+' % i én sektor. Se på kolonnen «I 5 av 100 under» i tabellen over. '+
          'Det er det konsentrasjonen koster, uansett hvordan disse fem årene gikk.',
-      '<b>Legg merke til én ting i modellen:</b> indeksfondet er ikke noe annet enn de fem '+
-      'sektorene likevektet. Derfor gir «20 % i hver sektor» og «alt i indeksfondet» nøyaktig '+
-      'samme resultat. Indeksfondet <i>er</i> den spredte kurven, ferdig pakket og billigere '+
-      'enn å sette den sammen selv. Det er ikke immunt mot at en sektor faller; det er bare '+
-      'aldri avhengig av at én av dem ikke gjør det.<br><br>'+
-      'Regn på hva spredning faktisk gjør. Med enkeltaksjer som svinger 35 % i året og '+
-      'korrelasjon 0,25 mellom dem:<br>'+
-      '· 1 aksje: '+pst2(r1)+' risiko<br>'+
-      '· 5 aksjer: '+pst2(r5)+'<br>'+
-      '· 30 aksjer: '+pst2(r30)+'<br>'+
-      '· uendelig mange: '+pst2(rInf)+'<br><br>'+
-      'Legg merke til hvor kurven flater ut. De første ti aksjene gjør nesten hele jobben, '+
-      'og <b>risikoen stopper ikke på null</b>. Den stopper på markedsrisikoen. '+
-      'Det er den du får betalt for å ta. Selskapsrisikoen får du ingenting for, '+
-      'og den kan du fjerne gratis.'));
+      'Indeksfondet er de fem sektorene med like mye i hver. Derfor gir «20 % i hver sektor» og «alt i indeksfondet» '+
+      'nøyaktig samme resultat. Fondet er ikke immunt mot at en sektor faller; det er bare aldri avhengig av at én av dem ikke gjør det.<br><br>'+
+      'Det samme gjelder enkeltaksjer. Svinger hver av dem 35 % i året, med korrelasjon 0,25 mellom dem, blir svingningen i porteføljen:<br>'+
+      '· 1 aksje: '+pst1(r1)+'<br>'+
+      '· 5 aksjer: '+pst1(r5)+'<br>'+
+      '· 30 aksjer: '+pst1(r30)+'<br>'+
+      '· uendelig mange: '+pst1(rInf)+'<br><br>'+
+      'De første aksjene gjør det meste av jobben, og <b>risikoen stopper ikke på null</b>. Den stopper på markedsrisikoen, og '+
+      'det er den du får betalt for å ta. Selskapsrisikoen får du ingenting for, og den kan du spre bort.'));
+    if (!ok) svar.appendChild(U.fot(U.knapp('Start på nytt',()=>{ nullstill(); U.gaaTil(vk); })));
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'H','','',0); }
   }
-  v.appendChild(U.fot(kjorKnapp,U.knapp('Start på nytt',()=>{
+  function nullstill(){
     runde=0; verdi=START; skygge={konsentrert:START,indeks:START}; logg.length=0;
     maksUnderveis=0;
     r=lagRnd(FRO);                       // samme fem år om igjen, ikke nye
     loggT.innerHTML=''; svar.innerHTML=''; delete svar.dataset.lost; tegnSum();
-  },'sek')));
+  }
+  v.appendChild(U.fot(kjorKnapp,U.knapp('Start på nytt',nullstill,'sek')));
   v.appendChild(loggK); v.appendChild(svar);
   tegnSum();
 };
@@ -3410,7 +3402,7 @@ MINI.I=(v)=>{
   v.appendChild(U.hode('OPPDRAG I','Gebyrlekkasjen',
     'To fond. Samme aksjer, samme land, samme risiko. Det ene tar '+pst2(A)+' i året, '+
     'det andre '+pst2(B)+'. Kjell mener forskjellen er «bare '+pp2(B-A)+', altså ingenting». '+
-    'Finn ut hva den koster.'));
+    'Bruk skyverne og finn ut hva den koster. <b>Klar oppgaven: hvor mange år går det før den har spist 100 000 kroner?</b>'));
 
   const c=U.graf(250);
   const k=U.kort('TO IDENTISKE FOND',c);
@@ -3422,38 +3414,42 @@ MINI.I=(v)=>{
   v.appendChild(k);
 
   const opg=U.kort('OPPGAVEN',U.el('div','tips',
-    'Med innstillingene over: <b>hvor mange år går det før gebyrforskjellen '+
-    'har spist 100 000 kroner?</b> Sett skyveren og trykk svar.'));
+    'Med '+'beløpet og avkastningen du har valgt over: <b>hvor mange år går det før gebyrforskjellen '+
+    'har spist 100 000 kroner?</b>'));
   const s4=U.skyv('ga','Ditt svar',1,45,1,gjettAar,x=>x+' år',x=>{gjettAar=x;});
   opg.appendChild(s4);
   const svar=U.el('div');
   opg.appendChild(U.fot(U.knapp('Svar',()=>{
     let riktig=null;
-    for (let a=1;a<=60;a++){
+    for (let a=1;a<=45;a++){              // så langt som skyveren går
       if (F.gebyrlekkasje(innskudd*12,brutto,A,B,a).differanse>=100000){ riktig=a; break; }
     }
     svar.innerHTML='';
     const traff = riktig!==null && Math.abs(gjettAar-riktig)<=1;
     const g=F.gebyrlekkasje(innskudd*12,brutto,A,B,aar);
     const spu=F.gebyrlekkasje(innskudd*12,brutto,SATSER.gebyrSpu,B,aar);
-    svar.appendChild(fasit(traff,
-      riktig===null ? 'Med disse innstillingene kommer den aldri til 100 000 innenfor 60 år. '+
-        'Skru opp beløpet eller avkastningen.'
-      : (traff ? 'Riktig, det tar <b>'+riktig+' år</b>.'
-               : 'Ikke helt. Det tar <b>'+riktig+' år</b>, du svarte '+gjettAar+'.'),
-      'Over '+aar+' år med '+kr(innskudd)+' i måneden:<br>'+
-      '· billig fond ('+pst2(A)+'): <b>'+kr(g.a)+'</b><br>'+
-      '· dyrt fond ('+pst2(B)+'): <b>'+kr(g.b)+'</b><br>'+
-      '· differanse: <b>'+kr(g.differanse)+'</b>, altså '+nf1.format(g.andelTapt*100)+
+    // Et galt svar viser hva gebyret har kostet på DET årstallet, ikke fasiten. Før sto svaret i forklaringen, og neste klikk vant.
+    if (!traff){
+      const mitt=F.gebyrlekkasje(innskudd*12,brutto,A,B,gjettAar).differanse;
+      svar.appendChild(fasit(false, riktig===null
+        ? 'Med disse innstillingene når den aldri 100 000 innen 45 år. Skru opp beløpet eller avkastningen.'
+        : '<b>'+(gjettAar<riktig?'Lenger enn det.':'Før det.')+'</b> Etter '+gjettAar+' år har gebyrforskjellen kostet '+kr(mitt)+'.',
+        riktig===null?'':'Skyveren «Antall år» over viser hva den koster år for år.'));
+      svar.appendChild(U.fot(U.tilbakeTil('Prøv igjen',()=>s4)));
+      visNytt(svar); return;
+    }
+    svar.appendChild(fasit(true,'Riktig, etter <b>'+riktig+' år</b> er den over 100 000.',
+      'Over '+aar+' år med '+kr(innskudd)+' i måneden '+
+      'koster gebyrforskjellen <b>'+kr(g.differanse)+'</b>, altså '+nf1.format(g.andelTapt*100)+
       ' % av hele sluttbeløpet.<br><br>'+
       'Grunnen til at det blir så mye: gebyret trekkes fra <i>avkastningen</i>, '+
       'og den avkastningen skulle selv gitt avkastning. Du mister ikke '+pp2(B-A)+' én gang. '+
-      'du mister renters rente på '+pp2(B-A)+' hvert eneste år.<br><br>'+
+      'Du mister renters rente på '+pp2(B-A)+' hvert eneste år.<br><br>'+
       'Til sammenligning: Oljefondet driver på '+pst2(SATSER.gebyrSpu)+'. '+
       'Med den prisen hadde sluttbeløpet vært '+kr(spu.differanse-g.differanse+g.a)+
       ', altså '+kr(spu.differanse-g.differanse)+' mer enn det billige fondet.<br><br>'+
       '<b>Det viktige poenget:</b> gebyret er den eneste størrelsen i hele regnestykket '+
-      'du kjenner sikkert på forhånd. Avkastningen er et anslag. Kostnaden er et faktum.'));
+      'du kjenner på forhånd. Avkastningen er et anslag.'));
     if (traff && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'I','','',0); }
     visNytt(svar);
   })));
@@ -3477,6 +3473,7 @@ MINI.I=(v)=>{
       ['Fond B ('+pst2(B)+')',kr(g.b)],
       ['Gebyret har kostet deg','−'+kr(g.differanse)+'  ('+nf1.format(g.andelTapt*100)+' % av sluttbeløpet)']
     ]));
+    ut.appendChild(U.tips('Enkel modell: hele årets sparing settes inn i januar, og avkastningen er den samme hvert år.'));
   }
   tegn();
 };
@@ -3536,12 +3533,11 @@ MINI.J=(v)=>{
   const referanse={verdi:0,kontant:TORT_KRUTT};
 
   v.appendChild(U.hode('OPPDRAG J','Panikkprøven',
-    'Tretti år, '+kr(INN)+' i måneden, ett globalt indeksfond. '+
+    'Du sparer '+kr(INN)+' i måneden i ett globalt indeksfond, i tretti år. '+
     'Fire ganger underveis faller markedet hardt, og du får velge. '+
-    'Du har dessuten <b>'+kr(TORT_KRUTT)+' i tørt krutt</b>, én gang og ikke fire, '+
-    'som du kan skyte inn hvis du vil kjøpe når det er billig. '+
+    'Du har dessuten <b>'+kr(TORT_KRUTT)+'</b> på konto som du kan kjøpe for, men bare én gang. '+
     'Nervøse Nils solgte alle fire gangene. <b>Klar oppgaven: kom ut minst like godt '+
-    'som den som ikke gjorde noe, og som har det samme krutt liggende i kontanter.</b>'));
+    'som en som aldri gjør noe, og som lar sine '+kr(TORT_KRUTT)+' bli på kontoen.</b>'));
 
   const c=U.graf(250);
   const k=U.kort('DIN PORTEFØLJE MOT «GJORDE INGENTING»',c);
@@ -3551,6 +3547,8 @@ MINI.J=(v)=>{
   const nmb=U.el('div','maaler'); const nmi=U.el('i'); nmb.appendChild(nmi); nm.appendChild(nmb);
   k.appendChild(nm);
   v.appendChild(k);
+  // Startknappen sto sist på siden og var aktiv hele veien: et trykk midt i et krakk hoppet over valget.
+  k.appendChild(U.fot(U.knapp('Start de tretti årene',b=>{ b.disabled=true; kjor(); })));
   const valgK=U.el('div'); v.appendChild(valgK);
   const svar=U.el('div'); v.appendChild(svar);
 
@@ -3562,7 +3560,7 @@ MINI.J=(v)=>{
     ],{fyll:true,x0:0,steg:0.25,xmerke:'år'});          // ett punkt per kvartal
     status.innerHTML='Måned <b>'+m+'</b> av 360 · din portefølje <b>'+kr(verdi+kontant+kruttIgjen)+'</b>'+
       (kontant>0?' (hvorav '+kr(kontant)+' står i kontanter)':'')+
-      ' · benken <b>'+kr(referanse.verdi+referanse.kontant)+'</b>';
+      ' · den som ikke gjør noe: <b>'+kr(referanse.verdi+referanse.kontant)+'</b>';
     nmi.style.width=clamp(nerve/100,0,1)*100+'%';
     // Tre baand, og det midterste er gull: --feil mot --gull er bare dE 27,3
     // under deuteranopi, saa fargen alene baerer ikke skillet. Tallet og
@@ -3613,8 +3611,8 @@ MINI.J=(v)=>{
     const valg=[
       {t:'SELG ALT',d:'Ut i kontanter. Ingen flere fall.',v:'selg'},
       {t:'IKKE RØR',d:'Fortsett som før. Månedsbeløpet går inn.',v:'hold'},
-      {t:'KJØP MER',d:kruttIgjen>0 ? 'Skyt inn hele det tørre kruttet, '+kr(kruttIgjen)+
-        ', én gang bare.' : 'Kruttet er brukt opp. Du har ingenting å kjøpe med.',v:'kjop'}
+      {t:'KJØP MER',d:kruttIgjen>0 ? 'Bruk de '+kr(kruttIgjen)+' du har på konto. Det går bare én gang.'
+        : 'Du har brukt pengene. Du har ingenting å kjøpe med.',v:'kjop'}
     ];
     valg.forEach(x=>{
       const b=U.el('button','valgkort');
@@ -3637,9 +3635,8 @@ MINI.J=(v)=>{
           : x.v==='kjop' ? (ekstraInnskutt>0
               ? '<b>Du kjøpte for '+kr(ekstraInnskutt)+'.</b> Det er bare mulig fordi du '+
                 'hadde penger som ikke sto i markedet. Mot er ikke nok. Du må ha '+
-                'planlagt for det. Og nå er kruttet borte.'
-              : '<b>Du hadde ingenting å kjøpe med.</b> Kruttet ble brukt forrige gang. '+
-                'Det er hele poenget med å ha noe liggende.')
+                'planlagt for det. Og nå er de pengene brukt.'
+              : '<b>Du hadde ingenting å kjøpe med.</b> Pengene ble brukt forrige gang.')
           : '<b>Du gjorde ingenting.</b> Det er det vanskeligste valget på lista.';
         valgK.appendChild(f);
         kjor();
@@ -3659,47 +3656,43 @@ MINI.J=(v)=>{
       ['<b>Din</b>','<b>'+kr(min)+'</b>'],
       ['Gjorde ingenting',kr(ref)],
       ['Differanse',(min>=ref?'+':'−')+kr(Math.abs(min-ref))],
-      ['Du satte inn månedlig i alt',kr(INN*360)],
-      ['Tørt krutt du skjøt inn',ekstraInnskutt>0?kr(ekstraInnskutt):'0 kr'],
-      ['Tørt krutt du fortsatt har i kontanter',kr(kruttIgjen)],
-      ['Benken har samme krutt liggende i kontanter',kr(referanse.kontant)],
+      ['Din, i dagens kjøpekraft med '+miniPst(SATSER.kpi)+' prisstigning',kr(F.kjopekraft(min,SATSER.kpi,30))],
+      ['Du satte inn '+kr(INN)+' × 360 måneder',kr(INN*360)],
+      ['Penger på konto som ikke ble brukt',kr(kruttIgjen)+' (de andre har '+kr(referanse.kontant)+')'],
       ['Antall ganger du solgte',String(solgt)]
-    ])));
+    ]),U.tips('Skatt og gebyr er ikke med.')));
     svar.appendChild(fasit(ok,
-      ok? (min>ref*1.001 && ekstraInnskutt>0 ? 'Du slo benken med '+kr(min-ref)+'. Det krevde at du kjøpte '+
+      ok? (min>ref*1.001 && ekstraInnskutt>0 ? 'Du endte '+kr(min-ref)+' foran den som ikke gjorde noe. Det krevde at du kjøpte '+
             'når det var vondt, og at du hadde penger til å gjøre det.'
               : 'Du satt gjennom alle fire. Det er svaret.')
         : 'Du endte '+kr(ref-min)+' bak den som ikke gjorde noe, etter å ha solgt '+
           solgt+' gang'+(solgt===1?'':'er')+'.',
-      'Alle fire fallene i denne banen hentet seg inn igjen. Banen er bygget slik, og '+
-      'sjekken som beviser det ligger i testpakka: hvert fall er tilbake på forrige topp '+
-      'før neste kommer. De tretti årene lander på <b>'+pst2(BANE.aarlig)+' nominelt</b>, '+
-      'som er '+pst2(SATSER.realAksjer)+' realt, altså spillets egen forventning og ikke en '+
-      'heldig bane. Slik har alle historiske fall i et bredt globalt marked gjort så langt, '+
-      'men merk at «så langt» er hele garantien som finnes.<br><br>'+
+      'Alle fire fallene hentet seg inn igjen før det neste kom. Banen er bygget slik, og den gir <b>'+pst1(BANE.aarlig)+' i året</b>, '+
+      'som er '+miniPst(SATSER.realAksjer)+' over prisstigningen: det historiske snittet, ikke en heldig bane. Et bredt globalt '+
+      'marked har alltid hentet seg inn til nå, men det er ingen garanti.<br><br>'+
       'Problemet med å selge er ikke salget. '+
       'Det er at ingen ringer og sier at bunnen var i går. Man kommer inn igjen etter at '+
-      'oppgangen har startet, og den oppgangen er der mesteparten av avkastningen ligger.<br><br>'+
+      'oppgangen har startet, og da er en stor del av den gått.<br><br>'+
       '<b>Dette er hele forskjellen mellom kunnskap og atferd.</b> Nils kan alt du kan. '+
       'Han solgte likevel, fire ganger, fordi han ikke hadde bestemt seg på forhånd. '+
       'Løsningen er ikke å bli modigere. Den er å skrive ned regelen før krakket: '+
       '«jeg selger ikke fond jeg har kjøpt til pensjon, uansett hva som står i avisa.»'));
+    if (!ok) svar.appendChild(U.fot(U.omigjen('J')));
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'J','','',0); }
     visNytt(svar);
   }
-  v.appendChild(U.fot(U.knapp('Start de tretti årene',()=>kjor())));
   tegn();
 };
 
 // ---------------------------------------------------------------- K
-// Kontovalget: kontotypen kan være verdt mer enn fondsvalget.
+// Kontovalget: hvor lenge pengene skal ligge, og hva som skal ligge der.
 MINI.K=(v)=>{
   const KONTO=[
-    {id:'bsu',  n:'BSU',              d:'Boligsparing for ungdom. 10 % fradrag av inntil '+kr(SATSER.bsuMaks)+' i året, maks '+kr(SATSER.bsuTotal)+' totalt, t.o.m. året du fyller '+SATSER.bsuAlder+'. Må brukes på bolig.'},
-    {id:'hoyrente',n:'Høyrentekonto',d:'Bankinnskudd. Ingen kursrisiko, '+pst2(SATSER.alminnelig)+' skatt på renten. Tilgjengelig i morgen.'},
+    {id:'bsu',  n:'BSU',              d:'Boligsparing for ungdom. '+pst0(SATSER.bsuFradrag)+' skattefradrag av inntil '+kr(SATSER.bsuMaks)+' i året, maks '+kr(SATSER.bsuTotal)+' totalt, t.o.m. året du fyller '+SATSER.bsuAlder+'. Må brukes på bolig.'},
+    {id:'hoyrente',n:'Høyrentekonto',d:'Bankinnskudd. Ingen kursrisiko, '+miniPst(SATSER.alminnelig)+' skatt på renten. Tilgjengelig i morgen.'},
     {id:'ask',  n:'Aksjesparekonto (ASK)',d:'Aksjer og fond med over 80 % aksjeandel. Bytt og selg inne på kontoen uten skatt; skatten kommer ved uttak over innskutt beløp.'},
-    {id:'vanlig',n:'Vanlig fondskonto/VPS',d:'Alt som ikke får ligge på ASK: rentefond, pengemarkedsfond, enkeltobligasjoner, unoterte aksjer.'},
-    {id:'ips',  n:'IPS',              d:'Maks '+kr(SATSER.ipsMaks)+' i året ('+SATSER.aar+'), '+pst2(SATSER.alminnelig)+' fradrag inn og '+pst2(SATSER.alminnelig)+' skatt ut. Fritatt formuesskatt. Låst til '+SATSER.ipsAlder+' år.'}
+    {id:'vanlig',n:'Vanlig fondskonto/VPS',d:'Tar alle slags fond og verdipapirer, også det som ikke får ligge på ASK: rentefond, pengemarkedsfond og obligasjoner. Skatt hver gang du selger med gevinst.'},
+    {id:'ips',  n:'IPS',              d:'Maks '+kr(SATSER.ipsMaks)+' i året ('+SATSER.aar+'), '+miniPst(SATSER.alminnelig)+' fradrag inn og '+miniPst(SATSER.alminnelig)+' skatt ut. Fritatt formuesskatt. Låst til '+SATSER.ipsAlder+' år.'}
   ];
   const SAK=[
     {n:'Mari, 24 år',t:'Sparer til sin første leilighet, planlagt kjøp om tre år. Har '+kr(150000)+' spart og setter av '+kr(2500)+' i måneden.',
@@ -3707,12 +3700,12 @@ MINI.K=(v)=>{
      galt:{ask:'Tre års horisont i aksjer er for kort. Et fall på 30 % året før hun skal kjøpe, kan hun ikke sitte ut.',hoyrente:'Det er der resten skal stå. Men BSU først, ellers gir hun bort '+kr(SATSER.bsuMaksFradrag)+' i året ved å ikke bruke BSU.',ips:'IPS er låst til 62 år. Leiligheten kommer om tre.',vanlig:'Ingen fordel over BSU for dette formålet.'}},
     {n:'Jonas, 31 år',t:'Sparer til pensjon, tretti-førti års horisont. Vil ha ett globalt indeksfond og tenker å bytte fond hvis han finner et billigere.',
      r:'ask',f:'Globalt indeksfond har over 80 % aksjeandel, så det får ligge på ASK, og han kan bytte fond inne på kontoen uten å utløse skatt. Utenfor ASK ville hvert bytte være et skattepliktig salg.',
-     galt:{ips:'IPS er også fornuftig for ham, men taket er '+kr(SATSER.ipsMaks)+' i året. ASK har ingen øvre grense og full fleksibilitet.',vanlig:'Fungerer, men da beskattes hvert fondsbytte underveis.',hoyrente:'Førti år på sparekonto taper kjøpekraft. Det er den store risikoen her.',bsu:'Han er 31, men BSU må brukes på bolig, ikke pensjon.'}},
+     galt:{ips:'IPS er også fornuftig for ham, men taket er '+kr(SATSER.ipsMaks)+' i året. ASK har ingen øvre grense og full fleksibilitet.',vanlig:'Fungerer, men da beskattes hvert fondsbytte underveis.',hoyrente:'Førti år på sparekonto taper kjøpekraft. Det er den store risikoen her.',bsu:'Han er ung nok, men BSU må brukes på bolig, ikke pensjon.'}},
     {n:'Ellen, 45 år',t:'Har allerede ASK full av aksjefond. Vil nå legge en fjerdedel i et rentefond for å dempe svingningene.',
-     r:'vanlig',f:'Rentefond kan ikke ligge på ASK. Bare aksjer og fond med mer enn 80 % aksjeandel får plass der. Pengemarkedsfond og obligasjonsfond må ligge på en vanlig fondskonto, og avkastningen beskattes som renteinntekt med '+pst2(SATSER.alminnelig)+'.',
+     r:'vanlig',f:'Rentefond kan ikke ligge på ASK. Bare aksjer og fond med mer enn 80 % aksjeandel får plass der. Pengemarkedsfond og obligasjonsfond må ligge på en vanlig fondskonto, og avkastningen beskattes som renteinntekt med '+miniPst(SATSER.alminnelig)+'.',
      galt:{ask:'Dette er den vanligste misforståelsen om ASK: rentefond får ikke ligge der. Kontoen tar bare aksjer og aksjefond over 80 %.',ips:'IPS kan holde rentefond, men er låst til 62 og har et årlig tak på '+kr(SATSER.ipsMaks)+'.',hoyrente:'Et alternativ, men et rentefond og en sparekonto er ikke det samme: fondet har kursrisiko og potensielt høyere avkastning.',bsu:'Hun er 45. Aldersgrensen er '+SATSER.bsuAlder+'.'}},
     {n:'Ahmed, 52 år',t:'Tjener '+kr(920000)+' og har allerede en stor ASK. Han vil ha noe som er fritatt formuesskatt, og han trenger ikke pengene før han er 65.',
-     r:'ips',f:'IPS er den eneste kontoen her som er <b>fritatt formuesskatt</b>. Utsatt skatt på avkastningen får han også på ASK, men verdien der teller i formuen. Fradraget på '+kr(SATSER.ipsMaks*SATSER.alminnelig)+' i året er hyggelig, men det er ikke der gevinsten ligger: fradraget gis i <i>alminnelig</i> inntekt med '+pst2(SATSER.alminnelig)+', og uttaket beskattes med de samme '+pst2(SATSER.alminnelig)+'. Inn og ut er symmetrisk, så trinnet ditt har ingenting å si. At han er 52, betyr at bindingen til '+SATSER.ipsAlder+' år koster ham lite.',
+     r:'ips',f:'IPS er den eneste kontoen her som er <b>fritatt formuesskatt</b>. Utsatt skatt på avkastningen får han også på ASK, men verdien der teller i formuen. Fradraget på '+kr(SATSER.ipsMaks*SATSER.alminnelig)+' i året er hyggelig, men det er ikke der gevinsten ligger: fradraget gis i <i>alminnelig</i> inntekt med '+miniPst(SATSER.alminnelig)+', og uttaket beskattes med de samme '+miniPst(SATSER.alminnelig)+'. Inn og ut er symmetrisk, så trinnet ditt har ingenting å si. At han er 52, betyr at bindingen til '+SATSER.ipsAlder+' år koster ham lite.',
      galt:{ask:'ASK har ingen øvre grense, men verdien teller i formuen, og du får ikke fradrag for innskuddet.',vanlig:'Verken fradrag, formuesskattefritak eller skatteutsettelse.',hoyrente:'Tretten års horisont på sparekonto er for defensivt.',bsu:'Aldersgrensen er '+SATSER.bsuAlder+'.'}},
     {n:'Nora, 29 år',t:'Skal ha bryllup om åtte måneder og har spart opp '+kr(180000)+' til det.',
      r:'hoyrente',f:'Åtte måneder er ingen investeringshorisont. Pengene har ett krav: at de er der når regningen kommer. Kursrisiko er ren nedside her.',
@@ -3722,7 +3715,7 @@ MINI.K=(v)=>{
   // samme «Alle fem plassert riktig» som null.
   const ko=SAK.map((_,n)=>n), bom=[];
   v.appendChild(U.hode('OPPDRAG K','Kontoen som sparer skatt',
-    'Fem sparere står i feil konto. Du har fem kontotyper å velge mellom. '+
+    'Fem sparere skal ha riktig konto. Du har fem kontotyper å velge mellom. '+
     'Amina minner om at kontoen ikke handler om hvilket fond du liker. '+
     'Den handler om <b>hvor lenge</b> pengene skal ligge og <b>hva</b> du skal ha i dem.'));
 
@@ -3784,34 +3777,26 @@ MINI.K=(v)=>{
     const askEtter=askFor-(askFor-belop)*SATSER.aksjeskatt;
     svar.innerHTML='';
     svar.appendChild(U.kort('HVA UTSATT SKATT ER VERDT',
-      U.el('div','tips','En sparer med '+kr(belop)+' som bytter fond fire ganger på '+aar+
-        ' år, med '+pst2(avk)+' avkastning. Skjermingsfradraget er holdt utenfor i '+
-        'begge kolonner, så tallene er sammenlignbare:'),
+      U.el('div','tips','En sparer med '+kr(belop)+' som selger og bytter fond hvert femte år i '+aar+
+        ' år, med '+miniPst(avk)+' avkastning i året. Skjermingsfradraget er holdt utenfor begge steder:'),
       U.tab(['Konto','Verdi etter '+aar+' år','Etter skatt hvis alt tas ut'],[
         ['Utenfor ASK — skatt ved hvert bytte',kr(utenfor),kr(utenfor)],
         ['På ASK — skatten utsettes',kr(askFor),kr(askEtter)],
         ['Differanse','+'+kr(askFor-utenfor),'<b>+'+kr(askEtter-utenfor)+'</b>']
       ]),
-      U.tips('Legg merke til de to kolonnene. På ASK står det '+kr(askFor)+' på skjermen, '+
-        'men <b>'+kr(askFor-askEtter)+' av det er latent skatt</b> som kommer den dagen du '+
-        'tar pengene ut. Den ekte gevinsten er <b>'+kr(askEtter-utenfor)+'</b>, ikke '+
-        kr(askFor-utenfor)+'.<br><br>'+
-        'Det er fortsatt en reell gevinst, og den kommer av at hele beløpet, også den '+
-        'delen som til slutt blir skatt, har fått arbeide for deg hele veien. '+
-        'Men ASK <i>utsetter</i>. Den fritar ikke.')));
+      U.tips('På ASK står det '+kr(askFor)+' på skjermen, men gevinsten er ikke skattlagt ennå: '+miniPst(SATSER.aksjeskatt)+' av '+
+        kr(askFor-belop)+' er <b>'+kr(askFor-askEtter)+'</b>. Den ekte fordelen er <b>'+kr(askEtter-utenfor)+'</b>. Den kommer av at '+
+        'hele beløpet har fått arbeide for deg underveis. ASK <i>utsetter</i> skatten. Den fritar ikke.')));
     const navn=bom.map(n=>SAK[n].n.split(',')[0]);
     svar.appendChild(fasit(true, navn.length
       ? 'Alle fem sitter nå. '+(navn.length>1?navn.slice(0,-1).join(', ')+' og '+navn[navn.length-1]:navn[0])+' måtte du ta om igjen.'
       : 'Alle fem plassert riktig på første forsøk.',
       '<b>Rekkefølgen som holder i de fleste tilfeller:</b><br>'+
-      '1. Nedbetal dyr gjeld: '+pst2(SATSER.forbrukslaansrente)+' garantert slår alt annet<br>'+
+      '1. Betal ned dyr gjeld, for eksempel kredittkort til '+miniPst(SATSER.forbrukslaansrente)+'<br>'+
       '2. Buffer på høyrentekonto, tre måneders utgifter<br>'+
-      '3. BSU hvis du er under '+SATSER.bsuAlder+' og skal kjøpe bolig<br>'+
-      '4. Pensjonssparing med fradrag der arbeidsgiver matcher, hvis det finnes<br>'+
-      '5. ASK til langsiktig aksjesparing<br>'+
-      '6. IPS hvis du tåler bindingen til '+SATSER.ipsAlder+', for formuesskattefritaket '+
-      'og den utsatte skatten, ikke for fradragets skyld: det gis i alminnelig inntekt '+
-      'med '+pst2(SATSER.alminnelig)+' uansett hvilket trinn du er i<br><br>'+
+      '3. BSU til og med året du fyller '+SATSER.bsuAlder+', hvis du skal kjøpe bolig<br>'+
+      '4. ASK til langsiktig aksjesparing<br>'+
+      '5. IPS hvis du tåler bindingen til '+SATSER.ipsAlder+' år, for formuesskattefritaket og den utsatte skatten<br><br>'+
       'Og det som ikke får ligge på ASK: rentefond, pengemarkedsfond, enkeltobligasjoner, '+
       'unoterte aksjer og aksjer utenfor EØS.'));
     seier(svar,'K','','',0);
@@ -3823,17 +3808,18 @@ MINI.K=(v)=>{
 // Nøkkelen til boligen: tre skranker, og den strengeste bestemmer.
 MINI.L=(v)=>{
   const BOLIG=4200000;
-  let inntekt=bruttoAar, ek=300000;
+  let inntekt=Math.min(1400000,bruttoAar), ek=300000;
   v.appendChild(U.hode('OPPDRAG L','Nøkkelen til boligen',
     'Bente viser deg en leilighet til <b>'+kr(BOLIG)+'</b>. Hun sier «det ordner seg med '+
     'banken». Utlånsforskriften sier <b>tre</b> ting, og den <i>strengeste</i> bestemmer: '+
     'egenkapital minst '+pst0(SATSER.egenkapital)+' av kjøpesummen; samlet gjeld maks '+
-    nf1.format(SATSER.gjeldsgrad)+' × brutto årsinntekt; og <b>betjeningsevne</b>, altså at du skal '+
-    'ha nok igjen til normale levekostnader selv om renta stiger '+pp2(SATSER.stresspp)+
-    ' (minimum '+pst2(SATSER.stressgulv)+').'));
+    miniTall(SATSER.gjeldsgrad)+' × brutto årsinntekt; og <b>betjeningsevne</b>, altså at du skal '+
+    'ha nok igjen til normale levekostnader selv om renta stiger '+miniPp(SATSER.stresspp)+
+    ' (minimum '+miniPst(SATSER.stressgulv)+').'));
 
+  // Skyveren begynner på 300 000 pluss det lønna di har utover hele titusener. Før viste den 460 000 kr mens tabellen under regnet med 456 000.
   const k=U.kort('DIN SITUASJON');
-  k.appendChild(U.skyv('inn','Brutto årsinntekt',300000,1400000,10000,inntekt,x=>kr(x),x=>{inntekt=x;tegn();}));
+  k.appendChild(U.skyv('inn','Brutto årsinntekt',300000+inntekt%10000,1400000,10000,inntekt,x=>kr(x),x=>{inntekt=x;tegn();}));
   k.appendChild(U.skyv('ek','Egenkapital',0,2500000,25000,ek,x=>kr(x),x=>{ek=x;tegn();}));
   const ut=U.el('div'); k.appendChild(ut);
   v.appendChild(k);
@@ -3841,12 +3827,12 @@ MINI.L=(v)=>{
   let svart=false, bom=0;            // raden «Bindende» ER svaret, så den vises først når du har svart
   const opg=U.kort('OPPGAVEN',U.el('div','tips',
     'Med <b>'+kr(bruttoAar)+'</b> i inntekt og <b>'+kr(300000)+'</b> i egenkapital: '+
-    'hvilken av de tre skrankene er det som stopper deg fra å kjøpe leiligheten til '+kr(BOLIG)+'?'));
+    'hvilket av de tre kravene er strengest og bestemmer hvor mye du får låne?'));
   const g=U.el('div','grid3');
   const svar=U.el('div');
   [{t:'Egenkapitalkravet',v:'egenkapital'},
-   {t:'Gjeldsgraden (5 ×)',v:'gjeldsgrad'},
-   {t:'Betjeningsevnen ved stressrente',v:'betjeningsevne'}].forEach(x=>{
+   {t:'Gjeldsgraden ('+miniTall(SATSER.gjeldsgrad)+' × lønna)',v:'gjeldsgrad'},
+   {t:'Betjeningsevnen ved '+pst2(F.stressrente())+' rente',v:'betjeningsevne'}].forEach(x=>{
     const b=U.el('button','valgkort'); b.dataset.v=x.v;
     b.innerHTML='<div class="vt">'+x.t+'</div>';
     b.onclick=()=>{
@@ -3858,33 +3844,28 @@ MINI.L=(v)=>{
       if (x.v===riktig){
         b.classList.add('valgt'); fjernFeilsvar(g); [...g.children].forEach(y=>y.disabled=true);
         svart=true; tegn();
-        // Med dokumentavgift og tinglysing: lånet er gitt, så det er egenkapitalen som
-        // må dekke omkostningene (samme regnestykke som oppdrag O).
-        const mangler=F.laanebehov(BOLIG,300000,true)-ram.laan;
-        const maksBud=F.maksBud(ram.laan,300000,true).bud;
+        const laan=Math.round(ram.laan), mb=F.maksBud(ram.laan,300000,true), maksBud=mb.bud;
+        const dokB=F.dokumentavgift(BOLIG,false), TINGL=mb.tinglysing, alt=BOLIG+dokB+TINGL;
         svar.innerHTML='';
-        svar.appendChild(U.kort('REGNESTYKKET',U.tab(['Skranke','Største lån'],[
-          ['Gjeldsgrad: '+kr(bruttoAar)+' × '+nf1.format(SATSER.gjeldsgrad),kr(ram.gjeldsgrad)],
-          ['Egenkapitalkravet: '+kr(300000)+' skal være minst '+pst0(SATSER.egenkapital)+' av prisen, så boligen kan koste høyst '+
-            kr(ram.belaaning+300000)+'. Trekk fra dine egne '+kr(300000)+', og resten er lånet',kr(ram.belaaning)],
-          ['Betjeningsevne ved '+pst2(ram.stressrente)+', etter '+kr(ram.levekostnad)+
-            ' i levekostnader',kr(ram.betjening)],
-          ['<b>Bindende — laveste tall</b>','<b>'+kr(ram.laan)+'</b>'],
-          ['Lån + egenkapital, før omkostninger',kr(ram.maksPris)],
-          ['Høyeste bud når dokumentavgift og tinglysing er betalt',kr(maksBud)],
-          ['Leiligheten koster',kr(BOLIG)],
-          ['Du mangler','<b>'+kr(mangler)+'</b> i egenkapital']
-        ])));
-        svar.appendChild(U.kort('OG TÅLER DU DET?',U.tab(['Post','Beløp'],[
-          ['Lån',kr(ram.laan)],
-          ['Rente i dag ('+pst2(SATSER.boliglaansrente)+'), 30 år',kr(ram.termin)+' i måneden'],
-          ['Bankens stressrente ('+pst2(ram.stressrente)+')',kr(ram.stresstermin)+' i måneden'],
-          ['Din netto månedslønn',kr(ram.nettoPerMnd)],
-          ['Levekostnader banken regner med',kr(ram.levekostnad)],
-          ['Igjen til lån etter levekostnader',kr(ram.nettoPerMnd-ram.levekostnad)],
-          ['Stresstermin som andel av netto',nf0.format(ram.stresstermin/ram.nettoPerMnd*100)+' %'],
-          ['Dokumentavgift på det budet ('+pst2(SATSER.dokumentavgift)+')',kr(F.dokumentavgift(maksBud,false))],
-          ['Netto rentekostnad etter '+pst2(SATSER.rentefradrag)+' fradrag, år 1',kr(ram.laan*F.netterente(SATSER.boliglaansrente))]
+        svar.appendChild(U.kort('REGNESTYKKET',U.tab(['Post','Beløp'],[
+          ['Leiligheten',kr(BOLIG)],
+          ['+ dokumentavgift ('+miniPst(SATSER.dokumentavgift)+')',kr(dokB)],
+          ['+ tinglysing av skjøte og pantedokument',kr(TINGL)],
+          ['= det du må betale',kr(alt)],
+          ['− største lån (det laveste av de tre)','−'+kr(laan)],
+          ['− egenkapitalen din','−'+kr(300000)],
+          ['<b>= Du mangler</b>','<b>'+kr(alt-laan-300000)+'</b>']
+        ]),U.tips('<b>Hva kan du by i stedet? Høyst '+kr(maksBud)+'.</b> Dokumentavgift og tinglysing må du betale selv, før noe går inn i boligen: '+
+          (mb.bindende==='egenkapital'
+            ? kr(300000)+' − '+kr(mb.dokumentavgift)+' − '+kr(TINGL)+' = '+kr(300000-mb.dokumentavgift-TINGL)+'. Det er '+pst0(SATSER.egenkapital)+' av '+kr(maksBud)+
+              (riktig==='egenkapital' ? '.' : ', så når omkostningene er med, er det egenkapitalen som stopper budet ditt.')
+            : 'budet, '+kr(mb.dokumentavgift)+' i dokumentavgift og '+kr(TINGL)+' i tinglysing er til sammen '+kr(ram.maksPris)+', som er lånet pluss egenkapitalen din.'))));
+        svar.appendChild(U.kort('OG TÅLER DU DET?',U.tab(['Post','Per måned'],[
+          ['Netto lønn',kr(ram.nettoPerMnd)],
+          ['− levekostnader (spillets anslag, banken har sitt eget)','−'+kr(ram.levekostnad)],
+          ['= igjen til lån',kr(ram.nettoPerMnd-ram.levekostnad)],
+          ['Et lån på '+kr(laan)+' over 30 år, med renta i dag ('+miniPst(SATSER.boliglaansrente)+')',kr(ram.termin)],
+          ['Samme lån med bankens stressrente ('+pst2(ram.stressrente)+')',kr(ram.stresstermin)]
         ])));
         const navn={gjeldsgrad:'gjeldsgraden',egenkapital:'egenkapitalkravet',
                     betjeningsevne:'betjeningsevnen'};
@@ -3897,7 +3878,7 @@ MINI.L=(v)=>{
           gjeldsgrad:
             'Dette er den vanligste feilen folk gjør når de regner på bolig: de sparer opp '+
             pst0(SATSER.egenkapital)+' og tror det er nok. Men gjeldstaket på '+
-            nf1.format(SATSER.gjeldsgrad)+' × brutto inntekt gjelder <b>all</b> gjeld: '+
+            miniTall(SATSER.gjeldsgrad)+' × brutto inntekt gjelder <b>all</b> gjeld: '+
             'billån, studielån, forbrukslån og fellesgjeld i borettslaget. '+
             'Med '+kr(bruttoAar)+' i inntekt er taket '+kr(ram.gjeldsgrad)+' uansett hvor mye '+
             'egenkapital du har.<br><br>'+
@@ -3910,15 +3891,13 @@ MINI.L=(v)=>{
           betjeningsevne:
             'De fleste regner bare på de to første kravene: de sparer opp '+
             pst0(SATSER.egenkapital)+' og sjekker at lånet er under '+
-            nf1.format(SATSER.gjeldsgrad)+' × inntekten. Gjeldstaket ville gitt deg '+
+            miniTall(SATSER.gjeldsgrad)+' × inntekten. Gjeldstaket ville gitt deg '+
             kr(ram.gjeldsgrad)+', og likevel sier banken nei.<br><br>'+
             '<b>Det er renta.</b> Banken må regne som om den stiger til '+
             pst2(ram.stressrente)+'. Da blir terminen '+kr(ram.stresstermin)+' i måneden, '+
             stressAndel+', og etter '+kr(ram.levekostnad)+' i levekostnader rekker lønna til '+
             'et lån på '+kr(ram.betjening)+'. Jo høyere renta er, jo strengere blir dette '+
-            'kravet, mens gjeldstaket står stille. Derfor krymper lånet du kan få når renta '+
-            'stiger, selv om lønna og egenkapitalen er de samme. Betjeningsevnen er et krav om '+
-            'at du skal <i>leve</i> også, ikke bare betale.<br><br>',
+            'kravet, mens gjeldstaket står stille.<br><br>',
           egenkapital:
             'Her er det faktisk sparingen som stopper deg, ikke lønna. Egenkapitalen må være '+
             'minst '+pst0(SATSER.egenkapital)+' av kjøpesummen, så '+kr(300000)+' rekker til '+
@@ -3931,7 +3910,7 @@ MINI.L=(v)=>{
           'Egenkapitalkravet ble senket fra 15 % til '+pst0(SATSER.egenkapital)+
           ' ved årsskiftet 2024/25. Gjeldstaket sto stille, og det er derfor lettelsen '+
           'betydde mindre i praksis enn overskriftene ga inntrykk av.<br><br>'+
-          'Bankene har en <b>fleksibilitetskvote</b>: de kan bryte kravene for 10 % av '+
+          'Bankene har en <b>fleksibilitetskvote</b>: de kan fravike kravene for 10 % av '+
           'utlånsvolumet per kvartal (8 % i Oslo). Det er derfor noen får lån de «ikke skulle fått», '+
           'men det er unntaket, ikke regelen du kan planlegge etter.<br><br>'+
           'Hvilket krav som er strengest, skifter når renta og lønna endrer seg. Regn på nytt før du byr.'));
@@ -3953,17 +3932,13 @@ MINI.L=(v)=>{
     const navn={gjeldsgrad:'gjeldsgraden',egenkapital:'egenkapitalen',
                 betjeningsevne:'betjeningsevnen'};
     ut.innerHTML='';
-    ut.appendChild(U.tab(['Skranke','Største lån'],[
-      ['Gjeldsgrad ('+nf1.format(SATSER.gjeldsgrad)+' × brutto)',kr(ram.gjeldsgrad)],
+    ut.appendChild(U.tab(['Krav','Største lån'],[
+      ['Gjeldsgrad ('+miniTall(SATSER.gjeldsgrad)+' × brutto)',kr(ram.gjeldsgrad)],
       ['Egenkapitalkravet: '+kr(ek)+' er '+pst0(SATSER.egenkapital)+' av '+kr(ek/SATSER.egenkapital)+', minus det du har selv',kr(ram.belaaning)],
-      ['Betjeningsevne ved '+pst2(ram.stressrente),kr(ram.betjening)]
+      ['Betjeningsevne: '+kr(ram.nettoPerMnd)+' netto minus '+kr(ram.levekostnad)+' i levekostnader rekker til dette lånet med '+pst2(ram.stressrente)+' rente over 30 år',kr(ram.betjening)]
     ].concat(svart?[
       ['<b>Bindende</b>','<b>'+kr(ram.laan)+'</b> — '+navn[ram.bindende]],
-      ['Lån + egenkapital, før omkostninger',kr(ram.maksPris)],
-      ['Høyeste bud etter dokumentavgift og tinglysing',kr(F.maksBud(ram.laan,ek,true).bud)],
-      ['Termin i dag',kr(ram.termin)+' i måneden'],
-      ['Termin ved stressrente',kr(ram.stresstermin)+' ('+
-        nf0.format(ram.stresstermin/ram.nettoPerMnd*100)+' % av netto)']
+      ['Høyeste bud etter dokumentavgift og tinglysing',kr(F.maksBud(ram.laan,ek,true).bud)]
     ]:[])));
     if (svart && F.maksBud(ram.laan,ek,true).bud>=BOLIG) ut.appendChild(U.tips(
       '<span class="pill g">Nå rekker det til leiligheten på '+kr(BOLIG)+'</span>'));
@@ -3992,7 +3967,7 @@ MINI.M=(v)=>{
     {fra:'Politiet',k:'Telefon',t:'Vi etterforsker hvitvasking der din BankID er misbrukt. Du må bekrefte identiteten din nå ved å logge inn mens jeg venter på linja, ellers blir kontoen sperret i dag.',
      svindel:true,hvorfor:'Politiet ringer ikke og ber deg bruke BankID mens de venter. Presset («i dag», «mens jeg venter») er hele metoden. Legg på og ring 02800 selv.'},
     {fra:'Nordnet',k:'E-post',t:'Årsoppgaven for 2025 er klar. Du finner den under Rapporter når du logger inn.',
-     svindel:false,hvorfor:'Nøytral informasjon, ingen handling som haster, ingen lenke som krever innlogging. Årsoppgaver kommer på denne tiden av året.'},
+     svindel:false,hvorfor:'Nøytral informasjon, ingen handling som haster, ingen lenke som krever innlogging. Årsoppgaver kommer på nyåret.'},
     {fra:'Klarna (dansk nummer)',k:'SMS',t:'Pakken din kunne ikke leveres. Betal 29 kr toll her: klarna-levering.info/no',
      svindel:true,hvorfor:'Nettfiske med lite beløp for å senke terskelen: poenget er kortopplysningene, ikke de 29 kronene. Nkom melder om spoofing av danske numre i 2026, etter at norske ble strammet inn. Domenet er dessuten ikke Klarnas.'},
     {fra:'Opptur Nettverk',k:'Melding fra en gammel klassekamerat',t:'Jeg har blitt med i et team som selger helseprodukter. Du kjøper startpakke for 12 900 og tjener på dem du rekrutterer. Jeg tjente 30 000 forrige måned!',
@@ -4099,7 +4074,8 @@ MINI.M=(v)=>{
       'Og det gjelder alle: å bli svindlet er ikke et tegn på dumhet. '+
       'Metodene er bygget for å slå ut vurderingsevnen med tidspress og autoritet, '+
       'og det er derfor de virker på folk som «vet bedre».'+
-      (ok?'':'<br><br>Trykk «Lukk» og snakk med Odd på nytt for å ta prøven om igjen.')));
+      ''));
+    if (!ok) svar.appendChild(U.fot(U.omigjen('M')));
     if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'M','','',0); }
     visNytt(svar);
   }
@@ -4117,44 +4093,35 @@ MINI.N=(v)=>{
   // spillet sier fra når en modell er en modell. Derfor ligger den her, i
   // omfanget både kjor() og tegn() ser.
   const SKJERM_ANSLAG=0.35;
-  let sparerate=0.08, aksje=60, indeks=true, ask=true, buff=true, livsstil2=false;
-  const MAAL_REAL=6000000;   // målt: krever ca. 12 % sparerate med høy aksjeandel
+  // Alle seks starter på det dårlige valget. Før var de fire bryterne riktige fra start, så finalen ble løst med to skyvere.
+  let sparerate=0.08, aksje=60, indeks=false, ask=false, buff=false, livsstil2=true;
+  const MAAL_REAL=6000000;   // etterregnet 2026-12-27: 18 % sparerate med bare aksjer og de fire andre riktig
+  const UHELL=4200, UHELL_LAAN=1.55, LIVSSTIL=0.988, REALISERT=0.20;    // modellens anslag. De står i teksten under tabellen.
 
   v.appendChild(U.hode('OPPDRAG N','Tidsmaskinen',
     'Signe har nøkkelen til toppetasjen. Herfra ser du førti år på én gang. '+
     'Du setter de seks valgene du har lært om i byen, og maskinen kjører dem gjennom '+
-    'det samme markedet du så på Børstorget, med krakk, gebyrer, skatt og inflasjon. '+
+    'et marked som svinger, med gebyrer, skatt, uhell og prisstigning. '+
     '<b>Klar oppgaven: '+kr(MAAL_REAL)+' i dagens kjøpekraft etter skatt</b>, '+
-    'som <b>medianen</b> av førtiårsløpene maskinen kjører, ikke som ett heldig løp. '+
-    'Det er et strengt krav, og det skal det være: seks millioner i dagens penger '+
-    'koster omtrent en femtedel av nettolønna, hver måned, i førti år.'));
+    'som <b>medianen</b> av 500 løp på førti år, ikke som ett heldig løp. Alle seks valgene starter dårlig.'));
 
   const k=U.kort('DE SEKS VALGENE');
   k.appendChild(U.skyv('sr','Sparerate av netto lønn',0.02,0.40,0.01,sparerate,
     x=>nf0.format(x*100)+' %  ('+kr(NETTO*x)+'/mnd)',x=>{sparerate=x;tegn();}));
   k.appendChild(U.skyv('ak','Aksjeandel',0,100,5,aksje,x=>x+' % aksjer',x=>{aksje=x;tegn();}));
-  const br=U.el('div','rad');
-  const bryter=(merke,verdi,ved,pa,av)=>{
-    const d=U.el('div','rad');
-    d.appendChild(U.el('label',null,merke));
-    const b=U.el('button','knapp'+(verdi?'':' sek'),verdi?pa:av);
-    b.style.padding='9px 18px'; b.style.fontSize='13px';
-    b.onclick=()=>{ sfx('klikk'); ved(!verdi); };
-    d.appendChild(b); return d;
+  // Begge svarene står der, med hake på det valgte. Før sto bare det valgte, og man måtte trykke for å se alternativet.
+  const bryter=(merke,les,sett,valg)=>{
+    const d=U.el('div','rad'), g=U.el('div'); d.append(U.el('label',null,merke),g);
+    g.style.cssText='display:flex;gap:7px;flex-wrap:wrap'; g.setAttribute('role','group'); g.setAttribute('aria-label',merke);
+    const kn=valg.map(([x,t])=>{ const b=U.el('button'); b.style.padding='9px 14px'; b.style.fontSize='13px';
+      b.onclick=()=>{ sfx('klikk'); sett(x); farg(); tegn(); }; g.appendChild(b); return {b,x,t}; });
+    const farg=()=>kn.forEach(({b,x,t})=>{ const p=les()===x; b.className='knapp'+(p?'':' sek'); b.setAttribute('aria-pressed',String(p)); b.textContent=(p?'✓ ':'')+t; });
+    farg(); k.appendChild(d);
   };
-  const bryterrad=U.el('div');
-  function tegnBrytere(){
-    bryterrad.innerHTML='';
-    bryterrad.appendChild(bryter('Fondstype',indeks,x=>{indeks=x;tegnBrytere();tegn();},
-      'Indeksfond — '+pst2(SATSER.gebyrIndeks),'Aktivt fond — '+pst2(SATSER.gebyrAktiv)));
-    bryterrad.appendChild(bryter('Kontotype',ask,x=>{ask=x;tegnBrytere();tegn();},
-      'ASK — utsatt skatt','Vanlig konto — skatt underveis'));
-    bryterrad.appendChild(bryter('Buffer på tre måneder',buff,x=>{buff=x;tegnBrytere();tegn();},
-      'Ja — uhell blir utgifter','Nei — uhell blir forbrukslån'));
-    bryterrad.appendChild(bryter('Livsstilsvekst',livsstil2,x=>{livsstil2=x;tegnBrytere();tegn();},
-      'Ja — utgiftene følger lønna','Nei — jeg beholder sparingen når lønna stiger'));
-  }
-  tegnBrytere(); k.appendChild(bryterrad);
+  bryter('Fondstype',()=>indeks,x=>indeks=x,[[false,'Aktivt fond, '+pst2(SATSER.gebyrAktiv)],[true,'Indeksfond, '+pst2(SATSER.gebyrIndeks)]]);
+  bryter('Kontotype',()=>ask,x=>ask=x,[[true,'ASK'],[false,'Vanlig fondskonto']]);
+  bryter('Buffer på tre måneder',()=>buff,x=>buff=x,[[false,'Nei, lån ved uhell'],[true,'Ja']]);
+  bryter('Når lønna stiger',()=>livsstil2,x=>livsstil2=x,[[false,'Spar samme andel'],[true,'Bruk mer']]);
   v.appendChild(k);
   const c=U.graf(260);
   const resK=U.kort('FØRTI ÅR — FORHÅNDSVISNING',c); const ut=U.el('div'); resK.appendChild(ut);
@@ -4192,7 +4159,7 @@ MINI.N=(v)=>{
     let uhellskostnad=0, aarsGevinst=0, bruttoGevinst=0;
     for (let m=0;m<AAR*12;m++){
       if (m>0&&m%12===0) lonnVekst*=(1+SATSER.lonnsvekst);  // nominell lønnsvekst
-      const spar=NETTO*lonnVekst*(livsstil2?sparerate*Math.pow(0.988,m/12):sparerate);
+      const spar=NETTO*lonnVekst*(livsstil2?sparerate*Math.pow(LIVSSTIL,m/12):sparerate);
       s+=spar; innskuddSum+=spar;
       const avk=mu+sig*gauss(r);
       const gevinst=s*avk; s+=gevinst; aarsGevinst+=gevinst; bruttoGevinst+=gevinst;
@@ -4208,7 +4175,7 @@ MINI.N=(v)=>{
       // oppdraget skal vise ble 56 % for stor.
       if (!ask && m%12===11){
         if (aarsGevinst>0){
-          const realisert=aarsGevinst*0.20;
+          const realisert=aarsGevinst*REALISERT;
           const sk=realisert*SATSER.aksjeskatt;
           s-=sk; skattUnderveis+=sk; realisertSum+=realisert;
         }
@@ -4219,8 +4186,7 @@ MINI.N=(v)=>{
       // m%7 traff m=0, altså et uhell før det fantes penger: 69 uhell i stedet
       // for 68, og negativ fondssaldo de første månedene ved lav sparerate.
       if (m>0 && m%7===0){
-        const koster=4200;
-        const faktisk=buff ? koster : koster*1.55;
+        const faktisk=buff ? UHELL : UHELL*UHELL_LAAN;
         s-=faktisk; uhellskostnad+=faktisk;
       }
       if (m%12===11) hist.push(s);
@@ -4268,38 +4234,33 @@ MINI.N=(v)=>{
       ['Uhell underveis'+(buff?' (dekket av bufferen)':' (måtte lånefinansieres)'),
        '−'+kr(x.uhellskostnad)],
       x.skattUnderveis>0?['Skatt betalt underveis (ikke ASK)','−'+kr(x.skattUnderveis)]:null,
-      ['Skatt ved uttak ('+pst2(SATSER.aksjeskatt)+' av gevinst utover et '+
+      ['Skatt ved uttak ('+miniPst(SATSER.aksjeskatt)+' av gevinst utover et '+
         'skjermingsfradrag på '+kr(x.skjerming)+')','−'+kr(x.skattUt)],
       ['<b>Etter skatt, i kroner</b>','<b>'+kr(x.nominell)+'</b>'],
-      ['<b>Etter skatt, i dagens kjøpekraft</b>','<b>'+kr(x.real)+'</b>'],
+      ['<b>Etter skatt, i dagens kjøpekraft</b> (delt på '+nf2.format(F.prisFram(1,SATSER.kpi,AAR))+', som prisene har steget med)','<b>'+kr(x.real)+'</b>'],
       ['I 5 av 100 løp fikk du mindre enn',kr(alle.p5)],
       ['I 5 av 100 løp fikk du mer enn',kr(alle.p95)],
       ['Løp som nådde '+kr(MAAL_REAL),nf0.format(alle.traff*100)+' %'],
       ['Forventet realavkastning i valgt miks',pst2(x.mk.avkastning)+' før gebyr'],
       ['Gebyr',pst2(x.gebyr)]
     ].filter(Boolean)));
-    ut.appendChild(U.tips('<b>Om skjermingsfradraget i tabellen:</b> det er et anslag. '+
-      'Fradraget bygges opp på inngangsverdien hvert år og brukes ikke opp underveis, '+
-      'så et eksakt tall krever hele innskuddshistorikken. Her er det regnet som '+
-      'innskutt beløp × skjermingsrenten ('+pst2(SATSER.skjermingsrente)+', fastsatt for '+
-      SATSER.skjermingsrenteAar+') × '+AAR+' år × '+nf0.format(SKJERM_ANSLAG*100)+' %, '+
-      'som treffer omtrent midt på for jevn månedssparing. '+
-      'Anslaget er <b>konservativt</b>: regnet eksakt, med framføring av ubenyttet '+
-      'skjerming, ville faktoren ligget mellom 0,39 og 0,60. Fradraget her er altså '+
-      'for lite, skatten for høy, og sluttbeløpet om noe litt for <b>lavt</b>.'));
+    ut.appendChild(U.tips('<b>Anslag i modellen:</b> et uhell på '+kr(UHELL)+' hver sjuende måned, '+pst0(UHELL_LAAN-1)+' dyrere uten buffer. '+
+      'På vanlig konto selges en femtedel av årets gevinst hvert år. Den som bruker mer når lønna stiger, senker spareraten med '+miniPst(1-LIVSSTIL)+' av seg selv i året. '+
+      'Lønna vokser '+miniPst(SATSER.lonnsvekst)+' i året. Skjermingsfradraget er innskutt beløp × '+miniPst(SATSER.skjermingsrente)+' × '+AAR+' år × '+pst0(SKJERM_ANSLAG)+
+      ', som er forsiktig: sluttbeløpet blir heller litt for <b>lavt</b>.'));
     const ok=x.real>=MAAL_REAL;
     ut.appendChild(U.tips(ok
       ? '<span class="pill g">Målet er nådd</span> '+kr(x.real)+' i dagens kjøpekraft.'+
         (spakTrukket?'':' Trekk i spaken under for å gjøre det gjeldende.')
       : '<span class="pill y">'+kr(MAAL_REAL-x.real)+' igjen til målet</span>. '+
-        'Prøv en høyere sparerate, høyere aksjeandel, eller billigere fond. '+
+        'Se på alle de seks valgene. '+
         'Husk at det er <b>medianen</b> som gjelder, ikke et heldig løp.'));
     if (ok && spakTrukket && !svar.dataset.lost){
       svar.dataset.lost='1';
       svar.appendChild(fasit(true,
         'Førti år, '+kr(x.real)+' i dagens kjøpekraft etter skatt.',
         '<b>Se på hva som faktisk gjorde jobben.</b> Av de '+kr(x.nominell)+' du endte med, '+
-        'satte du selv inn '+kr(x.innskuddSum)+'. Resten er avkastning på avkastning. '+
+        'satte du selv inn '+kr(x.innskuddSum)+'. Resten er avkastning, etter at skatt og uhell er betalt. '+
         'Ingen av de seks valgene var geniale. De var bare rimelige, og gjentatt i førti år.<br><br>'+
         '<b>Og legg merke til hva tallet er.</b> Det er medianen av '+N_LOP+' løp, ikke ett '+
         'løp. I fem av hundre endte du under '+kr(alle.p5)+', i fem av hundre over '+
@@ -4314,9 +4275,9 @@ MINI.N=(v)=>{
         '6. Regn i kjøpekraft. Kroner lyver over tid.<br>'+
         '7. Horisonten bestemmer aksjeandelen.<br>'+
         '8. Spredning fjerner selskapsrisiko gratis; markedsrisikoen får du betalt for.<br>'+
-        '9. Gebyret er det eneste du vet sikkert på forhånd.<br>'+
+        '9. Gebyret kjenner du på forhånd. Avkastningen gjør du ikke.<br>'+
         '10. Atferd slår kunnskap. Skriv ned regelen før krakket.<br>'+
-        '11. Kontotypen kan være verdt mer enn fondsvalget.<br>'+
+        '11. Kontoen avgjør når du betaler skatten. ASK utsetter den, men fritar deg ikke.<br>'+
         '12. Banken måler tre krav, og det strengeste bestemmer. Omkostningene tar av egenkapitalen først.<br>'+
         '13. Uoppfordret, pågående og hastverk: da er svaret nei.<br><br>'+
         '<b>Og den fjortende, som ikke sto i noe oppdrag:</b> ingenting av dette virker '+
@@ -4348,8 +4309,8 @@ MINI.O=(v)=>{
   v.appendChild(U.hode('OPPDRAG O','Budrunden',
     'Leiligheten i Visningsboligen er en selveier med prisantydning <b>'+kr(PRIS)+'</b>. '+
     'I dette oppdraget har du <b>'+kr(INNTEKT)+'</b> i årsinntekt og <b>'+kr(EK)+'</b> i '+
-    'egenkapital, og banken har gitt deg et finansieringsbevis på <b>'+kr(LAAN)+'</b>: '+
-    'lånerammen fra oppdrag L. Bjarne skal også by, og han har ingen grense. Du skal ha en, '+
+    'egenkapital, og banken har gitt deg et finansieringsbevis på <b>'+kr(LAAN)+'</b>, '+
+    'regnet på samme måte som i oppdrag L. Bjarne skal også by, og han har ingen grense. Du skal ha en, '+
     'og den skal være regnet ut <i>før</i> budrunden starter, ikke midt i den.'));
 
   // ---------- steg 1: smertegrensen
@@ -4375,13 +4336,13 @@ MINI.O=(v)=>{
     ut1.innerHTML='';
     ut1.appendChild(U.tab(['Post','Beløp'],[
       ['Budet',kr(bud1)],
-      ['+ dokumentavgift ('+pst2(SATSER.dokumentavgift)+' av budet)',kr(dok(bud1))],
+      ['+ dokumentavgift ('+miniPst(SATSER.dokumentavgift)+' av budet)',kr(dok(bud1))],
       ['+ tinglysing av skjøte og pantedokument',kr(TINGL)],
       ['= det du må betale',kr(bud1+dok(bud1)+TINGL)],
       ['− egenkapitalen din','−'+kr(EK)],
       ['<b>= lånet budet krever</b>','<b>'+kr(behov)+'</b>'],
       ['Finansieringsbeviset ditt',kr(LAAN)],
-      ['Lånet som andel av budet (høyst '+pst2(SATSER.belaaningsgrad)+')',pst2(behov/bud1)]
+      ['Lånet som andel av budet (høyst '+miniPst(SATSER.belaaningsgrad)+')',pst2(behov/bud1)]
     ]));
   }
   function sjekk1(){
@@ -4396,7 +4357,7 @@ MINI.O=(v)=>{
           'ditt er på '+kr(LAAN)+'. Se på hva dokumentavgiften tar av egenkapitalen før noe '+
           'av den går inn i boligen.'
         : '<b>Nei.</b> Lånet ville vært '+pst2(behov/bud1)+' av budet, og banken går ikke over '+
-          pst2(SATSER.belaaningsgrad)+'. Egenkapitalen som er igjen etter omkostningene, '+
+          miniPst(SATSER.belaaningsgrad)+'. Egenkapitalen som er igjen etter omkostningene, '+
           'rekker ikke.';
     } else if (bud1<=GRENSE-SKYVSTEG){
       sfx('feil');
@@ -4410,7 +4371,7 @@ MINI.O=(v)=>{
       svar1.appendChild(U.tips('<span class="pill g">Smertegrensen er låst: '+kr(bud1)+'</span><br><br>'+
         'Banken og du har '+kr(NAIV)+' til sammen, men det høyeste budet som går opp er '+
         kr(GRENSE)+'. Forskjellen, <b>'+kr(NAIV-GRENSE)+'</b>, er dokumentavgiften og '+
-        'tinglysingen. De betales med egenkapital, og banken låner deg ikke penger til dem.'));
+        'tinglysingen. De betales med egenkapital, og banken låner deg ikke penger til dem. Skyveren går i hele '+kr(SKYVSTEG)+'.'));
       startRunde();
       return;
     }
@@ -4447,7 +4408,7 @@ MINI.O=(v)=>{
   function tegn2(){
     k2.innerHTML='';
     const k=U.kort('STEG 2 — BUDRUNDEN');
-    const hode=U.tips('Smertegrensen din: <b>'+kr(GRENSE)+'</b>. Bente tar imot bud i trinn '+
+    const hode=U.tips('Smertegrensen din: <b>'+kr(bud1)+'</b>. Bente tar imot bud i trinn '+
       'på '+kr(STEG)+'. Høyeste bud nå: <b>'+kr(siste)+'</b> ('+logg[logg.length-1][0]+').');
     hode.style.marginBottom='12px';
     k.appendChild(hode);
@@ -4477,7 +4438,7 @@ MINI.O=(v)=>{
         ? ', og finansieringsbeviset er på '+kr(LAAN)+'. Du mangler <b>'+kr(behov-LAAN)+'</b>, '+
           'og banken låner deg ikke penger til dokumentavgiften.'
         : ', altså '+pst2(behov/x)+' av budet. Banken går ikke over '+
-          pst2(SATSER.belaaningsgrad)+', så egenkapitalen rekker ikke.')),true);
+          miniPst(SATSER.belaaningsgrad)+', så egenkapitalen rekker ikke.')),true);
   }
   function forTidlig(neste){
     avslutt2(fasit(false,'<b>Du gikk ut, men neste bud på '+kr(neste)+' var innenfor grensen din.</b>',
@@ -4508,7 +4469,7 @@ MINI.O=(v)=>{
        'det virker bare hvis beskjeden kommer fram før eller samtidig med at selgeren får vite om budet (avtaleloven '+
        '§ 7). Aksepterer selgeren innen fristen, har dere en avtale.'},
     {t:'Megleren kan formidle et bud med akseptfrist én time etter visningen.', sant:false,
-     hvorfor:'Ikke når kjøperen er forbruker. Megleren skal ikke formidle bud med kortere '+
+     hvorfor:'Ikke når en forbruker selger, som ved de fleste boligsalg. Da skal megleren ikke formidle bud med kortere '+
        'akseptfrist enn til kl. 12.00 første virkedag etter siste annonserte visning, og lørdag '+
        'regnes ikke som virkedag (eiendomsmeglingsforskriften § 6-3 tredje ledd). Senere i '+
        'budrunden er korte frister lov, og det er der presset kommer.'},
@@ -4520,7 +4481,7 @@ MINI.O=(v)=>{
   function steg3(){
     k3.innerHTML=''; svar.innerHTML='';
     const k=U.kort('STEG 3 — REGLENE I BUDRUNDEN');
-    k.appendChild(U.tips('Sant eller usant? Alle tre må være riktige.'));
+    k.appendChild(U.tips('Sant eller usant? Alle tre må være riktige for å klare oppdraget.'));
     let besvart=0, riktige=0;
     PAASTAND.forEach((p,i)=>{
       const rad=U.el('div'); rad.style.marginTop='12px';
@@ -4569,7 +4530,7 @@ MINI.O=(v)=>{
     svar.appendChild(fasit(true,'Riktig, alle tre. <b>Du holdt grensen.</b>',
       'Smertegrensen settes hjemme, ikke på visningen. Tallet du tar med deg er ikke lån pluss '+
       'egenkapital, men det høyeste budet som går opp når dokumentavgiften ('+
-      pst2(SATSER.dokumentavgift)+' av kjøpesummen på selveier) og tinglysingen er betalt. '+
+      miniPst(SATSER.dokumentavgift)+' av kjøpesummen på selveier) og tinglysingen er betalt. '+
       'Her var forskjellen '+kr(NAIV-GRENSE)+'.<br><br>'+
       'I borettslag er det ingen dokumentavgift, men fellesgjelden er en del av prisen: '+
       'by på totalprisen, ikke på prisantydningen. Se BORETTSLAGET.<br><br>'+
@@ -4638,7 +4599,7 @@ MINI.P=(v)=>{
     ]));
     const luft=(el)=>{ el.style.marginTop='18px'; return el; };
     ut1.appendChild(luft(U.tab(['Det banken gir for denne boligen','Beløp'],[
-      ['Gjeldstaket ('+nf1.format(SATSER.gjeldsgrad)+' × inntekt)',kr(INNTEKT*SATSER.gjeldsgrad)],
+      ['Gjeldstaket ('+miniTall(SATSER.gjeldsgrad)+' × inntekt)',kr(INNTEKT*SATSER.gjeldsgrad)],
       ['− din andel av fellesgjelden','−'+kr(FELLES)],
       ['<b>= finansieringsbeviset</b>','<b>'+kr(LAAN)+'</b>']
     ])));
@@ -4646,7 +4607,7 @@ MINI.P=(v)=>{
       ['Budet',kr(bud1)],
       ['+ din andel av fellesgjelden',kr(FELLES)],
       ['<b>= totalprisen</b>','<b>'+kr(bud1+FELLES)+'</b>'],
-      ['Lån + fellesgjeld som andel av totalprisen (høyst '+pst2(SATSER.belaaningsgrad)+')',
+      ['Lån + fellesgjeld som andel av totalprisen (høyst '+miniPst(SATSER.belaaningsgrad)+')',
         pst2((behov+FELLES)/(bud1+FELLES))]
     ])));
   }
@@ -4662,7 +4623,7 @@ MINI.P=(v)=>{
           'deg '+kr(LAAN)+' for denne boligen. Gjeldstaket gjelder lånet ditt og fellesgjelden '+
           'til sammen.'
         : '<b>Nei.</b> Lån og fellesgjeld blir '+pst2((behov+FELLES)/(bud1+FELLES))+' av totalprisen, '+
-          'og banken går ikke over '+pst2(SATSER.belaaningsgrad)+'.';
+          'og banken går ikke over '+miniPst(SATSER.belaaningsgrad)+'.';
     } else if (bud1<=GRENSE-SKYVSTEG){
       sfx('feil');
       f.innerHTML='<b>Det går opp, men du kan by mer.</b> Finn det høyeste budet som går opp.';
@@ -4692,7 +4653,7 @@ MINI.P=(v)=>{
     const k=U.kort('STEG 2 — FELLESKOSTNADEN OM '+AVDRAGSFRI+' ÅR');
     k.appendChild(U.tips('I dag er felleskostnaden '+kr(NAA)+': drift '+kr(DRIFT)+' og renter på '+
       'din andel av fellesgjelden. Om '+AVDRAGSFRI+' år starter avdragene, og fellesgjelden '+
-      'nedbetales over '+LOEPETID+' år som annuitetslån. <b>Hva blir felleskostnaden da?</b> '+
+      'nedbetales over '+LOEPETID+' år som annuitetslån, altså med samme beløp hver måned. <b>Hva blir felleskostnaden da?</b> '+
       'Renta er satt lik boliglånsrenta, '+pst2(RENTE)+'. Det er en antakelse: borettslaget '+
       'har sitt eget lån og sin egen rente.'));
     const renterMnd=FELLES*F.mndFraNominell(RENTE);
@@ -4732,10 +4693,10 @@ MINI.P=(v)=>{
     svar.appendChild(U.kort('FELLESKOSTNADEN, I DAG OG OM '+AVDRAGSFRI+' ÅR',U.tab(['Post','I dag','Om '+AVDRAGSFRI+' år'],[
       ['Drift',kr(DRIFT),kr(DRIFT)],
       ['Renter på fellesgjelden',kr(renterMnd),'(i terminen)'],
-      ['Terminbeløp, '+LOEPETID+' år annuitet','—',kr(termin)],
+      ['Terminbeløp (renter og avdrag, likt hver måned i '+LOEPETID+' år)','—',kr(termin)],
       ['<b>Felleskostnad</b>','<b>'+kr(NAA)+'</b>','<b>'+kr(ETTER)+'</b>'],
-      ['Økning per måned','','<b>'+kr(ETTER-NAA)+'</b>'],
-      ['Økning per år','',kr((ETTER-NAA)*12)]
+      ['Økning per måned','','<b>'+kr(Math.round(ETTER)-Math.round(NAA))+'</b>'],
+      ['Økning per år','',kr((Math.round(ETTER)-Math.round(NAA))*12)]
     ])));
     svar.appendChild(fasit(true,'Riktig. <b>'+kr(ETTER)+'</b> i måneden når avdragene starter.',
       'Fellesgjeld er gjeld du tar over sammen med leiligheten. Den regnes med i gjeldstaket '+
@@ -5609,7 +5570,7 @@ const PRAT={
     '«Vil du prøve? Tretti år, fire krakk. Jeg skal si når de kommer, og det er mer enn '+
     'noen sa til meg.»'],
   amina:['«Folk bruker uker på å velge fond og tjue sekunder på å velge konto.»',
-    '«Kontoen kan være verdt mer enn fondsvalget. Jeg har fem saker som viser hvorfor.»'],
+    '«Kontoen avgjør når du betaler skatten, og hva du får ha i den. Jeg har fem saker som viser hvorfor.»'],
   bente:['«Denne leiligheten er helt perfekt for deg! Fire komma to.»',
     'Hun sier det uten å ha spurt hva du tjener. «Det ordner seg med banken.» '+
     'Det gjør det ikke, men <em>du</em> kan regne ut hvorfor.'],
