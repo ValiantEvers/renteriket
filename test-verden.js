@@ -924,7 +924,7 @@ console.log('\n=== HUMOREN ===');
   const snakk=()=>q.evaluate(()=>{ const ut={};
     for (const f of RR.FOLK){ if (f.skjul) continue; RR.lukkAlt(); RR.tilFigur(f.id); RR.handle(); const l=[];
       for (let i=0;i<9&&RR.dialogTekst()&&!RR.dialogValg().length;i++){ l.push(RR.dialogTekst()); RR.handle(); }
-      const t=l.map(x=>RR.TULL[f.id].some(y=>{ const e=document.createElement('div'); e.innerHTML=y; return e.textContent===x; }));
+      const t=l.map(x=>RR.aarLinjer(f.id).concat(RR.TULL[f.id]).some(y=>{ const e=document.createElement('div'); e.innerHTML=y; return e.textContent===x; }));
       ut[f.id]={n:t.filter(Boolean).length, forst:t[0], linje:l[0], fag:l.length-t.filter(Boolean).length}; }
     RR.lukkAlt(); return ut; });
   await q.click('#startknapp'); await q.waitForTimeout(700);
@@ -991,6 +991,69 @@ console.log('\n=== ÅRSTID, HØYTID OG KJØP ===');
   sant('du får ikke kjøpt det du ikke har råd til', r.blakk===false && r.urort===499);
   sant('et kjøp trekker prisen én gang, og gir aldri gjeld', r.kjopt===true && r.igjen===300 && r.toGanger===false && r.gjeld===0);
   sant('«kunne blitt til» regnes med satsene', r.alt);
+}
+
+console.log('\n=== ÅRSTIDENE OG HØYTIDENE SYNES ===');
+{
+  const TID=['vinter','vaar','sommer','host'], HOY=['jul','julaften','nyttaar','paaske','mai17','sankthans','halloween','valentin','aprilsnarr'];
+  const r=await p.evaluate(([TID,HOY])=>{ RR.lukkAlt(); RR.settDogn(.45); const ut={bakke:{},ting:{},mangler:[],dekker:[],vei:[],feil:[],gull:[]};
+    const over=(a,x,y,w,h)=>a.x<x+w&&a.x+a.w>x&&a.y<y+h&&a.y+a.h>y, n=(h,q)=>h+' '+q.t+' '+q.x+','+q.y;
+    const lum=(r,g,b)=>{ const f=v=>{ v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); }; return .2126*f(r)+.7152*f(g)+.0722*f(b); };
+    RR.settHoytid(null);
+    for (const t of TID){ RR.settArstid(t); RR.maalTegning(1); const g=RR.bakke().getContext('2d');
+      const snitt=(x,y,w,h)=>{ const d=g.getImageData(x/2,y/2,w/2,h/2).data, s=[0,0,0]; for (let i=0;i<d.length;i+=4) for (let k=0;k<3;k++) s[k]+=d[i+k]; return s.map(v=>Math.round(v/(d.length/4))); };
+      ut.bakke[t]=[snitt(230,1620,1000,60),snitt(230,820,1000,70),snitt(300,VH-90,2600,80)];
+      ut.ting[t]=['tre','bytre','busk','gran','hekk'].map(k=>RR.TING[k](1).toDataURL());
+      // kortet er en mørk ramme med gull i: rammen må skille seg fra bakken
+      const L=lum(...ut.bakke[t][0]), K=lum(21,24,31); ut.gull.push((Math.max(L,K)+.05)/(Math.min(L,K)+.05)); }
+    for (const h of HOY) for (const t of TID){ RR.settArstid(t); RR.settHoytid(h); const l=RR.aarPynt();
+      if (l.length<8) ut.mangler.push(h+' '+t); if (new Set(l.map(q=>q.t)).size<3) ut.mangler.push('for likt '+h);
+      l.forEach(q=>{ let b; try { b=RR.tingBoks(q); } catch(e){ ut.feil.push(n(h,q)+' '+e.message); return; }
+        if (RR.GATER.some(g=>q.x>g.x+RR.FORTAU&&q.x<g.x+g.w-RR.FORTAU&&q.y>g.y+RR.FORTAU&&q.y<g.y+g.h-RR.FORTAU)) ut.vei.push(n(h,q));
+        RR.KORT.filter(k=>q.y>k.y-10&&over(b,k.x-10,k.y-12,20,24)).forEach(k=>ut.dekker.push(n(h,q)+' over kort '+k.n));
+        RR.BYGG.filter(x=>{ const e=RR.dor(x); return over(b,e.x-14,e.y-14,28,28); }).forEach(x=>ut.dekker.push(n(h,q)+' foran '+x.navn));
+        RR.FOLK.filter(f=>q.y>f.y0&&over(b,f.x0-12,f.y0-50,24,50)).forEach(f=>ut.dekker.push(n(h,q)+' foran '+f.navn)); }); }
+    ut.iProps=RR.PROPS.some(q=>q.pynt);
+    // snøen på taket følger husbildet, også hus ingen har tegnet ennå
+    RR.settHoytid(null); ut.tak=RR.BYGG.filter(b=>{ const a=RR.aarHus(RR.husFor(b)).sno, d=a.c.getContext('2d').getImageData(0,0,a.c.width,a.c.height).data; let k=0; for (let i=3;i<d.length;i+=4) k+=d[i]>0; return k<a.c.width; }).map(b=>b.id);
+    RR.settArstid('sommer'); const u=[]; for (const t of ['vinter','sommer']){ RR.settArstid(t); RR.settDogn(.27); u.push(RR.dogn().natt); } ut.morgen=u;
+    RR.settDogn(.02); ut.natt=RR.dogn().natt; RR.settDogn(.5); ut.middag=RR.dogn().natt; return ut; },[TID,HOY]);
+  const par=[]; TID.forEach((a,i)=>TID.slice(i+1).forEach(b=>[0,1,2].forEach(k=>{ const x=r.bakke[a][k], y=r.bakke[b][k], d=Math.hypot(...x.map((v,j)=>v-y[j])); if (d<22) par.push(a+'/'+b+' '+['Startgata','Boligfeltet','sjøen'][k]+' '+d.toFixed(0)); })));
+  sant('bakken og sjøen ser ulike ut i alle fire årstidene'+(par.length?': '+par:''), par.length===0);
+  sant('trær, busker og hekker har ett bilde per årstid', [0,1,2,3,4].every(k=>new Set(TID.map(t=>r.ting[t][k])).size>=(k===3?2:4)));
+  sant('rammen rundt kortene skiller seg fra bakken, også i snø ('+r.gull.map(x=>x.toFixed(1)).join(' ')+')', r.gull.every(x=>x>=3));
+  sant('hver høytid har sin egen pynt'+r.mangler, r.mangler.length===0); sant('all pynten lar seg tegne'+r.feil, r.feil.length===0);
+  sant('ingen pynt står i kjørebanen'+(r.vei.length?': '+r.vei:''), r.vei.length===0);
+  sant('ingen pynt dekker et kort, en dør eller en figur'+(r.dekker.length?': '+[...new Set(r.dekker)].join(' · '):''), r.dekker.length===0);
+  sant('pynten ligger ikke i PROPS, så den sperrer aldri', r.iProps===false);
+  sant('alle hus får snø på taket'+r.tak, r.tak.length===0);
+  sant('vintermorgenen er mørkere enn sommermorgenen, og settDogn virker', r.morgen[0]>r.morgen[1]+.05 && r.natt>.4 && r.middag===0);
+
+  // bakken bakes når årstiden skifter, og bare da
+  const bak=await p.evaluate(()=>{ RR.settHoytid(null); RR.settArstid(null); const f=RR.tilstand.mnd; RR.settMnd(6); RR.maalTegning(1); const a=RR.bakke(); RR.maalTegning(5); const b=RR.bakke(); RR.settMnd(7); RR.maalTegning(1); const c=RR.bakke(); RR.settMnd(9); RR.maalTegning(1); const d=RR.bakke(); RR.settMnd(f); return [a===b,b===c,c!==d]; });
+  sant('bakken bakes på nytt når årstiden skifter, ikke hver ramme', bak.every(Boolean));
+
+  // replikkene: korte, hele, ingen dobbel, og de kommer foran de vanlige
+  const l=await p.evaluate(([TID,HOY])=>{ const alle=[], ut={feil:[]}; for (const k of [...TID,...HOY]){ const x=RR.AARTULL[k]||[]; if (x.length!==RR.FOLK.length) ut.feil.push(k+' har '+x.length); alle.push(...x); }
+    if (RR.FOLK.some(f=>!RR.AARFOLK.includes(f.id))) ut.feil.push('figur uten plass'); const vanlige=new Set(Object.values(RR.TULL).flat());
+    ut.n=alle.length; ut.dobbel=alle.length-new Set(alle).size+alle.filter(x=>vanlige.has(x)).length; ut.lange=alle.filter(x=>typeof x!=='string'||x.length>160||x.length<12);
+    RR.settArstid('sommer'); RR.settHoytid('paaske'); RR.settStat({gang:{},aar:'ødelagt'}); const les=()=>{ RR.lukkAlt(); RR.tilFigur('kjell'); RR.handle(); const t=RR.dialogTekst(); RR.lukkAlt(); return t; };
+    const i=RR.AARFOLK.indexOf('kjell'), s=[les(),les(),les(),les(),les()]; ut.rekke=s[0]===RR.AARTULL.paaske[i]&&s[2]===RR.AARTULL.sommer[i]&&RR.TULL.kjell.includes(s[4]); RR.settHoytid(null); return ut; },[TID,HOY]);
+  sant('alle figurene har en linje til hver årstid og høytid'+l.feil, l.feil.length===0);
+  sant('ingen av de '+l.n+' linjene er dobbel eller over 160 tegn'+l.lange, l.dobbel===0 && l.lange.length===0);
+  sant('høytiden først, så årstiden, så de vanlige, også med ødelagt lagring', l.rekke);
+
+  // redusert bevegelse: ingenting faller, og fyrverkeriet står stille. Ett helt døgn mellom bildene, så sola står likt
+  const q=await (await p.context().browser().newContext({reducedMotion:'reduce'})).newPage(); await q.goto(p.url().split('?')[0]); await q.click('#startknapp'); await q.waitForTimeout(600);
+  const still=await q.evaluate(()=>{ RR.lukkAlt(); const ut=[]; for (const [t,h,x,y] of [['vinter','nyttaar',1620,1330],['host','halloween',1650,1990],['vaar','mai17',1620,1330],['sommer','sankthans',800,2200]]){ RR.settArstid(t); RR.settHoytid(h); RR.flyttTil(x,y);
+      const bilde=s=>{ RR.fastSpilltid(s); RR.maalTegning(1); return document.getElementById('cv').toDataURL(); }; const a=bilde(690), b=bilde(690+960); if (a!==b) ut.push(t+' '+h); } return ut; });
+  sant('med redusert bevegelse rører verken været, pynten eller fyrverkeriet seg'+still, still.length===0); await q.context().close();
+
+  // tegnetiden i de tyngste kombinasjonene
+  const tid=await p.evaluate(()=>{ let v=0, hvor=''; for (const [t,h] of [['vinter','julaften'],['host','halloween'],['vaar','mai17'],['vinter','nyttaar'],['sommer','sankthans']]) for (const d of [.42,.03]) for (const [x,y] of [[1625,1250],[735,1890]]){
+      RR.settArstid(t); RR.settHoytid(h); RR.settDogn(d); RR.flyttTil(x,y); RR.maalTegning(3); let m=1e9; for (let i=0;i<40;i++) m=Math.min(m,RR.maalTegning(2));   // beste av førti: andre jobber på maskinen skal ikke telle
+       if (m>v){ v=m; hvor=t+' '+h+' '+d; } } RR.settArstid(null); RR.settHoytid(undefined); RR.settDogn(.42); return {v,hvor}; });
+  sant('årstid og høytid holder seg under 4 ms per ramme ('+tid.v.toFixed(2)+' ms, '+tid.hvor+')', tid.v<4);
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
