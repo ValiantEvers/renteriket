@@ -74,8 +74,8 @@ console.log('\n=== A — Den første lønnsslippen ===');
   await p.waitForTimeout(120);
   const t=await tekst(p);
   sant('slippen viser minstefradrag', /minstefradrag/i.test(t));
-  sant('slippen viser trinnskatt', /Trinnskatt/.test(t));
-  sant('slippen viser trygdeavgift', /Trygdeavgift/.test(t));
+  sant('slippen viser trinnskatt', /trinnskatt/i.test(t));
+  sant('slippen viser trygdeavgift', /trygdeavgift/i.test(t));
   sant('gjetningen ble godkjent som god', /Godt truffet/.test(t));
   const konto=await p.evaluate(()=>{ const s=RR.F.lonnsskatt(RR.tilstand.bruttoAar), m=RR.SATSER.trekkmaaneder;
     const tall=[...document.querySelectorAll('#spillinner table')].pop().innerText.match(/[\d\s\u00a0]+(?= ?kr|\u00a0kr)/g).map(x=>+x.replace(/\D/g,''));
@@ -177,7 +177,7 @@ console.log('\n=== C — Bufferstormen ===');
   await p.waitForTimeout(120);
   sant('tre måneders buffer gir seier', await harSeier(p));
   const t2=await tekst(p);
-  sant('regnskapet viser tapt realavkastning', /Tapt realavkastning/.test(t2));
+  sant('regnskapet viser tapt realavkastning', /Tapt avkastning på bufferen/.test(t2));
   await ferdig(p);
   sant('C er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('C'));
 }
@@ -193,9 +193,12 @@ console.log('\n=== D — Rentetrappa ===');
     return RR.F.sparebehov(adaSlutt,0,mr,384,true);
   });
   console.log('    fasit for Bodil: '+Math.round(fasit)+' kr/mnd');
-  await skyv(p,'bodil',500);
-  sant('for lavt beløp gir ikke seier', !(await harSeier(p)));
+  sant('D viser ikke hvor Bodil ender før du har svart', !/Bodil ender med/.test(await tekst(p)));
+  await skyv(p,'bodil',500); await klikkTekst(p,'Svar');
+  sant('for lavt beløp gir ikke seier, og sier hvilken vei det bommer', !(await harSeier(p)) && /For lite\./.test(await tekst(p)));
   await skyv(p,'bodil',Math.round(fasit/50)*50);
+  sant('riktig beløp vinner ikke før du svarer', !(await harSeier(p)) && !/Bodil ender med/.test(await tekst(p)));
+  await klikkTekst(p,'Svar');
   await p.waitForTimeout(140);
   sant('riktig beløp gir seier', await harSeier(p));
   const t=await tekst(p);
@@ -371,7 +374,8 @@ console.log('\n=== I — Gebyrlekkasjen ===');
   await klikkTekst(p,'Svar');
   await p.waitForTimeout(100);
   sant('feil årstall gir ikke seier', !(await harSeier(p)));
-  sant('feil svar sier hva riktig svar var', /[Dd]et tar/.test(await tekst(p)));
+  sant('feil svar viser hva gebyret har kostet på ditt årstall, ikke fasiten',
+    /Lenger enn det\./.test(await tekst(p)) && !new RegExp('etter '+riktigAar+' år|tar '+riktigAar).test(await tekst(p)));
   await skyv(p,'ga',riktigAar);
   await klikkTekst(p,'Svar');
   await p.waitForTimeout(140);
@@ -464,7 +468,7 @@ console.log('\n=== K — Kontoen som sparer skatt ===');
   const t=await tekst(p);
   sant('K sier hvem du måtte ta om igjen', /Alle fem sitter nå\. Mari måtte du ta om igjen/.test(t) && !/første forsøk/.test(t));
   sant('K viser hva utsatt skatt er verdt i kroner', /HVA UTSATT SKATT ER VERDT/.test(t));
-  sant('K gir rekkefølgen for hvor pengene bør gå', /Nedbetal dyr gjeld/.test(t));
+  sant('K gir rekkefølgen for hvor pengene bør gå', /Betal ned dyr gjeld/.test(t));
   sant('K sier hva som IKKE får ligge på ASK', /rentefond/.test(t));
   sant('K gir seier', await harSeier(p));
   await ferdig(p);
@@ -569,6 +573,11 @@ console.log('\n=== N — Tidsmaskinen ===');
   sant('spillet sier hvor mye som mangler til målet', /igjen til målet/.test(tD));
   // gode valg
   await skyv(p,'sr',0.20); await skyv(p,'ak',90);
+  await klikkTekst(p,'Trekk i spaken');
+  sant('skyverne alene er ikke nok: de fire andre valgene starter også dårlig', !(await harSeier(p)));
+  for (const t of ['Indeksfond','ASK','Ja','Spar samme andel']) await klikkTekst(p,t);
+  await apne(p,'N'); await skyv(p,'sr',0.20); await skyv(p,'ak',90);
+  for (const t of ['Indeksfond','ASK','Ja','Spar samme andel']) await klikkTekst(p,t);
   await p.waitForTimeout(200);
   sant('gode valg alene gir ikke seier før spaken er trukket', !(await harSeier(p)));
   sant('spillet ber deg trekke i spaken', /Trekk i spaken/.test(await tekst(p)));
@@ -805,14 +814,13 @@ console.log('\n=== INGEN OPPDRAG ER LØST I DET DET ÅPNES ===');
         if (await harSeier(p)) vant=true;
       }
       await skyv(p,sk.id,sk.verdi);
-      // D er med vilje ett tall: finn Bodils månedsbeløp. De andre skal kreve mer.
-      if (vant && id!=='D'){ ettGrep++;
+      if (vant){ ettGrep++;
         console.log('      oppdrag '+id+' løses ved å flytte bare «'+sk.id+'»'); break; }
     }
     await p.evaluate(()=>RR.lukkAlt());
   }
   sant('ingen av de seksten er løst i det de åpnes', alt===0);
-  sant('ingen av dem (unntatt D) løses ved å flytte én enkelt skyver', ettGrep===0);
+  sant('ingen av dem løses ved å flytte én enkelt skyver', ettGrep===0);
 }
 
 console.log('\n=== G: INGEN AV DE TRE MÅLENE STARTER RIKTIG ===');
@@ -841,7 +849,8 @@ console.log('\n=== C: REGNSKAPET BUNNER UT DER TEKSTEN SIER ===');
   const utg=await p.evaluate(()=>Math.round(+document.getElementById('buf').max/6));
   console.log('    faste utgifter: '+utg+' kr/mnd');
   sant('stormen inneholder et inntektstap, ikke bare uhell',
-    /[Pp]ermittert|uten jobb/.test(await tekst(p)));
+    /to måneder uten jobb/.test(await tekst(p)));
+  sant('C sier ikke svaret før du har kjørt stormen', !/tre måneder|bunner|3,0 mnd/.test(await tekst(p)));
   // NB: kr() skriver tusenskille med hardt mellomrom. Normaliser ALT som ikke er
   // et siffer bort, ellers matcher ikke regexen — det tok to forsøk.
   const les=async ()=>await p.evaluate(()=>{
@@ -1018,16 +1027,17 @@ console.log('\n=== N: DET ER MEDIANEN SOM GJELDER, IKKE ETT LØP ===');
   },navn);
   const inn=await rad('Du har satt inn'), avk=await rad('Avkastning etter gebyr'),
         sk=await rad('Skatt ved uttak'), uh=await rad('Uhell underveis'),
-        nom=await rad('Etter skatt, i kroner');
+        nom=await rad('Etter skatt, i kroner'), und=(await rad('Skatt betalt underveis'))||0;
   sant('alle radene i tabellen kan leses', [inn,avk,sk,uh,nom].every(x=>x!==null&&!isNaN(x)));
   if ([inn,avk,sk,uh,nom].every(x=>x!==null)){
-    const sum=inn+avk+sk+uh;          // sk og uh leses alt som negative
+    const sum=inn+avk+sk+uh+und;          // sk og uh leses alt som negative
     console.log('    innskutt '+inn+' + avkastning '+avk+' + skatt '+sk+' + uhell '+uh+' = '+sum+
       ', tabellen sier '+nom+' (avvik '+(nom-sum)+')');
     sant('tabellen går opp krone for krone', Math.abs(nom-sum)<=2);
   }
   // og medianen skal kreve mer enn den gamle heldige banen gjorde
   const s2=await p.evaluate(()=>[...document.querySelectorAll('#spillinner input[type=range]')].map(e=>e.id));
+  for (const t of ['Indeksfond','ASK','Ja','Spar samme andel']) await klikkTekst(p,t);
   await skyv(p,s2[0],0.13); await skyv(p,s2[1],80);
   await p.waitForTimeout(200);
   sant('13 % sparerate og 80 % aksjer er IKKE nok (den gamle banen sa ja)',
@@ -1244,6 +1254,77 @@ sant('den første lønna kommer få sekunder etter oppdrag A', await p.evaluate(
   const s=await p.evaluate(()=>({k:RR.tilstand.kontanter,netto:4000*(1-RR.F.marginalskatt(RR.tilstand.bruttoAar))}));
   sant('én ekstravakt i måneden, uansett hvor mange ganger du trykker', Math.abs(s.k-foer-s.netto)<2);
   await p.evaluate(()=>RR.lukkAlt());
+}
+
+console.log('\n=== REGNESTYKKENE PÅ SKJERMEN GÅR OPP ===');
+// Lektorrunden 2026-12-27: hvert tall ble regnet i Python uten spillets kode. Sjekkene her holder på det som var feil.
+{
+  // Tallene i siste kolonne av tabell nr. i, med fortegn. «−22 % av …» i etiketten telles ikke.
+  const kol=i=>p.evaluate(i=>[...[...document.querySelectorAll('#spillinner table.tab')][i].querySelectorAll('tbody tr')].map(r=>{
+    const t=r.lastElementChild.textContent.replace(/[^0-9,−]/g,'').replace(',','.'); return t.includes('−')?-parseFloat(t.replace('−','')):parseFloat(t); }),i);
+  const skriv=n=>n.toLocaleString('nb-NO',{maximumFractionDigits:0}).replace(/\s/g,' ');
+  const ren=async()=>(await tekst(p)).replace(/[\u00a0\u202f]/g,' ');
+  for (const lonn of [456000,475600,496100,733000]){
+    await p.evaluate(l=>RR.sett({bruttoAar:l,gjeld:0}),lonn);
+    await apne(p,'A'); await klikkTekst(p,'Åpne slippen');
+    const a=await kol(0); sant('A, lønn '+lonn+': brutto minus de tre skattene er utbetalt, krone for krone ('+a.join(' ')+')', Math.abs(a[0]+a[1]+a[2]+a[3]-a[4])<=1);
+    await apne(p,'L');
+    const vist=await p.evaluate(()=>+document.getElementById('inn').value), l=await kol(0);
+    sant('L, lønn '+lonn+': skyveren viser lønna tabellen regner med', vist===lonn && l[0]===5*vist);
+    const b=await p.evaluate(()=>RR.F.laaneramme(RR.tilstand.bruttoAar,300000,undefined,0).bindende);
+    await p.evaluate(v=>document.querySelector('#spillinner .valgkort[data-v="'+v+'"]').click(),b); await p.waitForTimeout(60);
+    const m=await kol(1); sant('L, lønn '+lonn+': «Du mangler» er summen av radene over ('+m.join(' ')+')',
+      Math.abs(m[0]+m[1]+m[2]-m[3])<=1 && Math.abs(m[3]+m[4]+m[5]-m[6])<=1 && m[6]>0);
+    const bud=await p.evaluate(()=>RR.F.maksBud(RR.F.laaneramme(RR.tilstand.bruttoAar,300000,undefined,0).laan,300000,true));
+    sant('L, lønn '+lonn+': sier fra når egenkapitalen stopper budet', bud.bindende!=='egenkapital' || (await ren()).includes('Det er 10 % av '+skriv(bud.bud)));
+  }
+  await p.evaluate(()=>RR.sett({bruttoAar:456000}));
+  // C: hullet er de faste utgiftene, ikke lønnsfallet. Dagpengene dekket utgiftene, så det gamle hullet på 9 552 kr fantes ikke.
+  await apne(p,'C'); await skyv(p,'buf',60000); await klikkTekst(p,'Kjør stormen'); await p.waitForTimeout(80);
+  const c=await p.evaluate(()=>[...document.querySelectorAll('#spillinner table.tab')[0].querySelectorAll('tbody tr')].map(r=>[...r.children].map(x=>x.textContent.replace(/\s/g,' '))));
+  sant('C: to måneder uten jobb, og hver av dem koster minst de faste utgiftene',
+    c.filter(r=>/Uten jobb/.test(r[1])).length===2 && c.filter(r=>/Uten jobb/.test(r[1])).every(r=>+r[2].replace(/\D/g,'')>=20000));
+  const cs=await kol(1); sant('C: renter + tapt avkastning = sum ('+cs.slice(0,3).join(' ')+')', Math.abs(cs[0]+cs[1]-cs[2])<=1);
+  const foer=await p.evaluate(()=>{ RR.lukkAlt(); RR.aapneMinispill('C',RR.MINI.C); const t=document.getElementById('buf').max; RR.sett({livsstil:{bil:true,dyrleilighet:true}}); RR.lukkAlt(); RR.aapneMinispill('C',RR.MINI.C); return [t,document.getElementById('buf').max]; });
+  sant('C: et kjøp i byen flytter ikke svaret', foer[0]==='120000' && foer[1]==='120000');
+  // F: oppdraget lærer bort Fisher, og må bruke den selv. Der sto 8,50 % (5,2 + 3,3); riktig er 8,67 %.
+  await apne(p,'F');
+  const S2=await p.evaluate(()=>({a:RR.SATSER.realAksjer,o:RR.SATSER.realObligasjoner,k:RR.SATSER.kpi,b:RR.SATSER.innskuddsrente}));
+  const fk=await p.evaluate(()=>[...document.querySelectorAll('#spillinner .valgkort .vd')].map(x=>parseFloat(x.textContent.replace(',','.'))));
+  sant('F: fondene vokser med (1+real)(1+prisvekst)−1, ikke med summen ('+fk.join(' / ')+')',
+    Math.abs(fk[2]-((1+S2.o)*(1+S2.k)-1)*100)<.006 && Math.abs(fk[3]-((1+S2.a)*(1+S2.k)-1)*100)<.006);
+  for (let i=0;i<4;i++){ await p.evaluate(i=>document.querySelectorAll('#spillinner .valgkort')[i].click(),i); await p.waitForTimeout(50);
+    const f=await kol(0); sant('F, sted '+(i+1)+': beløp minus skatt = beløp etter skatt ('+f.slice(0,3).join(' ')+')', Math.abs(f[0]+f[1]-f[2])<=1); 
+    if (!i) sant('F: madrassen gir like mange kroner, ikke flere', /like mange kroner/.test(await tekst(p)));
+    if (i===1) sant('F: på sparekontoen er differansen både skatt og tapt rente', /rentene du mister på den/.test(await tekst(p))); }
+  // P: økningen per år er tolv ganger den økningen som står rett over
+  const fp=await p.evaluate(()=>{ const n=RR.F.felleskost(3200,1500000,RR.SATSER.boliglaansrente,2,28,0), e=RR.F.felleskost(3200,1500000,RR.SATSER.boliglaansrente,2,28,2); return (Math.round(e)-Math.round(n)); });
+  const grense=await p.evaluate(()=>Math.floor(RR.F.maksBud(RR.F.laaneramme(640000,450000,undefined,1500000).laan,450000,false,1500000).bud/1e4)*1e4);
+  await apne(p,'P'); await skyv(p,'pGrense',grense); await klikkTekst(p,'Lås budet'); await p.evaluate(()=>document.querySelector('#spillinner .valgkort[data-v="riktig"]').click());
+  sant('P: økning per år = 12 × økning per måned ('+fp+')', (await ren()).includes(skriv(fp*12)+' kr'));
+  sant('O og P: finansieringsbeviset er gjeldstaket, som tabellen i P sier', await p.evaluate(()=>
+    RR.F.laaneramme(640000,450000).laan===3200000 && RR.F.laaneramme(640000,450000,undefined,1500000).laan===1700000));
+}
+
+console.log('\n=== SVARET STÅR IKKE DER FØR DU HAR SVART, OG VEIEN VIDERE ER SYNLIG ===');
+{
+  await apne(p,'E');
+  sant('E: renta har ikke merke for god og dårlig', await p.evaluate(()=>!document.querySelector('#spillinner .brikke .smerke')));
+  sant('E: minstebeløpet står på hvert lån', await p.evaluate(()=>[...document.querySelectorAll('#spillinner .brikke')].every(x=>/minst .*kr/.test(x.textContent))));
+  await apne(p,'H'); await skyv(p,'v5',100); for (let i=0;i<5;i++) await klikkTekst(p,'Neste år');
+  sant('H: kolonnen heter det den viser, for sektoren med sjokk er ikke alltid den som faller mest', /Sektor med sjokk/i.test(await tekst(p)) && !/Hardest rammet/i.test(await tekst(p)));
+  await apne(p,'J'); await klikkTekst(p,'Start de tretti årene');
+  sant('J: startknappen kan ikke trykkes midt i et krakk', !(await klikkTekst(p,'Start de tretti årene')));
+  await apne(p,'M'); for (let i=0;i<14;i++){ await p.evaluate(()=>document.querySelector('#spillinner .valgkort[data-s="true"]').click()); await klikkTekst(p,i<13?'Neste melding':'Se resultatet'); }
+  sant('M: strøk du, kan du prøve igjen uten å lukke', await klikkTekst(p,'Prøv oppdraget på nytt') && /MELDING 1 AV 14/.test(await tekst(p)));
+  await apne(p,'C'); await klikkTekst(p,'Kjør stormen'); await klikkTekst(p,'Prøv en annen buffer');
+  sant('C: «Prøv en annen buffer» går til skyveren', await p.evaluate(()=>{ const e=document.getElementById('buf'), r=e.getBoundingClientRect(); return document.activeElement===e && r.top>0 && r.bottom<innerHeight; }));
+  for (const [w,h] of [[1280,720],[390,844]]){
+    await p.setViewportSize({width:w,height:h}); await apne(p,'A'); await klikkTekst(p,'Åpne slippen');
+    const r=await p.evaluate(()=>{ const k=[...document.querySelectorAll('#spillinner .valgkort')].map(x=>x.getBoundingClientRect()); return {topp:Math.min(...k.map(x=>x.top)),bunn:Math.max(...k.map(x=>x.bottom)),h:innerHeight,fokus:document.activeElement.textContent}; });
+    sant('A på '+w+'×'+h+': steg 2 er på skjermen med alle svarene, og har fokus', r.topp>0 && r.bunn<=r.h && /STEG 2/.test(r.fokus));
+  }
+  await p.setViewportSize({width:1280,height:680}); await p.evaluate(()=>RR.lukkAlt());
 }
 
 console.log('\n=== INGEN SIDEFEIL UNDERVEIS ===');
