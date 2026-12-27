@@ -436,6 +436,17 @@ console.log('\n=== DOKUMENTAVGIFT VED NYBYGG ===');
      await K(()=>RR.F.dokumentavgift(4000000,true,0.5)), 4000000*0.5*S.dokumentavgift, 0.01);
 }
 
+console.log('\n=== FISKETUREN: ALTERNATIVKOSTNAD ===');
+{
+  const t=await K(()=>RR.F.fisketur(7,30,240,360000,1800));
+  er('sju halvtimeskast er tre og en halv time', t.timer, 3.5, 1e-9);
+  er('timelønna er salget delt på alle timene', t.perTime, 240/3.5, 1e-9);
+  er('jobben gir netto årslønn delt på årsverket', t.jobbPerTime, 200, 1e-9);
+  er('alternativkostnaden er det jobben ville gitt, minus det fisken ga', t.tapt, 700-240, 1e-9);
+  const n=await K(()=>RR.F.fisketur(0,30,0,360000,1800));
+  sant('ingen kast gir null, ikke NaN', n.timer===0 && n.perTime===0 && n.tapt===0);
+}
+
 console.log('\n=== GEBYRER ===');
 {
   const g=await K(()=>RR.F.gebyrlekkasje(36000,0.07,0.0025,0.013,30));

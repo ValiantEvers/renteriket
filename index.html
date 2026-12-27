@@ -280,6 +280,25 @@ canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0
 .merkevegg b{display:block;font-size:13.5px;margin:3px 0} .merkevegg small{font-size:11.5px;line-height:1.35;display:block}
 .deling{width:100%;height:110px;background:#0a0e13;color:var(--tekst);border:1.5px solid var(--line);border-radius:8px;padding:9px;font-size:13px}
 
+/* fiske, småoppdrag og samlebok */
+.evsjo{display:block;width:100%;max-width:600px;margin:0 auto;border-radius:9px;border:1px solid var(--line);image-rendering:pixelated}
+.evstatus{text-align:center;font-weight:800;font-size:15px;margin:9px 0 8px;min-height:1.4em}
+.evdra{display:block;width:100%;max-width:600px;margin:0 auto;min-height:56px;font-size:18px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.evsvar{max-width:600px;margin:11px auto 0;font-size:14.5px;line-height:1.5;min-height:4.5em}
+.evfot{max-width:600px;margin:8px auto 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.evfot .knapp{padding:9px 16px;font-size:13px} .evfot span{flex:1 1 200px}
+.evliten{color:var(--dim);font-size:12.5px;line-height:1.45}
+.evbotte{margin:0 0 9px;font-size:14px;line-height:1.5} .evlonn{font-size:13.5px}
+.evbilde{width:72px;height:48px;flex:none;image-rendering:pixelated}
+.evskilt li{align-items:center}
+.evoversikt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+.evoversikt .valgkort{display:block} .evoversikt .valgkort>span{display:block}
+.evoversikt .maaler i{background:var(--gull)}
+.evtall{font-family:var(--tall);font-size:19px;font-weight:700}
+.evplass{margin:14px 0 7px;font-size:14px} .evplass:first-of-type{margin-top:0}
+.evfisk .evbilde{display:block;margin:0 auto 6px} .evfisk{background:#0a0e13} .evmangler{color:var(--dim);border-style:dashed}
+#evfangstbok,#evsmaaliste{outline:none}
+
 /* ------------------------------------------------------------- overlays */
 .ark{position:fixed;inset:0;z-index:40;display:none;background:rgba(6,9,13,.94);
   overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -1014,6 +1033,13 @@ const F = {
   // Målt med denne: medianen treffer innenfor 0,02 pp på lange horisonter.
   mndDrift(geometrisk,sigma){
     return Math.pow(1+geometrisk,1/12)*Math.exp(sigma*sigma/24)-1;
+  },
+
+  // Fisketuren: hva ga timene, og hva kunne de gitt på jobb? `tapt` er alternativkostnaden, i kroner etter skatt.
+  // Alle kast teller, også de uten fangst: tiden gikk uansett.
+  fisketur(kast,minPerKast,solgt,nettoAar,timerPerAar){
+    const timer=kast*minPerKast/60, jobbPerTime=nettoAar/timerPerAar;
+    return {timer, perTime:timer>0?solgt/timer:0, jobbPerTime, tapt:timer*jobbPerTime-solgt};
   },
 
   // Betjeningsevne: største lån der terminen ved bankens STRESSRENTE fortsatt
@@ -5740,7 +5766,7 @@ function pratMed(p){
       {t:'Ta '+o.id+' om igjen',f:()=>aapneMinispill(o.id,MINI[o.id])},
       {t:'Nei takk',f:()=>{}}];
   }
-  snakk(p.navn,p.f,linjer,null,valg);
+  snakk(p.navn,p.f,linjer,null,evValg(p,valg));
 }
 
 // =====================================================================
@@ -6612,7 +6638,7 @@ function tegnVerden(){
       const q=(x,y,w,b,f)=>{ ctx.fillStyle=f; ctx.fillRect(x*2,y*2,w*2,b*2); };
       q(-6,-9,11,7,OMRISS); q(-5,-8,9,5,'#f4f4f6'); q(-6,-8,7,3,'#9aa6b4'); q(-7,-7,3,2,OMRISS);
       q(2,-14+h/2,6,7,OMRISS); q(3,-13+h/2,4,5,'#f4f4f6'); q(5,-12+h/2,1,1,OMRISS); q(7,-11+h/2,3,2,'#f0a429');
-      q(4,-8+h/2,2,4,'#d8394a');                                   // slipset
+      evSlips(q,-8+h/2);                                   // slipset
       q(-2,-2,1,3,'#f0a429'); q(1,-2,1,3,'#f0a429');
       ctx.restore(); }); return;
     }
@@ -6723,6 +6749,7 @@ function tegnVerden(){
   tegnKonfetti();
   // Skilt, navn og utropstegn til slutt. Under nattlaget falt de fra 18:1 til 3:1 i kontrast.
   skilt.forEach(f=>f());
+  evTegn();
   if (kjorer) tegnSoneskilt();
   if (!vignett) byggVignett();
   if (vignett && !REDUSERT) ctx.drawImage(vignett,0,0);
@@ -7203,6 +7230,7 @@ function handle(){
   }
   const n=naermeste();
   if (!n) return;
+  if (evHandle(n)) return;                             // fiskeplass eller et småoppdrag du har sagt ja til
   if (n.type==='folk'){ pratMed(n.p); return; }
   if (n.type==='bygg'){
     const b=n.b; sfx(b.id==='bors'?'bjelle':b.id==='kasino'?'kasino':'dor');
@@ -7632,6 +7660,379 @@ function merkeKort(){
   return U.kort('MERKER — '+MERKER.filter(m=>harMerke(m.id)).length+' AV '+MERKER.length,g);
 }
 
+// =====================================================================
+//  EVENTYR — grunner til å gå en omvei: fiske, småoppdrag og samleboka.
+//  Alt her har prefikset ev. Tilstanden ligger i ett felt, `stat.eventyr`,
+//  og evS() tåler gamle og ødelagte lagringer. Ingenting er tilfeldig.
+// =====================================================================
+const EV_KAST_MIN=30, EV_AARSVERK=1950;            // anslag: et kast tar en halvtime. Et årsverk er 37,5 timer i 52 uker. Begge står på skjermen.
+const EV_MORGEN=6, EV_KVELD=20;
+const EV_TIDNAVN={vinter:'vinter',vaar:'vår',sommer:'sommer',host:'høst'};
+const EV_PLASSER={
+  kaia:{navn:'FISKEPLASSEN PÅ KAIA',kort:'Kaia',x:1000,y:2284},
+  bakgata:{navn:'FISKEPLASSEN I BAKGATA',kort:'Bakgata',x:2600,y:2284},
+  bors:{navn:'FISKEPLASSEN VED BØRSEN',kort:'Børskaia',x:3088,y:1250}
+};
+// Vanlig fangst følger klokka, storfangst følger årstiden. Aldri begge deler, så ingenting er umulig å rekke.
+const EV_FANGST=[
+  {id:'aal',plass:'kaia',naar:['dag'],kr:18,n:'Regningsål',d:'Lang, glatt og kommer alltid før lønna. Du får den aldri helt ut av hendene.'},
+  {id:'stovel',plass:'kaia',naar:['natt'],kr:12,n:'Støvel med fast rente',d:'Sålen er bundet i ti år. Den andre støvelen valgte flytende og drev til havs.'},
+  {id:'torsk',plass:'kaia',naar:['vaar'],kr:65,n:'Torsk i slips',d:'Den er på vei til et møte. Slipset er strikket. Odd bør få vite dette.'},
+  {id:'makrell',plass:'kaia',naar:['sommer'],kr:55,n:'Feriemakrell',d:'Har autosvar på gjellene: «Jeg er tilbake når kontoen er tom.»'},
+  {id:'sild',plass:'kaia',naar:['host'],kr:58,n:'Lønningssild',d:'Kommer i stim én dag i måneden. Dagen etter lurer alle på hvor den ble av.'},
+  {id:'isblokk',plass:'kaia',naar:['vinter'],kr:60,n:'Fryst konto',d:'Et bankkort i en isblokk. Noen har tatt budsjettrådet litt bokstavelig.'},
+  {id:'krabbe',plass:'bakgata',naar:['dag'],kr:22,n:'Kryptokrabbe',d:'Går bare sidelengs. Selv kaller den det konsolidering.'},
+  {id:'blekk',plass:'bakgata',naar:['natt'],kr:28,n:'Inkassosprut',d:'Åtte armer, åtte purringer. Den fører dem med eget blekk.'},
+  {id:'flyndre',plass:'bakgata',naar:['vaar','sommer'],kr:62,n:'Pyramideflyndre',d:'Den ligger flatt på bunnen og sier at den snart er øverst.'},
+  {id:'hai',plass:'bakgata',naar:['host'],kr:70,n:'Lånehai, lommeformat',d:'Fem centimeter lang. Tilbyr deg en finger og tar hele armen, pluss gebyr.'},
+  {id:'reke',plass:'bakgata',naar:['vinter'],kr:64,n:'Kasinoreke',d:'Den har tapt mot hver eneste bølge, men kjenner på seg at neste er dens.'},
+  {id:'piggvar',plass:'bors',naar:['dag'],kr:26,n:'Meglerpiggvar',d:'Roper «KJØP!» under vann. Det blir bare bobler, og det burde vært et tegn.'},
+  {id:'lykt',plass:'bors',naar:['natt'],kr:30,n:'Lyktefisk med spotpris',d:'Skrur seg av når strømmen blir dyr. Da ser den ikke prisen, og skrur seg på igjen.'},
+  {id:'kveite',plass:'bors',naar:['vaar'],kr:75,n:'Utbyttekveite',d:'Deler ut en bit av seg selv hver vår. Etterpå er den akkurat så mye mindre.'},
+  {id:'indeks',plass:'bors',naar:['sommer','host'],kr:68,n:'Indekstorsk',d:'En liten bit av alle fiskene i havet. Smaker gjennomsnittlig. Det er hele poenget.'},
+  {id:'bolle',plass:'bors',naar:['vinter'],kr:72,n:'Kråkebolle',d:'«Endelig, bollen!» ropte Ingrid. Så tok hun en bit. Saken er fortsatt åpen.'}
+];
+const evTidsslag=f=>f.naar[0]==='dag'||f.naar[0]==='natt';
+const evNaarTekst=f=>f.naar[0]==='dag'?'kl. '+EV_MORGEN+' til '+EV_KVELD:f.naar[0]==='natt'?'kl. '+EV_KVELD+' til '+EV_MORGEN:f.naar.map(a=>EV_TIDNAVN[a]).join(' og ');
+const evFangst=id=>EV_FANGST.find(f=>f.id===id);
+const evDagslys=()=>{ const t=dogntid()*24; return t>=EV_MORGEN&&t<EV_KVELD?'dag':'natt'; };
+// Hva biter her nå? Svaret følger av sted, klokke og årstid, og står på skiltet.
+function evBiter(plass){ const her=EV_FANGST.filter(f=>f.plass===plass);
+  return {vanlig:her.find(f=>f.naar.includes(evDagslys())), stor:her.find(f=>f.naar.includes(arstid()))}; }
+
+// --- tilstanden
+let evSett=null;
+function evS(){
+  let s=stat.eventyr;
+  if (s && s===evSett) return s;
+  const o=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{}, n=x=>Number.isFinite(x)&&x>0?x:0;
+  s=o(s); const tatt=o(s.tatt), sma=o(s.sma), funn=o(s.funn), r={tatt:{},sma:{},funn:{},
+    kast:Math.floor(n(s.kast)), solgt:n(s.solgt), rolig:typeof s.rolig==='boolean'?s.rolig:REDUSERT,
+    botte:(Array.isArray(s.botte)?s.botte:[]).filter(id=>evFangst(id))};
+  EV_FANGST.forEach(f=>{ if (n(tatt[f.id])) r.tatt[f.id]=Math.floor(n(tatt[f.id])); });
+  EV_SMAA.forEach(q=>{ const v=sma[q.id]; if (v==='ferdig'||(Number.isInteger(v)&&v>=0&&v<q.steg.length)) r.sma[q.id]=v;
+    if (Array.isArray(funn[q.id])) r.funn[q.id]=[...new Set(funn[q.id])].filter(i=>Number.isInteger(i)&&i>=0&&i<9); });
+  return evSett=stat.eventyr=r;
+}
+const evTatt=id=>!!evS().tatt[id], evAntTatt=()=>EV_FANGST.filter(f=>evTatt(f.id)).length;
+
+// --- bildene av fangstene: 36 × 24 piksler, og en silhuett av det som mangler
+const EV_MORK='#15181f', EV_HVIT='#f4f1e8';
+function evKropp(o,pal,rx,ry,cx,cy){ cx=cx||15; cy=cy||12;                   // fisken ser mot venstre
+  for (let i=0;i<6;i++){ o.px(cx+rx+i-1,cy-1-i,2,1,pal[1]); o.px(cx+rx+i-1,cy+i,2,1,pal[2]); o.px(cx+rx+i-1,cy-i,2,2*i||1,pal[2]); }
+  o.form([[cx,cy,rx,ry]],pal,.25); o.px(cx-rx+4,cy-3,3,3,EV_HVIT); o.px(cx-rx+4,cy-2,2,2,EV_MORK); o.px(cx-rx+1,cy+2,3,1,pal[3]); }
+const EV_KUNST={
+  aal:o=>{ const P=['#8fae6a','#66874a','#456034','#2f4325']; for (let x=2;x<33;x++){ const y=Math.round(11+Math.sin(x*.42)*5); o.px(x,y,1,4,P[1]); o.px(x,y,1,1,P[0]); o.px(x,y+3,1,1,P[3]); }
+    o.px(2,12,4,4,P[1]); o.px(3,13,1,1,EV_HVIT); o.px(11,2,8,7,EV_HVIT); o.px(12,4,6,1,'#8b93a0'); o.px(12,6,4,1,'#8b93a0'); o.px(16,7,2,1,'#d8394a'); },
+  stovel:o=>{ const P=VED; o.px(12,2,10,14,P[1]); o.px(12,2,10,2,P[0]); o.px(19,4,3,12,P[2]); o.px(4,13,18,6,P[1]); o.px(4,13,8,1,P[0]); o.px(3,19,20,2,'#2c323b'); o.px(18,21,5,1,'#2c323b'); o.midt('%',16,7,GULL[0]); },
+  torsk:o=>{ evKropp(o,['#c9b98a','#a08d5c','#7a6942','#574a30'],12,6); o.px(9,16,3,2,'#d8394a'); o.px(9,18,3,5,'#d8394a'); o.px(10,19,1,1,EV_HVIT); o.px(10,21,1,1,EV_HVIT); },
+  makrell:o=>{ evKropp(o,['#8fd0e8','#3f97b8','#2a6d8c','#dfe8ec'],12,5); for (let i=0;i<5;i++) o.px(12+i*3,8,1,4,'#173f55'); o.px(4,9,5,3,EV_MORK); o.px(9,9,3,1,EV_MORK); o.px(5,10,1,1,'#7ae0ff'); o.px(16,2,12,1,'#f0b429'); o.px(19,3,1,4,VED[1]); o.px(17,1,8,1,'#d8394a'); },
+  sild:o=>{ const P=['#e6eef4','#b4c4d2','#7f93a6','#56687a']; [[9,7],[20,12],[9,18]].forEach(([x,y])=>{ o.form([[x,y,7,2.6]],P,.2); o.px(x+7,y-2,2,5,P[2]); o.px(x-5,y-1,1,1,EV_MORK); }); o.px(26,3,7,5,GULL[1]); o.px(27,4,5,3,GULL[0]); },
+  isblokk:o=>{ o.px(7,3,21,18,'#a8d8ee'); o.px(7,3,21,2,'#e4f6ff'); o.px(7,3,2,18,'#cdeefc'); o.px(26,5,2,16,'#6fb0d0'); o.px(11,9,13,8,'#3f7f56'); o.px(11,11,13,2,'#1c4133'); o.px(13,14,4,1,GULL[0]); o.px(19,5,5,1,'#fff'); },
+  krabbe:o=>{ const P=['#ffb38a','#e86a3c','#b8482a','#7a2c1a']; o.form([[18,13,10,6]],P,.2); o.px(3,5,6,5,P[1]); o.px(5,5,2,2,'#33291a'); o.px(27,5,6,5,P[1]); o.px(29,5,2,2,'#33291a'); o.px(7,10,3,2,P[2]); o.px(26,10,3,2,P[2]);
+    [9,13,21,25].forEach(x=>o.px(x,18,2,4,P[2])); o.px(14,5,2,4,P[1]); o.px(20,5,2,4,P[1]); o.px(14,4,2,2,EV_MORK); o.px(20,4,2,2,EV_MORK); o.midt('B',18,11,GULL[0]); },
+  blekk:o=>{ const P=['#c8a0e8','#8f5fc0','#643d92','#432764']; o.form([[18,8,8,7]],P,.2); for (let i=0;i<8;i++) o.px(9+i*2+(i>3?1:0),14,1,5+(i%3)*2,P[i%2?1:2]); o.px(14,7,2,3,EV_HVIT); o.px(20,7,2,3,EV_HVIT); o.px(15,8,1,2,EV_MORK); o.px(21,8,1,2,EV_MORK); o.px(26,12,7,8,EV_HVIT); o.px(27,14,5,1,'#8b93a0'); o.px(27,17,3,1,'#d8394a'); },
+  flyndre:o=>{ const P=['#e2c890','#b89a5c','#8a6f3e','#5f4b2a']; for (let y=0;y<15;y++) o.px(17-y,5+y,2*y+1,1,P[y<4?0:y<9?1:2]); [[17,8],[11,17],[23,17],[17,13]].forEach(([x,y])=>o.px(x,y,2,2,GULL[1])); o.px(12,14,2,2,EV_HVIT); o.px(20,14,2,2,EV_HVIT); o.px(12,15,1,1,EV_MORK); o.px(20,15,1,1,EV_MORK); o.px(31,18,4,3,P[2]); },
+  hai:o=>{ evKropp(o,['#aebccb','#7d8c9d','#5a6878','#e6ecf1'],13,4.6,15,13); for (let i=0;i<6;i++) o.px(14+i,8-i,Math.max(1,6-i),1,'#7d8c9d'); [5,7,9].forEach(x=>o.px(x,15,1,1,'#fff')); o.px(20,17,10,5,EV_HVIT); o.midt('LÅN',25,17,'#d8394a'); },
+  reke:o=>{ const P=['#ffd0c4','#f09a8a','#cf6e62','#96463e']; for (let i=0;i<22;i++){ const a=-2.5+i*.2; o.px(Math.round(17+Math.cos(a)*9),Math.round(12+Math.sin(a)*7),4,4,P[i%4===0?2:1]); } o.px(9,7,1,1,EV_MORK); o.px(3,3,6,1,P[2]); o.px(2,5,6,1,P[2]); o.px(24,3,7,7,'#2f7f4e'); o.px(26,5,3,3,EV_HVIT); o.px(27,3,1,1,EV_HVIT); o.px(27,9,1,1,EV_HVIT); },
+  piggvar:o=>{ const P=['#a8c0d8','#6f8cab','#4c6684','#33475e']; evKropp(o,P,10,8,17,13); [10,14,18,22].forEach(x=>o.px(x,3+(x===10||x===22?2:0),1,3,P[2])); o.px(10,17,4,3,'#d8394a'); o.px(2,8,3,3,'#cfeeff'); o.px(5,4,2,2,'#cfeeff'); o.px(1,4,2,2,'#cfeeff'); },
+  lykt:o=>{ evKropp(o,['#5a6a92','#3b4870','#28324f','#1a2136'],11,7,18,14); o.px(14,3,1,5,'#5a6a92'); o.px(8,3,7,1,'#5a6a92'); o.px(5,2,5,4,GULL[1]); o.px(6,3,3,2,'#fff3b8'); [9,11,13].forEach(x=>o.px(x,17,1,2,EV_HVIT)); },
+  kveite:o=>{ const P=['#b7c48c','#86975c','#5f6e40','#434f2d']; evKropp(o,P,12,8,16,12); o.px(18,3,7,7,'#0d1117'); o.px(17,5,2,3,'#0d1117'); [[28,2],[31,6],[27,7]].forEach(([x,y])=>{ o.px(x,y,3,3,GULL[1]); o.px(x,y,2,1,GULL[0]); }); },
+  indeks:o=>{ const F=['#d8394a','#f0b429','#4aa86a','#3f97b8','#8a5ab8','#e8886a']; evKropp(o,['#d8d2c0','#b0a890','#857d68','#5c5648'],12,7); for (let i=0;i<6;i++){ o.px(9+i*3,8+(i%2),2,3,F[i]); o.px(10+i*3,13-(i%2),2,3,F[(i+3)%6]); } },
+  bolle:o=>{ const P=['#a06a9a','#74426f','#532c50','#381d36']; for (let i=0;i<16;i++){ const a=i/16*TAU; for (let r=6;r<12;r++) o.px(Math.round(18+Math.cos(a)*r*1.1),Math.round(12+Math.sin(a)*r*.9),1,1,P[2]); } o.form([[18,12,8,7]],P,.3); o.px(14,10,2,2,EV_HVIT); o.px(20,10,2,2,EV_HVIT); o.px(16,15,4,1,EV_HVIT); }
+};
+const evArk={};
+const evBilde=id=>evArk[id]||(evArk[id]=lagTing(36,24,o=>EV_KUNST[id](o)));
+function evSilhuett(id,farge){ const n=id+farge; if (evArk[n]) return evArk[n];
+  const a=evBilde(id), c=document.createElement('canvas'), g=c.getContext('2d'); c.width=a.width; c.height=a.height;
+  g.drawImage(a,0,0); g.globalCompositeOperation='source-in'; g.fillStyle=farge; g.fillRect(0,0,c.width,c.height); return evArk[n]=c; }
+function evBildeEl(id,tatt){ const c=U.el('canvas','evbilde'); c.width=36; c.height=24; c.setAttribute('role','img');
+  c.setAttribute('aria-label',tatt?evFangst(id).n:'Silhuett av noe du ikke har tatt'); c.getContext('2d').drawImage(tatt?evBilde(id):evSilhuett(id,'#3b4a5b'),0,0); return c; }
+
+// --- fiskeplassene i byen
+Object.assign(TING,{
+  fiskeplass:()=>lagTing(34,32,o=>{                                  // skilt, stang og bøtte
+    o.px(9,12,3,20,VED[2]); o.px(9,12,1,20,VED[1]); o.px(1,2,20,12,VED[0]); o.px(1,12,20,2,VED[2]); o.px(3,4,16,7,'#2d5b77');
+    o.px(6,6,7,3,EV_HVIT); o.px(13,5,1,5,EV_HVIT); o.px(14,4,2,7,EV_HVIT); o.px(7,7,1,1,EV_MORK);
+    for (let i=0;i<22;i++) o.px(20+Math.floor(i*.5),30-i,2,1,i<6?VED[3]:VED[1]); o.px(31,8,1,8,'#e8e6df'); o.px(30,16,3,3,'#d8394a');
+    o.px(14,24,8,8,STEIN[1]); o.px(14,24,8,2,STEIN[0]); o.px(20,26,2,6,STEIN[2]); }),
+  brygge:v=>v?lagTing(38,26,o=>{ for (let x=1;x<35;x+=4){ o.px(x,2,3,18,VED[x%8===1?0:1]); o.px(x+3,2,1,18,VED[3]); } o.px(1,20,36,2,VED[3]); [2,17,33].forEach(x=>{ o.px(x,20,3,5,VED[2]); o.px(x,0,3,3,VED[2]); }); })
+    :lagTing(44,36,o=>{ for (let y=1;y<30;y+=4){ o.px(3,y,38,3,VED[y%8===1?0:1]); o.px(3,y+3,38,1,VED[3]); o.px(5,y+1,1,1,VED[3]); o.px(38,y+1,1,1,VED[3]); } [1,40].forEach(x=>[1,14,27].forEach(y=>{ o.px(x,y,3,8,VED[2]); o.px(x,y,3,2,VED[0]); })); }),
+  garn:()=>lagTing(16,14,o=>{ o.form([[7,7,6,6]],['#ff9ab0','#d8394a','#a32636','#701824'],.2); o.px(3,6,8,1,'#ff9ab0'); o.px(5,9,7,1,'#ff9ab0'); o.px(12,12,4,1,'#d8394a'); }),
+  kongle:()=>lagTing(12,14,o=>{ o.form([[6,8,4.4,5.4]],VED,.1); for (let y=4;y<13;y+=2) for (let x=3+(y%4?1:0);x<10;x+=3) o.px(x,y,1,1,VED[3]); o.px(5,1,2,2,VED[2]); }),
+  grevling:()=>lagTing(30,22,o=>{ o.form([[18,13,10,7]],STEIN,.35); o.px(2,9,11,8,EV_HVIT); o.px(2,11,10,2,EV_MORK); o.px(4,11,1,1,'#fff'); o.px(0,14,3,2,EV_MORK); o.px(10,7,3,3,EV_MORK); [11,15,21,25].forEach(x=>o.px(x,18,3,3,'#2c323b')); o.px(27,12,3,3,STEIN[2]);
+    o.px(3,5,11,4,GULL[1]); o.px(4,3,9,2,GULL[1]); o.px(5,3,3,1,GULL[0]); o.px(2,8,13,1,GULL[2]); }),
+  fiskebolle:()=>lagTing(22,28,o=>{ sokkel(o,4,19,14,8); o.form([[10,11,9,8]],['#d4f0fb','#8fcbe4','#62a9c9','#4787a6'],0); o.px(5,2,11,2,'#e4f6ff'); o.px(7,10,7,4,'#f08050'); o.px(14,9,2,6,'#f08050'); o.px(8,11,1,1,EV_MORK); o.px(5,5,2,3,'#fff'); }),
+  konglebank:()=>lagTing(28,24,o=>{ o.px(2,8,24,15,VED[1]); o.px(2,8,24,2,VED[0]); o.px(2,21,24,2,VED[3]); for (let i=0;i<8;i++) o.px(6+i,7-i,16-2*i,1,VED[2]); o.px(10,2,8,1,VED[2]); o.midt('BANK',14,12,EV_HVIT); [5,12,19].forEach(x=>{ o.px(x,18,4,3,VED[3]); o.px(x+1,17,2,1,VED[0]); }); }),
+  ertemonument:()=>lagTing(18,32,o=>{ sokkel(o,2,22,14,9); sokkel(o,4,9,10,13); o.form([[9,5,3.4,3.4]],LOV,0); o.px(6,14,6,3,GULL[1]); })
+});
+['fiskeplass','brygge','garn','kongle','grevling','fiskebolle','konglebank','ertemonument'].forEach(t=>GAAFORBI.add(t));
+Object.entries(EV_PLASSER).forEach(([id,q])=>PROPS.push({t:'fiskeplass',x:q.x,y:q.y,r:20,navn:q.navn,evPlass:id}));
+PROPS.push({t:'brygge',x:1000,y:2360,r:10,v:0},{t:'brygge',x:2600,y:2360,r:10,v:0},{t:'brygge',x:3134,y:1272,r:10,v:1});
+Object.assign(PROPPRAT,{
+  fiskeplass:[()=>['En mann har stått her siden morgenen. Han fisker ikke. Han venter på at sjøen skal falle i pris.'],
+    ()=>['Fisk er gratis. Tiden er det som står på prislappen.'],
+    ()=>['På bøtta står det «IKKE FINANSIELL RÅDGIVNING».']],
+  grevling:[()=>['Likviditet har på seg hjelm. Den er på jobb, sier den. Den sier ikke hvor.'],()=>['Grevlingen gir deg labben. Du får den tilbake ved forfall.']],
+  fiskebolle:[()=>['En fiskebolle, i betydningen bolle med fisk. Kafeen klaget.'],()=>['Fisken ser på statuen. Statuen ser på fisken. Begge er langsiktige.']],
+  konglebank:[()=>['Veras kongebank. Skiltmakeren glemte en l, og Vera rettet det med tusj: «KONGLE».'],()=>['Åpningstid: til middag.']],
+  ertemonument:[()=>['Ert nummer 214. Den slo ikke kasinoet, men den kom hjem. Det er det få som gjør.'],()=>['Halvard har søkt om vakthold for erten. Søknaden ligger i fryseren.']]
+});
+
+// --- fisket: ett kast, ett trykk. Skyggen svømmer under kroken, og du drar når den er der.
+// Du får det du ser: treffet måles der skyggen sist ble tegnet, ikke der den er blitt av siden.
+const EV_BREDT=.14, EV_SMALT=.055, EV_SVOM=1.6, EV_HOPP=.95, EV_RUTER=9;      // andel av banen, sekunder over banen, sekunder per hopp
+function evSvomPos(t,rolig){                                                  // 0–1, fram og tilbake, i evig ro
+  if (!rolig){ const u=(t/EV_SVOM)%2; return u<1?u:2-u; }
+  const n=EV_RUTER-1, k=Math.floor(t/EV_HOPP)%(2*n); return (k<n?k:2*n-k)/n; }
+function evTreff(pos){ const a=Math.abs(pos-.5); return a<=EV_SMALT+1e-9?'stor':a<=EV_BREDT+1e-9?'vanlig':'bom'; }
+let evFiske=null;                                                            // {plass,fase,t0,pos,...} mens ruta er åpen
+const evBotteKr=()=>evS().botte.reduce((a,id)=>a+evFangst(id).kr,0);
+function evTur(){ const s=evS(); return F.fisketur(s.kast,EV_KAST_MIN,s.solgt,F.lonnsskatt(bruttoAar).netto,EV_AARSVERK); }
+function evLonnTekst(){
+  const s=evS(), t=evTur();
+  if (!s.kast) return 'Ingen kast ennå. Vi regner '+EV_KAST_MIN+' minutter per kast, også når du ikke får noe. Det er et anslag, og fisken er ikke spurt.';
+  return 'Så langt: <b>'+s.kast+' kast</b>, altså '+nf1.format(t.timer)+' timer, og solgt fisk for <b>'+kr(s.solgt)+'</b>. Det er <b>'+kr(t.perTime)+' i timen</b>. '+
+    (harJobb?'Jobben din gir ':'Jobben hos Solveig gir ')+'<b>'+kr(t.jobbPerTime)+'</b> i timen etter skatt. '+
+    'Kunne du jobbet i stedet, har fisket kostet deg '+kr(t.tapt)+'. Det heter <b>alternativkostnad</b>. '+
+    (t.perTime>t.jobbPerTime*.5?'Du er byens best betalte amatør.':s.solgt?'Måka ligger foran deg på timelønn.':'Fisken lever ennå på kreditt.')+
+    ' Er det verdt det? Det er lov å svare ja. <span class="evliten">Anslag: '+EV_KAST_MIN+' minutter per kast og et årsverk på '+nf0.format(EV_AARSVERK)+' timer.</span>';
+}
+function evAapneFiske(plass){
+  const q=EV_PLASSER[plass], linjer=PROPPRAT.fiskeplass, nr=proppNr.fiskeplass||0; proppNr.fiskeplass=nr+1;
+  evFiske={plass,fase:'klar',t0:0,pos:0,sist:null,trykkTid:-1e9};
+  aapneMinispill('fiske',v=>evTegnFiske(v,q,linjer[nr%linjer.length]()[0]));
+  document.getElementById('evdra').focus({preventScroll:true});
+}
+function evTegnFiske(v,q,linje){
+  const f=evFiske, S=evS();
+  v.appendChild(U.hode('FISKE',q.navn[0]+q.navn.slice(1).toLowerCase().replace('bakgata','Bakgata').replace('børsen','Børsen'),linje));
+  const c=U.el('canvas','evsjo'); c.width=200; c.height=84; c.setAttribute('aria-hidden','true');
+  const status=U.el('div','evstatus'), svar=U.el('div','evsvar'); svar.setAttribute('role','status');
+  const dra=U.el('button','knapp evdra','Kast ut'); dra.id='evdra';
+  const trykk=()=>{ const n=performance.now(); if (n-f.trykkTid<250) return; f.trykkTid=n; evTrykk(); };
+  dra.addEventListener('pointerdown',e=>{ if (e.button>0) return; e.preventDefault(); dra.focus({preventScroll:true}); trykk(); });
+  dra.addEventListener('keydown',e=>{ if (e.key!==' '&&e.key!=='Enter') return; e.preventDefault(); if (!e.repeat) trykk(); });
+  dra.addEventListener('keyup',e=>{ if (e.key===' ') e.preventDefault(); });
+  dra.addEventListener('click',e=>{ if (e.detail===0) trykk(); });            // skjermlesere og talestyring trykker sånn
+  const fot=U.el('div','evfot'), rolig=U.knapp('',()=>{ S.rolig=!S.rolig; if (f.fase==='ute') f.t0=performance.now(); lagre(); vis(); dra.focus({preventScroll:true}); },'sek'); rolig.id='evrolig';
+  const kort=U.kort(null,c,status,dra,svar,fot); v.appendChild(kort);
+  const botte=U.el('div'), skilt=U.el('div'), lonn=U.el('div','tips evlonn'); lonn.id='evlonn';
+  v.appendChild(U.kort('BØTTA OG TIMELØNNA',botte,lonn)); v.appendChild(U.kort('SKILTET: HVA SOM BITER HER',skilt));
+  const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+
+  function vis(){                                                            // alt som ikke rører seg
+    const n=evBiter(f.plass);
+    dra.textContent=f.fase==='ute'?'DRA!':f.fase==='klar'?'Kast ut':'Kast igjen';
+    rolig.textContent=S.rolig?'Vanlig fart':'Roligere fart'; rolig.setAttribute('aria-pressed',String(S.rolig));
+    fot.innerHTML=''; fot.append(rolig,U.el('span','evliten',S.rolig?'Skyggen flytter seg ett hakk i sekundet, med lyd: lys tone betyr at den er under kroken.':'Dra når skyggen er under kroken. Midt på er best. Du har så god tid du vil.'));
+    botte.innerHTML='';
+    if (S.botte.length){
+      const antall={}; S.botte.forEach(id=>antall[id]=(antall[id]||0)+1);
+      botte.append(U.el('p','evbotte','I bøtta: '+Object.keys(antall).map(id=>evFangst(id).n+(antall[id]>1?' × '+antall[id]:'')).join(', ')+'.'),
+        U.fot(U.knapp('Selg alt for '+kr(evBotteKr()),()=>{ const sum=evBotteKr(); S.solgt+=sum; S.botte=[]; girPenger(sum); lagre(); vis(); svar.textContent='Solgt for '+kr(sum)+'. Fiskehandleren teller pengene to ganger. Det er ikke mye å telle.'; dra.focus({preventScroll:true}); }),
+          U.knapp('Slipp alt ut igjen',()=>{ S.botte=[]; lagre(); vis(); svar.textContent='Du slipper dem. Ingen av dem takker. Du får ingen penger, men sjøen får en roligere kveld.'; dra.focus({preventScroll:true}); },'sek')));
+    } else botte.append(U.el('p','evbotte','Bøtta er tom. Den klager ikke.'));
+    lonn.innerHTML=evLonnTekst();
+    skilt.innerHTML='';
+    skilt.append(U.el('p','evbotte','Nå er det '+EV_TIDNAVN[arstid()]+', og klokka er '+klokkeTekst()+'.'));
+    const l=U.el('ul','lst evskilt');
+    EV_FANGST.filter(x=>x.plass===f.plass).forEach(x=>{ const naa=x===n.vanlig||x===n.stor, li=U.el('li');
+      li.append(evBildeEl(x.id,evTatt(x.id)),U.el('span',null,'<b>'+(evTatt(x.id)?x.n:'Ikke tatt ennå')+'</b> '+(naa?'<span class="pill poeng">biter nå</span>':'')+
+        '<br><span class="evliten">'+(evTidsslag(x)?'Vanlig fangst, ':'Storfangst, midt under kroken, ')+evNaarTekst(x)+' · <span style="white-space:nowrap">'+kr(x.kr)+'</span></span>')); l.append(li); });
+    skilt.append(l);
+    const neste=evDagslys()==='dag'?EV_KVELD:EV_MORGEN;
+    if (f.fase!=='ute') skilt.append(U.fot(U.knapp('Vent her til kl. '+neste,()=>{ spilltid+=((neste-dogntid()*24+24)%24)/24*DOGN+.5; vis(); bilde(performance.now());
+      svar.textContent='Du setter deg på bøtta og venter. Klokka er '+klokkeTekst()+'. Ingen måned har gått, bare litt av deg.'; dra.focus({preventScroll:true}); },'sek')));
+  }
+  let sistOrd='', sistRute=-1;
+  function bilde(t){                                                         // sjøen, kroken og skyggen
+    const natt=evDagslys()==='natt', n=evBiter(f.plass), X=i=>Math.round(14+i*172), kx=X(.5);
+    g.fillStyle=natt?'#1a2338':'#9fd0e6'; g.fillRect(0,0,200,24); if (natt){ g.fillStyle='#e8e6df'; [[20,6],[55,14],[92,5],[150,9],[182,16]].forEach(([x,y])=>g.fillRect(x,y,1,1)); g.fillRect(168,3,6,6); } else { g.fillStyle='#ffe27a'; g.fillRect(165,4,9,9); }
+    g.fillStyle=natt?'#16324a':'#2d6a8a'; g.fillRect(0,24,200,60); g.fillStyle=natt?'#1d4058':'#3f86a6';
+    const drift=REDUSERT||S.rolig?0:Math.floor(t/400)%8; for (let i=0;i<22;i++) g.fillRect((i*37+drift+(i%3)*5)%200,27+(i*13)%50,8,1);
+    // feltet under kroken: streker for fangst, et kryss i midten for storfangst
+    const b0=X(.5-EV_BREDT), b1=X(.5+EV_BREDT), s0=X(.5-EV_SMALT), s1=X(.5+EV_SMALT);
+    g.fillStyle='rgba(255,255,255,.14)'; g.fillRect(b0,36,b1-b0,40); g.fillStyle='rgba(240,180,41,.30)'; g.fillRect(s0,36,s1-s0,40);
+    g.fillStyle='#ffffff'; [b0,b1-1].forEach(x=>{ for (let y=36;y<76;y+=4) g.fillRect(x,y,1,2); }); g.fillStyle='#ffe27a'; [s0,s1-1].forEach(x=>g.fillRect(x,36,1,40)); g.fillRect(kx-3,79,7,1); g.fillRect(kx,76,1,7);
+    g.fillStyle=VED[1]; g.fillRect(kx-44,16,30,4); g.fillStyle=VED[3]; g.fillRect(kx-44,20,30,2); g.fillRect(kx-40,22,3,10); g.fillRect(kx-20,22,3,10);
+    for (let i=0;i<20;i++){ g.fillStyle=VED[2]; g.fillRect(kx-20+i,15-Math.floor(i*.6),2,1); }
+    g.fillStyle='#e8e6df'; const dyp=f.fase==='ute'?46:20; g.fillRect(kx,4,1,dyp);
+    if (f.fase==='ute'){ g.fillStyle='#d8394a'; g.fillRect(kx-1,23,3,3); g.fillStyle='#e8e6df'; g.fillRect(kx-2,50,1,2); g.fillRect(kx-2,52,3,1);
+      f.pos=evSvomPos((t-f.t0)/1000,S.rolig); g.drawImage(evSilhuett(n.stor.id,'#0b1826'),X(f.pos)-18,49);
+      const tr=evTreff(f.pos), ord=tr==='stor'?'★ Midt under kroken':tr==='vanlig'?'● Under kroken':'○ Utenfor';
+      if (ord!==sistOrd){ sistOrd=ord; status.textContent=ord; }
+      if (S.rolig){ const r=Math.round(f.pos*(EV_RUTER-1)); if (r!==sistRute){ sistRute=r; if (AC) tone(AC.currentTime,tr==='stor'?1046:tr==='vanlig'?698:330,.09,'triangle',.12,master); } }
+    } else { sistRute=-1;
+      if (f.sist){ g.save(); g.translate(kx-36,28); g.scale(2,2); g.drawImage(evBilde(f.sist),0,0); g.restore(); }
+      const ord=f.fase==='klar'?'Snøret er tørt.':f.sist?'Fangst!':'Ingenting på kroken.'; if (ord!==sistOrd){ sistOrd=ord; status.textContent=ord; } }
+  }
+  function evTrykk(){
+    if (f.fase!=='ute'){ f.fase='ute'; f.sist=null; f.t0=performance.now(); f.biter=evBiter(f.plass); svar.textContent=''; sfx('klikk'); vis(); return; }
+    if (performance.now()-f.t0<400) return;                                   // snøret må i vannet først
+    const tr=evTreff(f.pos), fisk=tr==='bom'?null:f.biter[tr]; f.fase='ferdig'; S.kast++;
+    if (!fisk){ f.sist=null; sfx('tut'); svar.innerHTML='<b>Bom.</b> '+EV_BOM[S.kast%EV_BOM.length]; }
+    else { const ny=!evTatt(fisk.id); f.sist=fisk.id; S.tatt[fisk.id]=(S.tatt[fisk.id]||0)+1; S.botte.push(fisk.id); sfx(ny?'kort':'mynt');
+      if (ny) girTrivsel(1);
+      svar.innerHTML='<b>'+(ny?'Ny i fangstboka: ':'')+fisk.n+'.</b> '+fisk.d+(ny?' <span class="evliten">+1 trivsel. '+evAntTatt()+' av '+EV_FANGST.length+' i boka.</span>':''); evSteg(); }
+    lagre(); vis();
+  }
+  function loop(t){ if (mAapen!=='fiske'||evFiske!==f||!c.isConnected) return; bilde(t); requestAnimationFrame(loop); }
+  vis(); bilde(performance.now()); requestAnimationFrame(loop);
+}
+const EV_BOM=['Fisken så på klokka og svømte videre.','Du fikk en bit tang. Den var ikke til salgs.','Kroken kom opp med en kvittering for forrige kast.','Noe nappet. Det var deg selv, i jakka.','Fisken har hørt om deg fra de andre.'];
+
+// --- småoppdragene. Hvert steg har ett sted og én handling, og hovedoppdraget går alltid foran.
+// steg: folk (id), bygg (id), prop ({t,x}), samle (ting på bakken) eller fangst (hva som helst på kroken).
+const EV_SMAA=[
+  {id:'kongle',n:'Kongler på konto',fra:'vera',hvor:'Rentetorget',liv:4,kr:0,pynt:{t:'konglebank',x:1752,y:1200,navn:'KONGLEBANKEN'},
+   tilbud:['«Banken min har et problem,» sier Vera. «Alle tre kundene vil ta ut konglene sine i dag. Jeg har lånt dem bort til en maur.»','«Finner du tre kongler, slipper jeg å stenge før middag. Se ved granene.»'],
+   steg:[{samle:[[1128,304],[2192,322],[2020,800]],ting:'kongle',navn:'EN KONGLE',t:'Finn kongler ved granene i Boligfeltet og på Pensjonshøyden',
+      sier:['Du plukker opp kongla. Den er lett, brun og helt uten løpende kostnader.']},
+     {folk:'vera',t:'Gi konglene til Vera på Rentetorget',sier:['Vera teller konglene høyt. «Tre. Nå kan alle få, og da er det plutselig ingen som vil.»','«En bank har aldri alle konglene inne samtidig,» sier hun. «Det går bra så lenge ingen tror at det ikke går bra.»']}],
+   slutt:'Vera åpnet filial. Den har lengre kø enn Sparebanken.'},
+  {id:'statue',n:'Gave til en som har alt',fra:'primus',hvor:'Rentetorget',liv:4,kr:0,pynt:{t:'fiskebolle',x:1672,y:1296,navn:'FISKEBOLLEN'},
+   tilbud:['«Hun fyller år i dag,» hvisker Primus. Statuen ser rett fram. «Hun later som ingenting.»','«Hun har stirret mot sjøen i alle år og aldri fått en fisk. Kan du ta én på en av fiskeplassene?»'],
+   steg:[{fangst:1,t:'Ta en fangst på en fiskeplass: kaia i sør, Bakgata eller ved Børsen'},
+     {folk:'primus',t:'Gi fangsten til Primus ved statuen',sier:['Primus holder gaven opp mot statuen. Lenge. «Hun gråter,» sier han. Det regner.','«Hun ville helst hatt pengene i fond,» sier Primus. «Men hun setter pris på tanken.»']}],
+   slutt:'Statuen fikk en fiskebolle. Hun har ikke rørt den, og det er et godt tegn.'},
+  {id:'ert',n:'Ert nummer 214',fra:'halvard',hvor:'Startgata',krav:'B',liv:3,kr:14,pynt:{t:'ertemonument',x:648,y:1992,navn:'ERTEMONUMENTET'},
+   tilbud:['«Det mangler en ert.» Halvard viser deg fryseren. «Nummer 214. Den var rund, grønn og hadde hele livet foran seg.»','«Sist sett i Bakgata, i dårlig selskap. Spør på Kasino Fortuna.»'],
+   steg:[{bygg:'kasino',t:'Spør etter erten på Kasino Fortuna i Bakgata',sier:['En vakt åpner på gløtt. Bak ham ruller en ert rundt på hjulet. Folk jubler.','«Kula er syk,» sier vakten. «Den ble lagt ut i lufta. Finn den, så får du grønnsaken tilbake. Prøv søppelkassa i sør.»']},
+     {prop:'soppel',x:2400,y:2080,t:'Finn rulettkula i søppelkassa rett sør for kasinoet',sier:['Under en løpeseddel ligger rulettkula med et lite skjerf på. Den er varm.','Du legger den i lomma. Den ruller straks mot nærmeste oddetall.']},
+     {bygg:'kasino',t:'Lever rulettkula på Kasino Fortuna',sier:['Vakten bytter ert mot kule. «Erten tjente like godt som kula,» innrømmer han.','«Det er ikke kula som vinner for huset. Det er nullen på hjulet.» Så husker han hvor han jobber, og lukker døra.']},
+     {folk:'halvard',t:'Følg erten hjem til Halvard i Startgata',sier:['Halvard veier erten. «Den har lagt på seg. Kasinomat.» Han gir den navnelappen tilbake.','«Finnerlønn,» sier han stolt og teller opp mynter. Han ber om kvittering.']}],
+   slutt:'Ert 214 er hjemme. Halvard har budsjettert med et monument på størrelse med den.'},
+  {id:'bolle',n:'Bollesaken',fra:'ingrid',hvor:'Startgata',krav:'F',liv:3,kr:65,
+   tilbud:['Ingrid løfter det tomme fatet. «Jeg lånte bort en bolle i mars. Bjarne sier at Nils har den. Nils sier ingenting, for han løper.»','«Finn ut hvem som skylder meg en bolle. Jeg vil ha det skriftlig. Eller med smør.»'],
+   steg:[{folk:'nils',t:'Spør Nervøse Nils på Børstorget om bollen',sier:['«Jeg hadde den!» Nils holder seg i hjelmen. «Jeg ga fire hundre og litt til. Så begynte den å synke. Jeg fikk panikk!»','«Rolf tok den. Han sa at han hadde erfaring med ting som synker.»']},
+     {folk:'rolf',t:'Spør Rolf «Rask» i Bankgata om pantet',sier:['«En bolle? I pant? Jeg?» Rolf legger på en banan. «Greit. Men den er hentet. Av hovedkontoret. Med slips og vinger.»','Han viser deg kvitteringen. Den er signert «kra».']},
+     {prop:'maake',t:'Konfronter Måka på Rentetorget',sier:['Du spør måka rett ut. Den ser deg i øynene. Den svelger.','Måka tilbyr et forlik. Det er en rosin.']},
+     {folk:'ingrid',t:'Fortell Ingrid hvor bollen ble av',sier:['«Så Bjarne, Nils, Rolf og måka har alle hatt bollen min, og nå er den en måke.» Ingrid nikker sakte.','«Et krav blir ikke tryggere av å gå gjennom mange hender,» sier hun, og fører bollen som tap. Du får rosinen og betaling for jobben.']}],
+   slutt:'Bollen er ført som tap. Måka er ført som mistenkt. Rosinen er ført som eiendel.'},
+  {id:'grevling',n:'Likviditet på avveie',fra:'gro',hvor:'Bankgata',krav:'D',liv:4,kr:220,pynt:{t:'grevling',x:404,y:1352,navn:'LIKVIDITET'},
+   tilbud:['Gro lukker døra bak seg, selv om dere står ute. «Grevlingen er borte. Hvelvet er tomt for Likviditet.»','«Den setter spor når den graver. Begynn ved containeren øst i Bakgata. Og ikke rop. Folk får panikk når Likviditet er borte.»'],
+   steg:[{prop:'container',x:2700,y:2080,t:'Se etter spor ved containeren øst i Bakgata',sier:['Halve kontrakten er spist. Resten er foret med blader. Noen har planlagt dette.','I kanten står det med små klør: «SKATTEKVARTALET, UNDERETASJEN».']},
+     {prop:'sperreband',t:'Følg sporet til byggeplassen i Skattekvartalet',sier:['Hjelmen er borte. I hullet ligger en matpakke, et kart og en permisjonssøknad.','Kartet har ett kryss. Det står på IPS-hvelvet.']},
+     {bygg:'ips',t:'Lytt ved døra til IPS-hvelvet',sier:['Det skraper. En snute med hjelm kommer opp av gulvet. Grevlingen ser på skiltet: «LÅST TIL PENSJONSALDEREN».','Den leser det én gang til. Så rygger den, svært langsomt, som en som har husket at kjelen står på.']},
+     {folk:'gro',t:'Fortell Gro at Likviditet er på vei hjem',sier:['Grevlingen er allerede tilbake. Gro børster jord av hjelmen. «Den lærte noe i dag.»','«Penger i IPS kan være lurt. Men de er ikke Likviditet, for du får dem ikke ut når vaskemaskinen dør.» Grevlingen nikker.']}],
+   slutt:'Likviditet kom hjem. Den graver fortsatt, men bare i helgene, og med hjelm.'},
+  {id:'garn',n:'Nøstet som falt',fra:'aakre',hvor:'Børstorget',krav:'H',liv:3,kr:120,
+   tilbud:['Fru Åkre leter under brillene sine. «Garnnøstet mitt har trillet av gårde. Det gjør det når markedet heller.»','«Jeg strikker ikke noe spesielt,» sier hun. «Og i hvert fall ikke til noen med nebb.»'],
+   steg:[{samle:[[2432,1392]],ting:'garn',navn:'GARNNØSTET',t:'Ta igjen garnnøstet ved Bjørnen på Børstorget',sier:['Du bøyer deg. Nøstet triller videre. Det har tydeligvis ikke nådd bunnen ennå.','Det forsvinner østover, forbi Fondsbutikken. En forbipasserende kjøper det på vei ned.']},
+     {samle:[[2826,1186]],ting:'garn',navn:'GARNNØSTET',t:'Finn nøstet igjen øst for Fondsbutikken',sier:['Der ligger det, helt stille. Bunnen så ikke ut som noe spesielt. Det gjør den aldri.']},
+     {folk:'aakre',t:'Gi nøstet tilbake til Fru Åkre',sier:['Pinnene går så fort at det lukter svidd. «Dette er ikke et slips,» sier Fru Åkre. Det er et slips.','«Jeg solgte aldri nøstet mens det falt,» sier hun. «Jeg satt stille og sendte noen yngre.»']}],
+   slutt:'Måka har fått nytt slips, blått med striper. Offisielt har ingen gitt den det.'},
+  {id:'lapp',n:'Postkassa vet noe',fra:'odd',hvor:'Bakgata',krav:'M',liv:2,kr:180,
+   tilbud:['«Jeg har avhørt postkassa i tre dager,» sier Odd. «Den tier. Det er mistenkelig, for den har jo sprekk.»','«Gå bort og se om den åpner seg for deg. Og husk: Stol på ingen. Heller ikke lapper.»'],
+   steg:[{prop:'postkasse',t:'Undersøk postkassa vest i Bakgata',sier:['Ut av sprekken stikker en lapp: «HEI. DETTE ER POLITIET. SKRIV PIN-KODEN DIN HER. HASTER! Hilsen Odd.»','Det ligger en penn ved siden av. Den er vennlig festet med en snor.'],
+      valg:[{t:'Legg lappen tilbake uten å skrive noe',ok:true},{t:'Skriv koden. Det er jo politiet.',nei:['Pennen spruter blått blekk på deg. På baksiden står det: «NEI! Hilsen Odd.»','Ingen kode er skrevet ned, bare et håndtrykk med blekk. Lappen ligger der fortsatt.']}]},
+     {folk:'odd',t:'Fortell Odd om lappen',sier:['«Gratulerer. Du besto.» Odd stempler deg i boka. «Politiet spør aldri om koden din. Banken heller ikke.»','«Jeg skrev lappen selv,» sier han. «Så arresterte jeg meg. Så slapp jeg meg fri mot et løfte.»']}],
+   slutt:'Odd er løslatt. Postkassa er fortsatt i avhør.'}
+];
+const evSmaa=id=>EV_SMAA.find(q=>q.id===id);
+const evLaget=id=>evS().sma[id]==='ferdig', evAktivt=id=>Number.isInteger(evS().sma[id]);
+const evAapent=q=>evS().sma[q.id]===undefined && (LAERER || !q.krav || gjort(q.krav));
+const evHovedAapent=p=>{ const o=oppdragFor(p); return !!o && !gjort(o.id); };
+const evStegNaa=q=>evAktivt(q.id)?q.steg[evS().sma[q.id]]:null;
+const evFunnet=q=>evS().funn[q.id]||[];
+const evStegTekst=q=>{ const s=evStegNaa(q); return s.t+(s.samle&&s.samle.length>1?' ('+evFunnet(q).length+' av '+s.samle.length+')':''); };
+function evLonn(q){ const l=[]; if (q.kr) l.push(kr(q.kr)); if (q.liv) l.push('+'+q.liv+' trivsel'); if (q.pynt) l.push('pynt til byen: '+q.pynt.navn.toLowerCase()); if (q.id==='garn') l.push('nytt slips til måka'); return l.join(', '); }
+// Går til neste steg. Skjer før replikkene vises, så Esc og en lukket fane ikke tar noe fra deg.
+function evVidere(q){
+  const S=evS(), n=S.sma[q.id]+1; delete S.funn[q.id];
+  if (n<q.steg.length){ S.sma[q.id]=n; evSteg(); lagre(); return []; }
+  S.sma[q.id]='ferdig'; if (q.kr) girPenger(q.kr); girTrivsel(q.liv); sfx('riktig'); evSynk(); lagre();
+  return ['<b>Småoppdrag løst: '+q.n+'.</b> Du fikk '+evLonn(q)+'.'];
+}
+function evSteg(){                                                           // en fangst du alt har, teller
+  EV_SMAA.forEach(q=>{ const s=evStegNaa(q); if (s&&s.fangst&&evAntTatt()>=s.fangst){ evS().sma[q.id]++; lagre(); } }); evSynk(); }
+function evGjor(q,navn,farge){
+  const s=evStegNaa(q); if (!s) return;
+  if (s.valg){ snakk(navn,farge,s.sier,null,s.valg.map(v=>({t:v.t,f:()=>{ if (!v.ok){ snakk(navn,farge,v.nei); return; } evVidere(q); snakk(navn,farge,['Du legger lappen tilbake. Postkassa ser nesten skuffet ut.']); }}))); return; }
+  const ut=evVidere(q); snakk(navn,farge,s.sier.concat(ut));
+}
+const evPasser=(s,n)=>n.type==='folk'?s.folk===n.p.id:n.type==='bygg'?s.bygg===n.b.id:!!s.prop&&s.prop===n.pr.t&&(s.x===undefined||(s.x===n.pr.x&&s.y===n.pr.y));
+// Kalles fra handle(). Sant betyr at trykket er brukt. En figur med hovedoppdrag gir alltid det først (se evValg).
+function evHandle(n){
+  if (n.type==='prop'){
+    if (n.pr.evPlass){ sfx('klikk'); evAapneFiske(n.pr.evPlass); return true; }
+    if (n.pr.evTing){ const q=evSmaa(n.pr.evTing), s=evStegNaa(q); if (!s) return true;
+      const S=evS(); S.funn[q.id]=evFunnet(q).concat(n.pr.evNr); sfx('kort');
+      const igjen=s.samle.length-S.funn[q.id].length, linjer=igjen?[s.sier[0].split('.')[0]+'. '+(igjen===1?'Én igjen.':igjen+' igjen.')]:s.sier.concat(evVidere(q));
+      evSynk(); lagre(); snakk(n.pr.navn,'#f0b429',linjer); return true; }
+    if (n.pr.t==='statue') n={type:'folk',p:folk('primus')};
+  }
+  if (n.type==='folk' && evHovedAapent(n.p)) return false;
+  const q=EV_SMAA.find(q=>{ const s=evStegNaa(q); return s&&evPasser(s,n); });
+  if (!q) return false;
+  if (n.type==='prop'&&n.pr.t==='maake') sfx('maake'); if (n.type==='bygg') sfx('dor');
+  evGjor(q,n.type==='folk'?n.p.navn:n.type==='bygg'?n.b.navn:n.pr.navn,n.type==='folk'?n.p.f:'#f0b429'); return true;
+}
+// Kalles fra pratMed(). Legger småoppdraget til som et valg nederst, aldri foran hovedoppdraget.
+function evValg(p,valg){
+  const ut=[], hoved=evHovedAapent(p);
+  EV_SMAA.forEach(q=>{ const s=evStegNaa(q);
+    if (hoved){ if (s&&s.folk===p.id) ut.push({t:'Om småoppdraget «'+q.n+'»',f:()=>evGjor(q,p.navn,p.f)}); return; }
+    if (q.fra===p.id&&evAapent(q)) ut.push({t:'Småoppdrag: '+q.n,f:()=>snakk(p.navn,p.f,q.tilbud,null,[
+      {t:'Jeg ordner det',f:()=>{ evS().sma[q.id]=0; evSteg(); lagre(); snakk(p.navn,p.f,['Nå: <b>'+evStegTekst(q)+'</b>. Det står i samleboka i menyen. En blå rute viser stedet, og det haster aldri.']); }},{t:'Ikke nå',f:()=>{}}])}); });
+  if (!ut.length) return valg;
+  return valg ? valg.concat(ut) : ut.concat({t:'Ha det',f:()=>{}});
+}
+
+// --- ting som kommer og går: det du skal finne, og pynten du har fått
+let evNokkel='', evTid=0;
+function evSynk(){
+  const S=evS(), n=JSON.stringify([S.sma,S.funn]); if (n===evNokkel) return; evNokkel=n;
+  for (let i=PROPS.length-1;i>=0;i--) if (PROPS[i].evTing||PROPS[i].evPynt) PROPS.splice(i,1);
+  EV_SMAA.forEach(q=>{ const s=evStegNaa(q);
+    if (s&&s.samle) s.samle.forEach(([x,y],i)=>{ if (!evFunnet(q).includes(i)) PROPS.push({t:s.ting,x,y,r:8,navn:s.navn,evTing:q.id,evNr:i}); });
+    if (evLaget(q.id)&&q.pynt) PROPS.push(Object.assign({r:10,evPynt:q.id},q.pynt)); });
+}
+function evOppdater(dt){ evTid-=dt; if (evTid<=0){ evTid=.4; evSynk(); } }
+function evSlips(q,y){ const nytt=evLaget('garn'); q(4,y,2,4,nytt?'#3f7fd0':'#d8394a'); if (nytt){ q(4,y+1,2,.5,'#fff'); q(4,y+2.5,2,.5,'#fff'); } }
+function evMaalene(){ const ut=[];
+  EV_SMAA.forEach(q=>{ const s=evStegNaa(q); if (!s) return;
+    if (s.folk){ const p=folk(s.folk); ut.push([p.x,p.y-86]); }
+    else if (s.bygg){ const d=dor(bygg(s.bygg)); ut.push([d.x,d.y-20]); }
+    else if (s.samle) s.samle.forEach(([x,y],i)=>{ if (!evFunnet(q).includes(i)) ut.push([x,y-40]); });
+    else if (s.prop) PROPS.filter(o=>o.t===s.prop&&(s.x===undefined||(o.x===s.x&&o.y===s.y))).forEach(o=>ut.push([o.x,o.y-(o.t==='maake'?46:62)]));
+    else if (s.fangst) Object.values(EV_PLASSER).forEach(o=>ut.push([o.x,o.y-78])); });
+  return ut; }
+function evTegn(){                                                           // en blå rute over målet for det du har sagt ja til. Pila rører den ikke.
+  if (!kjorer) return;
+  evMaalene().forEach(([x,y])=>{ const p=tilSkjerm(x,y), z=Math.max(kam.z,.7), v=REDUSERT?0:Math.round(Math.sin(spilltid*2.4)*2);
+    if (p.x<-20||p.y<-20||p.x>W+20||p.y>H+20) return;
+    ctx.save(); ctx.translate(Math.round(p.x),Math.round(p.y)+v); ctx.rotate(Math.PI/4); const a=6*z;
+    ctx.fillStyle=OMRISS; ctx.fillRect(-a-2*z,-a-2*z,2*a+4*z,2*a+4*z); ctx.fillStyle='#7cc7ff'; ctx.fillRect(-a,-a,2*a,2*a); ctx.fillStyle='#fff'; ctx.fillRect(-a,-a,a*.7,a*.7); ctx.restore(); });
+}
+
+// --- merkene
+MERKER.push({id:'evfangst',s:'≈',n:'Full bøtte',d:'Fyll hele fangstboka',ok:()=>evAntTatt()===EV_FANGST.length},
+  {id:'evsmaa',s:'◆',n:'Altmuligmenneske',d:'Løs alle småoppdragene',ok:()=>EV_SMAA.every(q=>evLaget(q.id))});
+
+// --- samleboka i pausemenyen
+function evSamlebok(k){
+  const antSmaa=EV_SMAA.filter(q=>evLaget(q.id)).length, rader=[
+    ['Kunnskapskort',funnetKort.size,KORT.length,'kort'],['Merker',MERKER.filter(m=>harMerke(m.id)).length,MERKER.length,'merker'],
+    ['Fangster',evAntTatt(),EV_FANGST.length,'evfangstbok'],['Småoppdrag',antSmaa,EV_SMAA.length,'evsmaaliste']];
+  const g=U.el('div','evoversikt');
+  rader.forEach(([n,a,b,maal])=>{ const kn=U.el('button','valgkort','<span class="vt">'+n+'</span><span class="evtall">'+a+' av '+b+'</span><span class="maaler" aria-hidden="true"><i style="width:'+(a/b*100).toFixed(1)+'%"></i></span>');
+    kn.onclick=()=>{ sfx('klikk'); const h=document.getElementById(maal); if (h){ h.scrollIntoView({block:'start'}); h.focus({preventScroll:true}); } else { pauseFane=maal; tegnPause(); } }; g.appendChild(kn); });
+  k.appendChild(U.kort('SAMLEBOKA — '+rader.reduce((a,r)=>a+r[1],0)+' AV '+rader.reduce((a,r)=>a+r[2],0),g,U.tips('Ingenting her haster, og ingenting blir borte. Du trenger det ikke for å løse oppdragene.')));
+  const l=U.el('ul','lst');
+  EV_SMAA.forEach(q=>{ const li=U.el('li'), st=evLaget(q.id)?'ok':evAktivt(q.id)?'naa':'laas', aapen=evAapent(q);
+    li.innerHTML='<span class="'+st+'">'+(st==='ok'?'✓':st==='naa'?'▸':'·')+'</span><span><b>'+(st==='laas'&&!aapen?'Noe i '+q.hvor:q.n)+'</b> <span class="pill '+(st==='ok'?'g':st==='naa'?'y':'')+'">'+(st==='ok'?'løst':st==='naa'?'i gang':aapen?'ledig':'senere')+'</span><br><span class="evliten">'+
+      (st==='ok'?q.slutt:st==='naa'?evStegTekst(q):aapen?'Snakk med '+folk(q.fra).navn+', '+q.hvor+'.':'Dukker opp når du har løst oppdrag '+q.krav+'.')+'</span></span>'; l.appendChild(li); });
+  const ks=U.kort('SMÅOPPDRAG — '+antSmaa+' AV '+EV_SMAA.length,l); ks.id='evsmaaliste'; ks.tabIndex=-1; k.appendChild(ks);
+  const kf=U.kort('FANGSTBOKA — '+evAntTatt()+' AV '+EV_FANGST.length); kf.id='evfangstbok'; kf.tabIndex=-1;
+  Object.entries(EV_PLASSER).forEach(([id,p])=>{ const v=U.el('div','kortvegg evvegg'); kf.appendChild(U.el('h4','evplass',p.kort));
+    EV_FANGST.filter(f=>f.plass===id).forEach(f=>{ const har=evTatt(f.id), d=U.el('div','kkort evfisk'+(har?'':' evmangler')); d.appendChild(evBildeEl(f.id,har));
+      d.appendChild(U.el('div',null,har?'<div class="kt">'+f.n+'</div>'+f.d+'<div class="evliten">Tatt '+evS().tatt[f.id]+(evS().tatt[f.id]===1?' gang':' ganger')+'</div>'
+        :'<div class="kt">Ikke tatt ennå</div>'+(evTidsslag(f)?'Vanlig fangst, ':'Storfangst, ')+evNaarTekst(f)+'.')); v.appendChild(d); }); kf.appendChild(v); });
+  k.appendChild(kf);
+}
+
 // --- figurene husker deg
 const ETTER={
   solveig:()=>['«Der er du! Fikk du slippen til å gå opp?» Hun har hengt din første lønnsslipp på veggen, som eksempel.'],
@@ -7672,7 +8073,7 @@ function tegnPause(){
     ' · formue '+kr(formue())));
   const fane=U.el('div','fane');
   [['oppdrag','Oppdrag'],['kort','Kunnskapskort'],['kronikk','Krøniken'],
-   ['merker','Merker'],['stat','Statistikk'],['lyd','Lyd og innstillinger'],['satser','Satser og kilder']]
+   ['samlebok','Samlebok'],['merker','Merker'],['stat','Statistikk'],['lyd','Lyd og innstillinger'],['satser','Satser og kilder']]
   .forEach(([id,navn])=>{
     const b=U.el('button',pauseFane===id?'pa':null,navn);
     b.onclick=()=>{ pauseFane=id; sfx('klikk'); tegnPause(); };
@@ -7731,6 +8132,7 @@ function tegnPause(){
       k.appendChild(U.kort('DIN KRØNIKE',l)); }
     if (gjort('N') && !LAERER) k.appendChild(U.fot(U.knapp('Se livet ditt så langt',()=>{ pauseEl.style.display='none'; visSlutt(); })));
   }
+  if (pauseFane==='samlebok') evSamlebok(k);
   if (pauseFane==='merker') k.appendChild(merkeKort());
   if (pauseFane==='stat'){
     if (harJobb && !LAERER) k.appendChild(tabellKort());
@@ -7966,6 +8368,7 @@ function oppdater(dt){
 
   lagreSnart(dt);
   oppdaterFest(dt);
+  evOppdater(dt);
   if (!stopp){ ventKvartal(dt); visMerker(dt);
     merkeSjekk+=dt; if (merkeSjekk>2){ merkeSjekk=0; if (harJobb) sjekkMerker(); } }
 }
@@ -8110,6 +8513,7 @@ window.RR={
   lukkAlt(){ lukkDialog(); lukkMinispill();
     if (pauseEl.style.display==='block'){ pauseEl.style.display='none'; dempMusikk(false); } },
   nyMaaned, markedSteg, linjegraf,
+  EV_FANGST, EV_SMAA, EV_PLASSER, evS, evBiter, evTreff, evSvomPos, evStegNaa, evMaalene, evBilde, evTur, EV_KAST_MIN, EV_AARSVERK, get evFiske(){ return evFiske; },
   VARER, eier, kjop, kanKjope, velg, valgt, altVerdi, arstid, hoytid, hoytidFor, paaske,
   settArstid(t){ fastTid=t||null; }, settHoytid(t){ fastHoytid=t; },      // undefined: følg datoen igjen, null: ingen høytid
   get tilstand(){ return {kontanter,buffer,portefolje,gjeld,innskutt,xp,mnd,indeks,
