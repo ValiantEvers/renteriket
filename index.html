@@ -1569,7 +1569,7 @@ const PROPS=[
   {t:'lykt',   x:1430,y:1050,r:9}, {t:'lykt',x:1760,y:1050,r:9},
   {t:'lykt',   x:1430,y:1450,r:9}, {t:'lykt',x:1820,y:1450,r:9},
   {t:'busk',   x:900, y:1650,r:14},{t:'busk',x:1186,y:1996,r:14},
-  {t:'busk',   x:612, y:616, r:14},{t:'busk',x:1150,y:700, r:14},
+  {t:'busk',   x:624, y:612, r:14},{t:'busk',x:1150,y:700, r:14},
   {t:'busk',   x:2850,y:400, r:14},{t:'busk',x:2200,y:480, r:14},
   {t:'gran',   x:2150,y:300, r:22},{t:'gran',x:2900,y:300, r:22},
   {t:'gran',   x:2050,y:840, r:22},{t:'gran',x:2880,y:856, r:14},
@@ -7612,7 +7612,7 @@ function kjorBeskjaer(a){                                            // uten luf
 // --- hvor det kan kjøre, og hvordan
 const kjorVei=(x,y)=>GATER.some(g=>x>g.x+14&&x<g.x+g.w-14&&y>g.y+14&&y<g.y+g.h-14);
 const kjorLov=(x,y)=>(KJORETOY[KJ.id].fot||kjorVei(x,y))&&!blokkert(x,y)&&!kjorFolk(x,y);
-const kjorFolk=(x,y)=>FOLK.find(p=>{ if (p.skjul) return false; const d=dist(x,y,p.x0,p.y0); return d<30&&d<dist(sp.x,sp.y,p.x0,p.y0); });   // bare på vei inn, så du alltid kommer ut
+const kjorFolk=(x,y)=>FOLK.find(p=>{ if (p.skjul) return false; const d=dist(x,y,p.x0,p.y0); return d<(KJORETOY[KJ.id].fot?22:30)&&d<dist(sp.x,sp.y,p.x0,p.y0); });   // bare på vei inn, så du alltid kommer ut
 const kjorVinkel=d=>Math.atan2(Math.sin(d),Math.cos(d));
 let kjorSagt=-9;
 function kjorFlytt(dt,ix,iy,stopp){
@@ -7641,7 +7641,8 @@ function kjorFlytt(dt,ix,iy,stopp){
   if (blokkert(sp.x,sp.y)||!(K.fot||kjorVei(sp.x,sp.y))){ sp.x=nx; sp.y=ny; }
   else {
     const p=stoet&&kjorFolk(nx,ny);
-    const stopper=(x,y)=>!kjorLov(x,y), forbi=dt*(K.fot?110:0);
+    const naer=(x,y,a,b,r)=>{ const d=dist(x,y,a,b); return d<r&&d<dist(sp.x,sp.y,a,b); },
+      stopper=(x,y)=>!kjorLov(x,y)||gjengere.some(g=>naer(x,y,g.x+(g.ox||0),g.y+(g.oy||0),26))||biler.some(b=>naer(x,y,b.x,b.y,38)), forbi=dt*(K.fot?210:0);
     const fx=kjorLov(nx,sp.y); if (fx) sp.x=nx; else sp.vx*=-.12;
     const fy=kjorLov(sp.x,ny); if (fy) sp.y=ny; else sp.vy*=-.12;
     if (forbi&&!fx&&ix&&!iy) sp.y+=rundt(ix,0,forbi,stopper);
@@ -8631,7 +8632,7 @@ function trekkKort(etter){
 function trekkTips(v,tilbake){
   if (trekk()==='konto') return;
   v.appendChild(U.kort('HVOR ER PENGENE DINE?',U.tips('Formuen din er <b>'+kr(formue())+'</b>, men bare <b>'+kr(kontanter)+'</b> av den står på brukskontoen. Det faste trekket lar <b>'+kr(blirStaaende())+
-    '</b> bli stående hver måned og sender resten til '+(trekk()==='fond'?'bufferen og indeksfondet':'bufferen')+'. Vil du kjøpe noe, kan du la mer bli stående, eller hente penger i Sparebanken og Fondsbutikken.'),
+    '</b> bli stående hver måned og sender resten til '+(trekk()==='fond'?'bufferen og indeksfondet':'bufferen, til den dekker tre måneder')+'. Vil du kjøpe noe, kan du la mer bli stående, eller hente penger i Sparebanken og Fondsbutikken.'),
     U.fot(U.knapp('Endre fast trekk',()=>aapneMinispill('fasttrekk',w=>{ w.appendChild(U.hode('FAST TREKK','Hva skal skje med lønna?','Trekket går av seg selv hver måned, etter at de faste utgiftene er betalt.')); w.appendChild(trekkKort());
       w.appendChild(U.fot(U.knapp('Tilbake',tilbake,'sek'))); }),'sek'))));
 }
@@ -9314,7 +9315,7 @@ document.querySelectorAll('#hud [data-hud]').forEach(b=>b.addEventListener('clic
 
 // --- kontrollene: samme liste for alle, med det som gjelder skjermen din, øverst
 const KONTROLLER=[
-  ['TASTATUR',[['WASD|Piltaster','Gå. Hold to samtidig for å gå på skrå'],['Shift','Løp'],['Mellomrom|Enter','Snakk, gå inn, les skilt, bla videre'],['Piltaster','Bytt svar når noen spør deg om noe'],['Esc','Meny. Lukker også det som er åpent'],['K','Denne lista'],['F','Formue, konto, trivsel og tid'],['M','Lyd av og på'],['Tab','Hopp mellom knappene. Alt kan nås uten mus']]],
+  ['TASTATUR',[['WASD|Piltaster','Gå. Hold to samtidig for å gå på skrå'],['Shift','Løp'],['Mellomrom|Enter','Snakk, gå inn, les skilt, bla videre'],['Piltaster','Bytt svar når noen spør deg om noe'],['Esc','Meny. Lukker også det som er åpent'],['K','Denne lista'],['F','Formue. Derfra kan du bla til konto, gjeld, trivsel og tid'],['M','Lyd av og på'],['Tab','Hopp mellom knappene. Alt kan nås uten mus']]],
   ['MOBIL OG NETTBRETT',[['Pilene','Gå. Tommelen kan skli mellom dem'],['HANDLE','Snakk, gå inn, les skilt'],['MENY','Oppdrag, samlebok, utseende og lyd'],['Feltene øverst','Trykk på formue, konto, ♥ eller dato for forklaring']]],
   ['SYKKEL OG BIL',[['Mellomrom|HANDLE','Sett deg inn når du står ved siden av. Tut når du kjører'],['E|GÅ UT','Gå ut'],['Piltaster|WASD','Styr. Biler holder seg på veien, sykkel går overalt'],['Bruktbiltomta','Hent kjøretøyet ditt igjen hvis det står et dumt sted']]],
   ['FISKE',[['Mellomrom|Trykk','Kast ut, og dra når skyggen er under kroken'],['Roligere fart','Knapp i fiskeruta, hvis det går for fort']]]
@@ -9565,11 +9566,12 @@ function oppdater(dt){
   // spilleren kryper 32 px på 2,4 sekunder i stedet for 291.
   if (blokkert(sp.x,sp.y)){ sp.x=nx; sp.y=ny; }
   else {
-    const fx=!blokkert(nx,sp.y), fy=!blokkert(sp.x,ny), forbi=mal*dt*.8;
-    if (fx) sp.x=nx; else sp.vx*=-0.15;
-    if (fy) sp.y=ny; else sp.vy*=-0.15;
-    if (!fx&&ix&&!iy) sp.y+=rundt(ix,0,forbi,blokkert);
-    if (!fy&&iy&&!ix) sp.x+=rundt(0,iy,forbi,blokkert);
+    // y testes etter at x er flyttet. Testes begge fra det gamle punktet, kan et skritt på skrå ende inne i hjørnet.
+    const forbi=mal*dt*.8, fx=!blokkert(nx,sp.y); if (fx) sp.x=nx; else sp.vx*=-0.15;
+    const fy=!blokkert(sp.x,ny); if (fy) sp.y=ny; else sp.vy*=-0.15;
+    if (!fx&&!fy&&ix&&iy){ const v=rundt(Math.sign(ix),0,forbi,blokkert); if (v) sp.y+=v; else sp.x+=rundt(0,Math.sign(iy),forbi,blokkert); }
+    else if (!fx&&ix&&!iy) sp.y+=rundt(ix,0,forbi,blokkert);
+    else if (!fy&&iy&&!ix) sp.x+=rundt(0,iy,forbi,blokkert);
   }
   sp.fart=Math.hypot(sp.vx,sp.vy);
   if (sp.fart>6){ const fot=Math.floor(sp.steg*.375); sp.steg+=dt*sp.fart*0.055; stat.skritt+=sp.fart*dt*0.02;
