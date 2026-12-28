@@ -627,6 +627,33 @@ console.log('\n=== KUNNSKAPSKORTENE REGNER TALLENE SELV ===');
       +' kr i '+S.grunnbelopAar));
 }
 
+console.log('\n=== HUNDRE LIV OG FEM BRANSJER (OPPDRAG G OG H) ===');
+{
+  const r=await p.evaluate(()=>{ const F=RR.F, S=RR.SATSER, o={start:0,inn:1000,aar:10,maal:1,taale:1};
+    const bank=F.hundreLiv({...o,andel:0,maal:119999}), rek=F.sluttverdiSerie(1000,F.mndRente(S.realKontanter),120,true);
+    const med=F.hundreLiv({...o,start:100000,inn:0,aar:20,andel:1}).liv.map(x=>x.v).sort((a,b)=>a-b);
+    const rnd=s=>{ let a=s>>>0; return ()=>{ a+=0x6D2B79F5; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; };
+    const aar=fro=>{ const q=rnd(fro); return [1,2,3,4,5].map(()=>F.sektoraar(q)); }, A=aar(6363), B=aar(185);
+    const lik=F.sektorperioder([.2,.2,.2,.2,.2,0],1000), ind=F.sektorperioder([0,0,0,0,0,1],1000), en=F.sektorperioder([0,0,0,1,0,0],1000), fire=F.sektorperioder([.4,.4,.2,0,0,0],1000);
+    return {bank:bank.liv.every(x=>Math.abs(x.v-rek)<.01), m0:F.bankmiks(0), m1:F.bankmiks(1), S:[S.realAksjer,S.volAksjer,S.realKontanter],
+      hundre:bank.liv.length===100 && bank.framme+bank.kort+bank.solgt===100, median:Math.pow(med[50]/100000,1/20)-1,
+      likt:JSON.stringify(F.hundreLiv({...o,andel:.7}))===JSON.stringify(F.hundreLiv({...o,andel:.7})),
+      nerver:F.hundreLiv({...o,aar:12,andel:1,taale:.2}).liv.filter(x=>x.salg).length-F.hundreLiv({...o,aar:12,andel:1,taale:.5}).liv.filter(x=>x.salg).length,
+      snitt:A.every(x=>Math.abs(x.avk[5]-x.avk.slice(0,5).reduce((a,b)=>a+b)/5)<1e-12), alle:new Set(A.map(x=>x.ramt)).size, verst:Math.max(...A.map(x=>x.avk[x.ramt])), bedre:A.every(x=>x.avk[5]-x.avk[x.ramt]>.15),
+      ned:Math.min(...B.map(x=>x.avk[5])), lik:Math.abs(lik.p5-ind.p5)<1e-9, u:[ind,fire,en].map(x=>x.under(.75)), med:[ind.median,en.median]}; });
+  sant('alt i banken svinger ikke, og er en vanlig sparerekke', r.bank && r.m0.risiko===0 && r.m0.avkastning===r.S[2]);
+  sant('alt i fond er aksjesatsene i SATSER', r.m1.avkastning===r.S[0] && r.m1.risiko===r.S[1]);
+  sant('hundre liv er alltid hundre, og de samme hver gang', r.hundre && r.likt);
+  sant('medianen treffer avkastningen i SATSER innen et halvt prosentpoeng ('+(r.median*100).toFixed(2)+' %)', Math.abs(r.median-r.S[0])<.006);
+  sant('dårligere nerver gir flere som selger', r.nerver>20);
+  sant('indeksfondet er snittet av de fem', r.snitt && r.lik);
+  sant('første runde: alle fem bransjene får sjokket innen fem år', r.alle===5);
+  sant('  og det kjennes: minst 15 % ned, og minst 15 poeng verre enn litt i alle', r.verst<-.15 && r.bedre);
+  sant('andre runde: også indeksfondet har et dårlig år', r.ned<-.1);
+  console.log('    mister over en fjerdedel: indeks '+r.u[0]*100+' %, 40/40/20 '+r.u[1]*100+' %, alt i én '+r.u[2]*100+' %');
+  sant('spredning halverer minst sjansen for et stort tap, også helt på grensa', r.u[0]<r.u[1] && r.u[1]*2<r.u[2]);
+}
+
 console.log('\n=== HØYESTE BUD: OMKOSTNINGENE BETALES AV EGENKAPITALEN (OPPDRAG O) ===');
 // F.maksBud løser to ulikheter med en lukket formel. Her finnes svaret ved
 // halvering mot de to kravene slik de står i ord, uten formelen:

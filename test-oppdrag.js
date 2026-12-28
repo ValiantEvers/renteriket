@@ -279,82 +279,63 @@ console.log('\n=== F — Inflasjonstyven ===');
 }
 
 // ---------------------------------------------------------------- G
+const gPlan=async(p,i,k)=>{ await p.click('#spillinner [data-p="'+i+'-'+k+'"]'); };
+const gLev=async p=>{ await klikkTekst(p,'Lev hundre liv');
+  await p.waitForFunction(()=>[...document.querySelectorAll('#spillinner button')].some(b=>/Lev hundre/.test(b.textContent)&&!b.disabled)||RR.harSeier(),null,{timeout:20000}); await p.waitForTimeout(80); };
+const gTall=p=>p.evaluate(()=>[...document.querySelectorAll('#spillinner .livrute .pill')].map(x=>+x.textContent.match(/(\d+) av 100/)[1]));
 console.log('\n=== G — Kurven som lurer ===');
 {
   await apne(p,'G');
-  // for hvert av de tre målene: finn en aksjeandel som klarer begge kravene
-  const valgt=[];
-  for (let i=0;i<3;i++){
-    let traff=null;
-    for (let w=0;w<=100;w+=5){
-      await skyv(p,'a'+i,w);
-      await p.waitForTimeout(28);
-      const kortTekst=await p.evaluate(i=>{
-        const k=document.querySelectorAll('#spillinner .kort');
-        // kort 0 er ledeteksten ikke er et kort — målene er de tre første .kort
-        return k[i].textContent;
-      },i);
-      const antallOk=(kortTekst.match(/✓ ja\s*holder/g)||[]).length;
-      if (antallOk===2){ traff=w; break; }
-    }
-    valgt.push(traff);
-    sant('mål '+(i+1)+' har en aksjeandel som klarer kravene (fant '+traff+' %)', traff!==null);
-  }
-  console.log('    løsning: 2 år → '+valgt[0]+' %, 7 år → '+valgt[1]+' %, 35 år → '+valgt[2]+' %');
-  sant('kort horisont løses med lav aksjeandel', valgt[0]!==null && valgt[0]<=35);
-  sant('vinduene ligger i rekkefølge etter horisont',
-    valgt[0]<valgt[1] && valgt[1]<valgt[2]);
-  // Den substansielle påstanden: det som holder for to år, holder IKKE for
-  // trettifem — og omvendt. Ellers er hele oppdraget bare tre skyvere.
-  const vindu=async (i)=>{
-    const pass=[];
-    for (let w=0;w<=100;w+=10){
-      await skyv(p,'a'+i,w); await p.waitForTimeout(25);
-      const k=await p.evaluate(i=>document.querySelectorAll('#spillinner .kort')[i].textContent,i);
-      if ((k.match(/✓ ja\s*holder/g)||[]).length===2) pass.push(w);
-    }
-    return pass;
-  };
-  const v0=await vindu(0), v2=await vindu(2);
-  console.log('    mål 1 holder for: '+v0.join(', ')+' % · mål 3 holder for: '+v2.join(', ')+' %');
-  sant('to års horisont tåler ikke høy aksjeandel', !v0.some(w=>w>=50));
-  sant('trettifem års horisont krever aksjer', !v2.some(w=>w<=30));
-  sant('vinduene overlapper ikke helt', Math.min(...v2)>Math.min(...v0));
-  // tilbake til løsningen
-  for (let i=0;i<3;i++) await skyv(p,'a'+i,valgt[i]);
-  await p.waitForTimeout(250);
-  await p.waitForTimeout(200);
-  sant('G gir seier når alle tre står trygt', await harSeier(p));
-  sant('fasiten sier at horisonten bestemmer', /Horisonten bestemmer/.test(await tekst(p)));
+  // Hele vinduet måles i F: hvilke planer holder for hver av de tre?
+  const m=await p.evaluate(()=>RR.GFOLK.map(q=>[0,.3,.7,1].map(w=>RR.F.hundreLiv({...q,andel:w}).framme)));
+  console.log('    i mål av 100, plan for plan: '+m.map((x,i)=>['2 år','12 år','35 år'][i]+' '+x.join('/')).join(' · '));
+  const holder=m.map(x=>x.map((n,k)=>n>=75?k:-1).filter(k=>k>=0));
+  sant('kort frist: bare banken holder', holder[0].join()==='0');
+  sant('mellomlang frist og dårlige nerver: bare litt i fond holder', holder[1].join()==='1');
+  sant('lang frist og gode nerver: mye eller alt i fond holder', holder[2].join()==='2,3');
+  sant('ingen plan ligger så nær kravet at et par liv avgjør', m.flat().every(n=>Math.abs(n-75)>=3));
+  await gLev(p);
+  sant('figurene viser det samme som modellen', (await gTall(p)).join()===[m[0][3],m[1][3],m[2][0]].join());
+  sant('potteplantens forslag vinner ikke', !(await harSeier(p)));
+  sant('forklaringen nevner alle tre', await p.evaluate(()=>RR.GFOLK.every(q=>document.querySelector('#spillinner .feilsvar').textContent.includes(q.n+':'))));
+  await gPlan(p,0,0); await gPlan(p,1,1); await gLev(p);
+  sant('to av tre er ikke nok', !(await harSeier(p)));
+  sant('og figuren sier at det var nær', (await p.evaluate(()=>RR.scene().humor))==='nesten');
+  await gPlan(p,2,2); await gLev(p);
+  sant('G gir seier når alle tre når drømmen', await harSeier(p));
+  const t=await tekst(p);
+  sant('fasiten sier at horisonten bestemmer', /Horisonten bestemmer/.test(t));
+  sant('fasiten sier at planen må være en du holder', /planen må være en du holder/.test(t));
+  sant('potteplantens runde teller ikke som din feil', /én feil/.test(t));
   await ferdig(p);
   sant('G er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('G'));
 }
 
 // ---------------------------------------------------------------- H
+// Bærer én kurv til sjokket kommer, og gir tilbake hvor mange år det tok.
+const hBaer=async(p,s)=>{ await p.click('#spillinner .valgkort[data-s="'+s+'"]'); let n=0;
+  while (n<9 && await klikkTekst(p,'Neste år')) n++;
+  await klikkTekst(p,'Få ti nye egg'); return n; };
+const hEgg=async(p,k,n)=>{ for (let i=0;i<n;i++) await p.evaluate(k=>document.querySelector('#spillinner [data-k="'+k+'"]').click(),k); };
+const hLev=async p=>{ await klikkTekst(p,'Lev fem år'); await p.waitForTimeout(2600); };
 console.log('\n=== H — Ikke alt i én kurv ===');
 {
   await apne(p,'H');
-  sant('«Neste år» er låst før vektene summerer til 100 %',
-    await p.evaluate(()=>[...document.querySelectorAll('#spillinner button')]
-      .some(b=>/Neste år/.test(b.textContent)&&b.disabled)));
-  // konsentrert: 100 % i én sektor skal ikke gi seier
-  await skyv(p,'v3',100);
-  for (let r=0;r<5;r++){ await klikkTekst(p,'Neste år'); await p.waitForTimeout(60); }
-  await p.waitForTimeout(120);
-  sant('100 % i én sektor gir ikke seier', !(await harSeier(p)));
-  // spredt: indeksfond + litt av hvert, ingen sektor over 40 %
-  await apne(p,'H');
-  await skyv(p,'v5',50);
-  for (let i=0;i<5;i++) await skyv(p,'v'+i,10);
-  await p.waitForTimeout(60);
-  const sumOk=await p.evaluate(()=>/Sum: <b>100 %/.test(document.querySelector('#spillinner .kort').innerHTML));
-  sant('vektene summerer til 100 %', sumOk);
-  for (let r=0;r<5;r++){ await klikkTekst(p,'Neste år'); await p.waitForTimeout(70); }
-  await p.waitForTimeout(150);
+  sant('du kan ikke fordele før du har båret én kurv', !(await klikkTekst(p,'Lev fem år')) && !(await klikkTekst(p,'Neste år')));
+  sant('indeksfondet er ikke et valg i første runde', await p.evaluate(()=>document.querySelectorAll('#spillinner .valgkort').length===5));
+  const n=await hBaer(p,3);
+  sant('sjokket kom, og ble forklart (etter '+n+' år)', n>=1 && n<=5 && /Teknologi fikk sjokket i år/.test(await tekst(p)));
+  sant('eggene ligger der du la dem', await p.evaluate(()=>/Teknologi\s*100 %/.test(document.getElementById('spillinner').textContent)));
+  await hLev(p);
+  sant('alt i én bransje gir ikke seier', !(await harSeier(p)) && /100 % i én bransje/.test(await tekst(p)));
+  await hEgg(p,'−3',1);
+  sant('med et egg i hånda kan du ikke leve videre', !(await klikkTekst(p,'Lev fem år')));
+  await hEgg(p,'+5',10); await hLev(p);
   const t=await tekst(p);
-  sant('H viser skyggeporteføljene', /Alt i teknologi/.test(t)&&/Alt i globalt indeksfond/.test(t));
-  sant('H gir seier med en spredt portefølje', await harSeier(p));
-  sant('fasiten viser at risikoen flater ut, ikke går til null', /uendelig mange/.test(t));
+  sant('H gir seier når alt ligger i indeksfondet, etter at du har kjent forskjellen', await harSeier(p));
+  sant('fasiten viser at risikoen flater ut, ikke går til null', /uendelig mange/.test(t) && /stopper ikke på null/.test(t));
+  sant('fasiten sier at indeksfondet også falt', /ikke immunt/.test(t));
+  sant('kolonnen heter det den viser', /Bransje med sjokk/i.test(t));
   await ferdig(p);
   sant('H er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('H'));
 }
@@ -823,18 +804,11 @@ console.log('\n=== INGEN OPPDRAG ER LØST I DET DET ÅPNES ===');
   sant('ingen av dem løses ved å flytte én enkelt skyver', ettGrep===0);
 }
 
-console.log('\n=== G: INGEN AV DE TRE MÅLENE STARTER RIKTIG ===');
+console.log('\n=== G: INGEN AV DE TRE STARTER MED EN PLAN SOM HOLDER ===');
 {
-  await apne(p,'G');
-  // Et mål er oppfylt når kortet viser BEGGE kravene grønne — median og 5.-persentil.
-  const perMaal=await p.evaluate(()=>{
-    const k=[...document.querySelectorAll('#spillinner .kort')].slice(0,3);
-    return k.map(x=>(x.textContent.match(/✓ ja\s*holder/g)||[]).length);
-  });
-  console.log('    grønne krav per mål ved åpning: '+perMaal.join(' / ')+' (av 2 hver)');
-  sant('ingen av de tre målene er oppfylt ved åpning', perMaal.every(x=>x<2));
-  sant('alle tre målene må flyttes, ikke bare ett', perMaal.filter(x=>x<2).length===3);
-  await p.evaluate(()=>RR.lukkAlt());
+  const m=await p.evaluate(()=>RR.GFOLK.map(q=>RR.F.hundreLiv({...q,andel:[0,.3,.7,1][q.forslag]}).framme));
+  console.log('    i mål med forslaget: '+m.join(' / ')+' av 100');
+  sant('ingen av forslagene holder', m.every(x=>x<75));
 }
 
 console.log('\n=== C: REGNSKAPET BUNNER UT DER TEKSTEN SIER ===');
@@ -1049,42 +1023,13 @@ console.log('\n=== N: DET ER MEDIANEN SOM GJELDER, IKKE ETT LØP ===');
 }
 
 console.log('\n=== H: VERDIKTET HENGER IKKE PÅ FLAKS ===');
-// «Over startverdien etter fem år» var 67 % flaks, og «Start på nytt» ga nye
-// fem år hver gang — så oppdraget kunne trykkes gjennom uten å flytte en brikke.
 {
-  const spillH=async (vekt)=>{
-    await apne(p,'H');
-    const ider=await p.evaluate(()=>[...document.querySelectorAll('#spillinner input[type=range]')].map(e=>e.id));
-    for (let i=0;i<6;i++) await skyv(p,ider[i],vekt[i]);
-    await p.waitForTimeout(80);
-    for (let r2=0;r2<5;r2++){ await klikkTekst(p,'Neste år'); await p.waitForTimeout(90); }
-    return {vant:await harSeier(p), t:await tekst(p),
-      verdi:await p.evaluate(()=>{
-        const m=RR.minispillTekst().replace(/ | /g,' ').match(/Din\s*\n?\s*([\d ]+) kr/);
-        return m?parseInt(m[1].replace(/ /g,''),10):null; })};
-  };
-  const spredt=await spillH([20,20,20,20,20,0]);
-  sant('20 % i hver sektor klarer oppdraget', spredt.vant);
-  sant('fordelingen over mange femårsperioder vises', /ANDRE FEMÅRSPERIODER/.test(spredt.t));
-  sant('nedsiden sammenlignes med den som satset alt på én', /5 av 100 under/.test(spredt.t));
-  const kons=await spillH([10,10,10,60,10,0]);
-  sant('60 % i én sektor klarer det ikke, uansett hvordan de fem årene gikk', !kons.vant);
-  sant('  og begrunnelsen peker på konsentrasjonen, ikke på utfallet',
-    /% i én sektor/.test(kons.t));
-  // samme fem år hver gang: «Start på nytt» skal nullstille frøet
-  await apne(p,'H');
-  const ider=await p.evaluate(()=>[...document.querySelectorAll('#spillinner input[type=range]')].map(e=>e.id));
-  for (let i=0;i<6;i++) await skyv(p,ider[i],[20,20,20,20,20,0][i]);
-  await p.waitForTimeout(80);
-  const kjorFem=async ()=>{ for (let r2=0;r2<5;r2++){ await klikkTekst(p,'Neste år'); await p.waitForTimeout(80); }
-    return await p.evaluate(()=>{
-      const m=RR.minispillTekst().replace(/ | /g,' ').match(/Din\s*\n?\s*([\d ]+) kr/);
-      return m?parseInt(m[1].replace(/ /g,''),10):null; }); };
-  const forste=await kjorFem();
-  await klikkTekst(p,'Start på nytt'); await p.waitForTimeout(120);
-  const andre=await kjorFem();
-  console.log('    første forsøk '+forste+' kr, etter «Start på nytt» '+andre+' kr');
-  sant('«Start på nytt» gir de SAMME fem årene', forste===andre);
+  // Fire egg i to bransjer og to i en tredje: akkurat på grensa. Alle fem kurvene i første runde.
+  for (let s=0;s<5;s++){ await apne(p,'H'); const n=await hBaer(p,s); await hEgg(p,'+'+(s+1)%5,3); await hEgg(p,'+'+(s+2)%5,2);
+    await hLev(p); const v50=await harSeier(p); await hEgg(p,'+5',1); await hLev(p);
+    sant('kurv '+s+' (sjokk i år '+n+'): 50 % i én bransje holder ikke, 40 % holder', !v50 && await harSeier(p)); }
+  await apne(p,'H'); await hBaer(p,0); await hEgg(p,'−0',8); for (let i=1;i<5;i++) await hEgg(p,'+'+i,2);
+  await hLev(p); sant('20 % i hver bransje klarer oppdraget', await harSeier(p));
   await p.evaluate(()=>RR.lukkAlt());
 }
 
@@ -1169,17 +1114,26 @@ console.log('\n=== L: SVARET STÅR IKKE OVER SPØRSMÅLET ===');
   await p.evaluate(()=>RR.lukkAlt());
 }
 
-console.log('\n=== H: ALLE FEM ÅRENE TELLER, IKKE BARE DET SISTE ===');
+console.log('\n=== FIGUREN BLIR MED INN I ALLE OPPDRAG ===');
 {
-  await apne(p,'H');
-  const sett=async v=>{ for (let i=0;i<6;i++) await skyv(p,'v'+i,v[i]); };
-  await sett([100,0,0,0,0,0]); for (let i=0;i<4;i++) await klikkTekst(p,'Neste år');
-  sant('spilleren får vite det underveis', /Du har alt hatt 100 % i én sektor/.test(await tekst(p)));
-  await sett([0,0,0,0,0,100]); await klikkTekst(p,'Neste år');
-  sant('fire år i én sektor og så indeks gir ikke seier', !(await harSeier(p)));
-  await klikkTekst(p,'Start på nytt'); for (let i=0;i<5;i++) await klikkTekst(p,'Neste år');
-  sant('indeks alle fem årene gir seier', await harSeier(p));
-  await p.evaluate(()=>RR.lukkAlt());
+  const r=await p.evaluate(()=>Object.keys(RR.MINI).map(id=>{ RR.lukkAlt(); RR.aapneMinispill(id,RR.MINI[id]); const s=RR.scene(); return {id,ok:!!(s&&s.tekst.length>9&&s.hoyde<=104)}; }));
+  sant('alle oppdrag har en figur med en replikk'+r.filter(x=>!x.ok).map(x=>' '+x.id), r.every(x=>x.ok));
+  // Replikkene er pynt: ingen tall, og ingen ord som gir bort svaret. Et tall her ville dessuten råtnet.
+  const alle=await p.evaluate(()=>Object.entries(RR.SCENEPRAT).flatMap(([id,o])=>Object.entries(o).flatMap(([h,t])=>[].concat(t).map(x=>[id,h,x]))));
+  const lange=alle.filter(x=>x[2].length>78), tall=alle.filter(x=>/\d+ ?(%|kr)|\d+ (år|måneder|prosent)/.test(x[2]));
+  sant('ingen replikk er lengre enn to linjer på telefon'+lange.map(x=>' «'+x[2]+'»'), !lange.length); sant('ingen replikk har satser eller beløp', !tall.length);
+  sant('hver rad har start, feil, nesten, riktig og stille', await p.evaluate(()=>Object.values(RR.SCENEPRAT).every(o=>['start','feil','nesten','riktig','stille'].every(k=>o[k]&&o[k].length))));
+  sant('alle rom og ting finnes', await p.evaluate(()=>RR.OPPDRAG.filter(o=>/^[A-P]$/.test(o.id)).every(o=>RR.SCENESTED[o.bygg])));
+  await apne(p,'M'); const start=await p.evaluate(()=>RR.scene());
+  await p.evaluate(()=>document.querySelector('#spillinner .valgkort[data-s="true"]').click()); await p.waitForTimeout(60); const riktig=await p.evaluate(()=>RR.scene());
+  await klikkTekst(p,'Neste melding'); const u=await p.evaluate(()=>{ const f=RR.scene(); RR.sceneStille(); return [f.tekst,RR.scene()]; });
+  sant('figuren svarer på et riktig svar ('+riktig.humor+')', start.humor==='start' && riktig.humor==='riktig' && riktig.tekst!==start.tekst);
+  sant('svaret leses høflig, småpraten leses ikke', riktig.live==='polite' && start.live==='off' && u[1].humor==='stille' && u[1].live==='off');
+  await apne(p,'D'); await klikkTekst(p,'Svar'); await p.waitForTimeout(60);
+  sant('og på et galt', /feil|nesten/.test((await p.evaluate(()=>RR.scene())).humor));
+  sant('båndet dekker ikke forklaringen', await p.evaluate(()=>{ const f=document.querySelector('#spillinner .fasit,#spillinner .feilsvar'); return !f||f.getBoundingClientRect().top>=RR.scene().hoyde; }));
+  await p.evaluate(()=>RR.lukkAlt()); await p.evaluate(()=>RR.aapneMinispill('hus-bank',RR.HUS.bank));
+  sant('husene har ikke figuren', (await p.evaluate(()=>RR.scene()))===null); await p.evaluate(()=>RR.lukkAlt());
 }
 
 console.log('\n=== J: Å SELGE LØNNER SEG ALDRI ===');
@@ -1311,8 +1265,6 @@ console.log('\n=== SVARET STÅR IKKE DER FØR DU HAR SVART, OG VEIEN VIDERE ER S
   await apne(p,'E');
   sant('E: renta har ikke merke for god og dårlig', await p.evaluate(()=>!document.querySelector('#spillinner .brikke .smerke')));
   sant('E: minstebeløpet står på hvert lån', await p.evaluate(()=>[...document.querySelectorAll('#spillinner .brikke')].every(x=>/minst .*kr/.test(x.textContent))));
-  await apne(p,'H'); await skyv(p,'v5',100); for (let i=0;i<5;i++) await klikkTekst(p,'Neste år');
-  sant('H: kolonnen heter det den viser, for sektoren med sjokk er ikke alltid den som faller mest', /Sektor med sjokk/i.test(await tekst(p)) && !/Hardest rammet/i.test(await tekst(p)));
   await apne(p,'J'); await klikkTekst(p,'Start de tretti årene');
   sant('J: startknappen kan ikke trykkes midt i et krakk', !(await klikkTekst(p,'Start de tretti årene')));
   await apne(p,'M'); for (let i=0;i<14;i++){ await p.evaluate(()=>document.querySelector('#spillinner .valgkort[data-s="true"]').click()); await klikkTekst(p,i<13?'Neste melding':'Se resultatet'); }
