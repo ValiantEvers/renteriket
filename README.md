@@ -99,7 +99,7 @@ ikke regne på boliglån før du har vært gjennom gjeld og risiko, og
 **Tidsmaskinen** i toppetasjen av Pensjonstårnet krever seks av de andre.
 **Budrunden** i Visningsboligen og **Fellesgjelden** i Borettslaget krever oppdrag L, og
 står utenfor finalen: de kom inn 2026-11-17, og en spiller som alt har løst N, skal ikke
-miste det. Det samme gjelder **Q**, **R** og **S**, som kom 2026-12-28 og krever B, E og C. Den som alt
+miste det. Det samme gjelder **Q**, **R** og **S**, som kom 2026-12-28 og krever henholdsvis B, E og C. Den som alt
 hadde løst A til P, beholder slutten, fargene, XP og merkene (`stat.slutt`, sjekket i `test-lagring.js`).
 
 Ingen oppdrag kan løses ved å gjette. Der du kan svare feil, får du en forklaring
@@ -231,7 +231,7 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 | Basislån | 15 488 kr × 11 måneder = 170 368 kr | studieåret 2026–2027 (lanekassen.no, lest 2026-12-28) |
 | Studiestipend | inntil 40 % av basislånet | borteboer. De siste 25 prosentene krever fullført grad |
 | Inntektsgrense for stipend | 234 821 kr | 2026, støtte hele året. 5 % av det overskytende per måned med støtte. **243 040 kr for 2027** |
-| Depositum | høyst 6 måneders leie, på egen konto i leierens navn | husleieloven § 3-5. Lest i regjeringens engelske oversettelse (endret per 2009) 2026-12-28. **Lovdata lot seg ikke lese: kontroller der.** Ingen fasit bruker tallet |
+| Depositum | høyst 6 måneders leie, på egen konto i leierens navn | husleieloven § 3-5. Lest i regjeringens engelske oversettelse (endret per 2009) 2026-12-28. Innst. 45 L (2025–2026) endrer bare § 12-5. **Lovdata lot seg ikke lese: kontroller der.** Ingen fasit bruker tallet |
 | Skattetrekk | 10,5 måneder | ingenting i feriemåneden, halvt i desember |
 | Feriepenger | minst 10,2 % | ferieloven § 10 |
 | Dagpenger etter egen oppsigelse | ingen de første 18 ukene | folketrygdloven § 4-10, nav.no/dagpenger (lest 2026-12-27) |
