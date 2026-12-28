@@ -159,7 +159,7 @@ console.log('\n=== ØDELAGT LAGRING ===');
   const p=await ny(); await start(p);
   for (const s of ['{"naboer":"x","stjerner":[1],"ko":{"a":1},"trekk":"__proto__","trivsel":"mye","merker":7,"valg":null,"dyrest":{"kr":"x"}}','{"naboer":[{"id":"aakre"},{"id":"halvard","k":null},{"id":"nils","g":"z"}],"stjerner":{"A":99,"B":-4,"C":"x"},"ko":["Z",5,"A"],"trivsel":-1e9}']){
     await p.evaluate(v=>{ localStorage.setItem('rr-stat',v); localStorage.setItem('rr-gjort','["A","B","N"]'); localStorage.setItem('rr-jobb','true'); localStorage.setItem('rr-mnd','7'); },s); await p.reload();
-    const t=await p.evaluate(()=>{ RR.start(); RR.lukkAlt(); let t=''; for (const f of ['Oppdrag','Merker','Statistikk']){ RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(x=>x.textContent===f).click(); t+=document.getElementById('pauseinner').textContent; RR.vekslePause(); } RR.settStat({ko:['B']}); RR.visKvartal(); t+=RR.minispillTekst(); RR.lukkAlt(); RR.visSlutt(); return t+RR.minispillTekst(); });
+    const t=await p.evaluate(()=>{ RR.start(); RR.lukkAlt(); let t=''; for (const f of ['Oppdrag','Samlebok','Statistikk']){ RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(x=>x.textContent===f).click(); t+=document.getElementById('pauseinner').textContent; RR.vekslePause(); } RR.settStat({ko:['B']}); RR.visKvartal(); t+=RR.minispillTekst(); RR.lukkAlt(); RR.visSlutt(); return t+RR.minispillTekst(); });
     sant('søppel i rr-stat gir ikke rusk på skjermen ('+s.slice(0,22)+'…)', !/NaN|undefined|Infinity|\[object/.test(t));
   }
   await p.context().close();

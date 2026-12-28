@@ -67,7 +67,7 @@ for (const n of NØKLER){
         RR.lukkAlt(); return kn.length;
       }catch(e){ return 'FEIL: '+e.message; }
     });
-    const bra = startet===true && typeof meny==='number' && meny>150 && alleFaner===10
+    const bra = startet===true && typeof meny==='number' && meny>150 && alleFaner===6
                 && sideFeil.length===0;
     if (!bra){
       feil++;
@@ -99,7 +99,7 @@ sant('alt er løst før nullstilling', await p.evaluate(()=>RR.tilstand.gjort.le
 // nullstill via pausemenyen, slik en spiller ville gjort det
 await p.evaluate(()=>{
   RR.lukkAlt(); RR.vekslePause();
-  [...document.querySelectorAll('#pause .fane button')].find(b=>/Lyd/.test(b.textContent)).click();
+  [...document.querySelectorAll('#pause .fane button')].find(b=>/Hjelp/.test(b.textContent)).click();
 });
 await p.waitForTimeout(120);
 await p.evaluate(()=>[...document.querySelectorAll('#pauseinner button')]
@@ -155,7 +155,7 @@ console.log('\n=== LAGRING SKJER PÅ TIMER, IKKE I LØKKA ===');
 
 console.log('\n=== LYDINNSTILLINGER HUSKES ===');
 await p.evaluate(()=>{ RR.lukkAlt(); RR.vekslePause();
-  [...document.querySelectorAll('#pause .fane button')].find(b=>/Lyd/.test(b.textContent)).click(); });
+  [...document.querySelectorAll('#pause .fane button')].find(b=>/Hjelp/.test(b.textContent)).click(); });
 await p.waitForTimeout(100);
 await p.evaluate(()=>{ const s=document.getElementById('vol');
   s.value='0.25'; s.dispatchEvent(new Event('input',{bubbles:true})); });
@@ -197,7 +197,7 @@ console.log('\n=== TO FANER SKRIVER IKKE OVER HVERANDRE ===');
   await venter.evaluate(()=>RR.start()).catch(()=>{}); await venter.waitForTimeout(400);
   sant('en fane som sto på tittelsiden, starter ikke med gammel fremgang', await lastet(venter) && await gjort(venter)==='A,B,C');
 
-  await n.evaluate(()=>{ RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(x=>/Lyd/.test(x.textContent)).click(); });
+  await n.evaluate(()=>{ RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(x=>/Hjelp/.test(x.textContent)).click(); });
   const gml2=await ny();                                                  // har den gamle fremgangen i minnet
   for (const re of ['Nullstill all','Trykk igjen']) await n.evaluate(t=>[...document.querySelectorAll('#pauseinner button')].find(x=>x.textContent.startsWith(t)).click(),re);
   await lagre(n); await synk(); await gml2.evaluate(()=>RR.start()).catch(()=>{}); await gml2.waitForTimeout(400);

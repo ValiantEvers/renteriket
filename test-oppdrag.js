@@ -140,6 +140,8 @@ console.log('\n=== B — Budsjettet som holder ===');
       await p.evaluate(i=>document.querySelectorAll('#spillinner .brikke')[i].click(),i);
     }
     await p.waitForTimeout(150);
+    sant('B avgjøres først når du sier at budsjettet er ditt', !(await harSeier(p)));
+    await klikkTekst(p,'Dette er budsjettet mitt'); await p.waitForTimeout(120);
     sant('B gir seier med den optimale kombinasjonen', await harSeier(p));
     sant('fasiten nevner regelen om fast trekk', /fast trekk til sparing/.test(await tekst(p)));
     await ferdig(p);
@@ -743,10 +745,10 @@ console.log('\n=== ETTER ALLE SEKSTEN ===');
   console.log('    med alle 40 kort: nivå '+topp.nivaa+' ('+topp.tittel+') · XP '+topp.xp);
   sant('alle oppdrag + alle kort gir det øverste nivået', topp.tittel==='INVESTOR');
   const kron=await p.evaluate(()=>{ RR.lukkAlt(); RR.vekslePause();
-    const b=[...document.querySelectorAll('#pause .fane button')].find(x=>/Krøniken/.test(x.textContent));
+    const b=[...document.querySelectorAll('#pause .fane button')].find(x=>x.textContent==='Oppdrag');
     b.click(); return document.getElementById('pauseinner').textContent; });
   sant('krøniken har fått en linje per oppdrag',
-    (await p.evaluate(()=>document.querySelectorAll('#pauseinner .lst li').length))>=16);
+    (await p.evaluate(()=>document.querySelectorAll('#kronikken li').length))>=16);
   await p.evaluate(()=>RR.lukkAlt());
 }
 

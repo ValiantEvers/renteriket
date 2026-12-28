@@ -134,7 +134,7 @@ Byen sto stille før: alle oppdragene kunne løses på én spillmåned, så løn
 - **Byens tabell.** Fru Åkre, Halvard og Nervøse Nils har samme lønn, samme marked og samme uhell som deg. Bare valgene er
   ulike (`naboMaaned`). Det er en konkurranse mot vaner, ikke mot andre spillere, og ingenting sendes.
 - **Fast trekk** til buffer og indeksfond, en bryter som åpner etter oppdrag C og H.
-- **Stjerner** for feilfri løsning, tolv **merker**, og figurer som husker hva du gjorde.
+- **Stjerner** for feilfri løsning, fjorten **merker**, og figurer som husker hva du gjorde.
 - **Fargene.** Hver bydel er grå til oppdragene der er løst (`graahet`). Minikartet følger. Status står fortsatt i menyen med
   symbol og ord, for fargen er stemning og ikke informasjon.
 - **Slutten** (`visSlutt`) er ikke en karakter, men en av fire typer etter formue og trivsel, med tekst som kan kopieres.
@@ -171,14 +171,14 @@ Siden teller hvor mange gåter du har løst, men ikke dager på rad: en dag du h
 - **Esc**: meny, eller lukk det som er åpent · **M**: lyd av/på
 - **Mobil:** styrekors nede til venstre, HANDLE og MENY nede til høyre. Et trykk på
   snakkebobla blar i den, og − og + ved hver skyver flytter ett trinn. Formue,
-  kontanter og klokke oppe til venstre, klar av minikartet; XP og hintstripe over
+  brukskonto og dato oppe til venstre, klar av minikartet; XP og hintstripe over
   knappene.
 
 ## Pausemenyen
 
-Sju faner: **oppdrag** med låst/åpen/løst-status og stjerner, **merker**, **kunnskapskort** med funn per
-bydel, **krøniken**, **statistikk** (formue, måneder spilt, skritt, riktige svar),
-**lyd og innstillinger** med nullstilling, og **satser og kilder**, hele
+Seks faner: **oppdrag** med låst/åpen/løst-status, stjerner og krøniken, **samlebok** (kunnskapskort med funn per
+bydel, merker, fangster og småoppdrag), **utseende**, **statistikk** (formue, måneder spilt, skritt, riktige svar),
+**hjelp og innstillinger** med kontroller, lyd, ny runde og nullstilling, og **satser og kilder**, hele
 SATSER-blokka i lesbar form, med årstall og forbehold.
 
 ## Satser og kilder

@@ -129,7 +129,7 @@ for (const [navn,w,h] of [['iPhone-format 390×844',390,844],['liten Android 360
   // viewports — ikke på det ene ordet som tilfeldigvis ble oppdaget.
   await p.evaluate(()=>{ RR.lukkAlt(); RR.taAlleKort(); RR.vekslePause(); });
   await p.evaluate(()=>{
-    const b=[...document.querySelectorAll('#pause button')].find(x=>/kort/i.test(x.textContent));
+    const b=[...document.querySelectorAll('#pause button')].find(x=>x.textContent==='Samlebok');
     if (b) b.click();
   });
   await p.waitForTimeout(200);
