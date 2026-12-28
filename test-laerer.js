@@ -96,9 +96,9 @@ console.log('\n=== LENKE RETT TIL ETT OPPDRAG ===');
   const k=await b.newContext(); const p=await k.newPage(); const feilP=[]; p.on('pageerror',e=>feilP.push(e.message));
   await p.goto(BASE); await p.evaluate(()=>{ localStorage.clear(); localStorage.setItem('rr-xp','777'); });
   const skille=BASE.includes('?')?'&':'?', apnet=[];
-  for (const id of 'ABCDEFGHIJKLMNOP'){ await p.goto(BASE+skille+'laerer&oppdrag='+(id==='D'?'d':id)); await p.click('#startknapp');
+  for (const id of 'ABCDEFGHIJKLMNOPQRS'){ await p.goto(BASE+skille+'laerer&oppdrag='+(id==='D'?'d':id)); await p.click('#startknapp');
     apnet.push(await p.evaluate(()=>RR.tilstand.mAapen+(RR.tilstand.dAapen?'!':''))); }
-  sant('alle seksten åpnes rett fra START ('+apnet.join('')+')', apnet.join('')==='ABCDEFGHIJKLMNOP');
+  sant('alle nitten åpnes rett fra START ('+apnet.join('')+')', apnet.join('')==='ABCDEFGHIJKLMNOPQRS');
   sant('merkelappen sier øving', /ØVING/.test(await p.innerText('#laererchip')));
   await p.keyboard.press('Escape'); await p.waitForTimeout(60);
   sant('den som lukker, får vite hvordan man går', /Gå med/.test(await p.evaluate(()=>RR.dialogTekst())));
@@ -152,7 +152,7 @@ console.log('\n=== LÆRERMODUS RØRER IKKE ELEVENS FREMGANG ===');
     n:RR.OPPDRAG.length }));
   sant('alle '+meny.n+' oppdrag står som åpne ('+meny.aapne+')', meny.aapne===meny.n && meny.laast===0);
   sant('én Åpne-knapp per oppdrag ('+meny.knapper.length+')',
-    meny.knapper.length===meny.n && meny.knapper.every((t,i)=>t==='Åpne '+String.fromCharCode(65+i)));
+    meny.knapper.join()===(await p.evaluate(()=>RR.OPPDRAG.map(o=>'Åpne '+o.id).join())));
 
   // Hvert oppdrag åpnes med et ekte klikk på knappen, og menyen lukker seg.
   const ids=await p.evaluate(()=>RR.OPPDRAG.map(o=>o.id));
