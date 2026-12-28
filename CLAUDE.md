@@ -33,6 +33,11 @@ Feilene bak reglene står i README, «Testing». Der står også hva hver testfi
 - **Ett oppdrag, ett valg.** Et nytt oppdrag trenger en oppføring i `LIVET`. Begge svar skal være forståelige, «a» skal ikke alltid
   være feil, og utfallet er fast: ingen tilfeldighet i valgene.
 - **Beløpet på skjermen er det som skjer.** `gjor()` gir `kr` og `liv`, og teksten regner tallene fra `SATSER` og `F`.
+- `klok` i `LIVET` er `null` når valget er en ekte avveining. Minst halvparten skal være det, og ellers fordeles det klokeste jevnt
+  på a og b. `ellers` er én setning om hvordan den andre veien hadde gått.
+- Et nytt oppdrag trenger også replikker i `SCENEPRAT`, et repetisjonsspørsmål i `VG_SPOR` og et korthint i `VG_KORT`.
+  I `VG_SPOR` skal de gale svarene aldri falle sammen med det riktige eller med hverandre.
+- Et småoppdrag vises bare hos en figur som ikke har et åpent hovedoppdrag å gi.
 - Ingen dager på rad, nedtelling, tilfeldige belønninger eller tap av fremgang som press til å komme tilbake.
 - **Alt som kan kjøpes, er en `vare()`** og betales med `kjop()`: bare fra brukskontoen, og med `alternativ()` og `ALTTEKST()` på skjermen.
   Et kjøp endrer aldri svaret i et oppdrag.
