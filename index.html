@@ -5256,7 +5256,7 @@ MINI.Q=(v)=>{
   }
   tegn();
   function steg2(){
-    const dep=av(best).depositum, godtatt=new Set(NO_KRAV.map(k=>k.id));            // alt er godtatt: det er sånn det går når ingen svarer
+    const dep=av(best).depositum, godtatt=new Set(NO_KRAV.map(k=>k.id));            // alt er godtatt: måka har fylt ut skjemaet for henne
     const ja=U.el('div','no-bunke'), nei=U.el('div','no-bunke'), slipp=U.el('div','no-papir'), brev=U.el('div','no-brev');
     ja.dataset.bunke='ja'; nei.dataset.bunke='nei'; ja.appendChild(U.el('b',null,'Måka får trekke')); nei.appendChild(U.el('b',null,'Tilbake til måka'));
     brev.append(noIkon('maake'),U.el('p',null,'<b>Ett år senere.</b> Sunniva flytter ut, og måka sender fem krav på depositumet. Hvilke må hun godta? <b>'+noDraOrd()+'</b> de andre for å sende dem tilbake.'));
@@ -5269,8 +5269,8 @@ MINI.Q=(v)=>{
       if (galt){ sfx('feil'); visFeilsvar(send.parentNode,U.tips('<b>Ikke helt.</b> «'+galt.n+'»: '+galt.f)); return; }
       const o=opp(), alt=F.depositumOppgjor(dep,SATSER.innskuddsrente,1,NO_KRAV.map(k=>k.kr));
       send.disabled=true; lapper.forEach(b=>b.disabled=true); fjernFeilsvar(send.parentNode);
-      seier(svar,'Q','Sunniva får <b>'+kr(o.tilbake)+'</b> tilbake. Hadde hun ikke svart, var det blitt '+kr(alt.tilbake)+'.',
-        '<b>Regn på hele året, ikke på leia.</b> Depositumet skal stå på en egen konto i leierens navn. Da kan ingen av dere ta pengene alene, og rentene er dine. Loven setter taket til '+SATSER.depositumMnd+' måneders leie.<br><br>'+
+      seier(svar,'Q','Sunniva får <b>'+kr(o.tilbake)+'</b> tilbake. Hadde hun skrevet under på alt, var det blitt '+kr(alt.tilbake)+'.',
+        '<b>Regn på hele året, ikke på leia.</b> Depositumet skal stå på en egen konto i leierens navn. Da kan ingen av dere ta pengene alene, og rentene er dine. Krav for skader må du godta skriftlig, ellers må utleieren få medhold i en tvist. Loven setter taket til '+SATSER.depositumMnd+' måneders leie.<br><br>'+
         '<b>Slitasje er utleierens. Skader og manglende vask er dine.</b> Ta bilder den dagen du flytter inn, så slipper dere å huske.');
     });
     function tegn2(fokus){
@@ -6206,8 +6206,8 @@ const PRAT={
     '«Jeg har ikke satt opp prisen. Det er <em>kronene</em> som har blitt mindre. '+
     'Vil du se hvor mye mindre?»'],
   tobias:['«Folk tror risiko er noe man <em>tåler</em>. Det er noe man har <em>tid</em> til.»',
-    '«Tre sparemål. Samme person. Tre helt forskjellige riktige svar. Kom.»'],
-  aakre:['«Hundre brikker og seks steder å legge dem. Fem runder med uhell.»',
+    '«Tre kunder. Tre drømmer. Tre helt forskjellige riktige svar. Kom.»'],
+  aakre:['«Ti egg. Legg alle i én kurv først. Du får vite hvorfor.»',
     '«De fleste tror diversifisering handler om å eie mange ting. Det handler om at tingene '+
     'ikke går galt <em>samtidig</em>.»'],
   kjell:['«To fond. Samme aksjer, samme risiko, samme land. Det ene koster '+
@@ -6417,11 +6417,10 @@ function pratMed(p){
       o.krav.filter(k=>!gjort(k)).map(k=>'oppdrag '+k).join(' og ')+'. '+
       'Rekkefølgen er der av en grunn.»');
   } else if (o && gjort(o.id)) {
-    const st=stjernerFor(o.id);
-    if (!mlLedig(p)) linjer.push('Oppdrag '+o.id+' er løst'+(st?' med <b>'+stjerneTekst(st)+'</b>':'')+'. '+(st===3?'Bedre blir det ikke.':'Vil du prøve igjen, for flere stjerner?'));
-    if (MINI[o.id]) valg=[
-      {t:'Ta '+o.id+' om igjen',f:()=>aapneMinispill(o.id,MINI[o.id])},
-      {t:'Nei takk',f:()=>{}}];
+    const mine=OPPDRAG.filter(x=>x.figur===p.id && gjort(x.id) && MINI[x.id]);      // noen har to oppdrag, og begge skal kunne tas om igjen
+    if (!mlLedig(p)) mine.forEach(x=>{ const st=stjernerFor(x.id);
+      linjer.push('Oppdrag '+x.id+' er løst'+(st?' med <b>'+stjerneTekst(st)+'</b>':'')+'. '+(st===3?'Bedre blir det ikke.':'Vil du prøve igjen, for flere stjerner?')); });
+    if (mine.length) valg=mine.map(x=>({t:'Ta '+x.id+' om igjen',f:()=>aapneMinispill(x.id,MINI[x.id])})).concat({t:'Nei takk',f:()=>{}});
   }
   snakk(p.navn,p.f,linjer,null,evValg(p,valg));
 }
@@ -8871,17 +8870,17 @@ const LIVET={
     a:{t:()=>portefolje>0?'Behold indeksfondet':'Nei takk',gjor:()=>({liv:2,sier:portefolje>0?'Du eier en bitte liten del av Fjordlaks fra før, gjennom fondet. Da selskapet falt, merket du det ikke.':
       'Laksen fikk lus uken etter. Fjerde etasje er stille. Du spiser lunsj som om ingenting har skjedd, for det har det ikke.',
       ellers:'Laksen hadde fått lus uten at du merket det.'})},
-    b:{t:'Bli med på tipset',gjor:()=>{ const t=Math.max(4000,Math.round(portefolje*.2/100)*100); return {kr:-t,liv:-5,
+    b:{t:'Bli med på tipset',gjor:()=>{ const t=Math.max(4000,Math.round(portefolje*.2/100)*100); return {kr:-t,fond:1,liv:-5,
       sier:'Fjordlaks 3000 fikk lus. Du er '+kr(t)+' fattigere. Et selskap kan gå til null. Det kan ikke et fond som eier alle, uten at alle gjør det.',
       ellers:'Laksen hadde fått lus, og du hadde vært '+kr(t)+' fattigere.'}; }}},
   I:{klok:null,hvem:'kjell',t:'Kjell hvisker: «Det finnes et indeksfond uten tobakk og våpen. '+pst2(SATSER.gebyrIndeks+.002)+' i året, mot '+pst2(SATSER.gebyrIndeks)+' for det vanlige. Ellers er de like.»',
-    a:{t:'Betal for å velge bort',gjor:()=>{ const g=F.gebyrlekkasje(36000,.07,SATSER.gebyrIndeks,SATSER.gebyrIndeks+.002,30).differanse, n=Math.round(portefolje*.002), l=kr(Math.round(g/1000)*1000); return {kr:-n,liv:4,
+    a:{t:'Betal for å velge bort',gjor:()=>{ const g=F.gebyrlekkasje(36000,.07,SATSER.gebyrIndeks,SATSER.gebyrIndeks+.002,30).differanse, n=Math.round(portefolje*.002), l=kr(Math.round(g/1000)*1000); return {kr:-n,fond:1,liv:4,
       sier:(n?'I år koster det '+kr(n)+'. ':'Du har ikke fond ennå, så i år er det gratis. ')+'Med '+kr(3000)+' i måneden og '+pst0(.07)+' avkastning blir det <b>'+l+'</b> på tretti år. Det er en pris, ikke en feil. Du vet hva du får for den.',
       ellers:'Du hadde sluppet tobakken, og betalt '+l+' for det på tretti år med '+kr(3000)+' i måneden og '+pst0(.07)+' avkastning.'}; }},
     b:{t:'Ta det billigste',gjor:()=>({liv:-1,sier:'Du beholder mest mulig selv. Kjell nikker mot hylla for samvittighet. Den er utlånt.',
       ellers:'Du hadde spart gebyret, og eid en bitte liten sigarett.'})}},
   J:{klok:'b',hvem:'nils',t:'Børsen falt '+nf0.format(9)+' % denne uka. Nils ringer: «Jeg selger alt nå. Skal jeg ta dine også?»',
-    a:{t:'Ja, selg',gjor:()=>{ const t=Math.round(portefolje*.07); return {kr:-t,liv:-6,
+    a:{t:'Ja, selg',gjor:()=>{ const t=Math.round(portefolje*.07); return {kr:-t,fond:1,liv:-6,
       sier:(t>0?'Den kom opp igjen før du var tilbake. Det kostet deg '+kr(t)+'. ':'Du hadde ingen fond å selge, og det var flaks. ')+'Å selge er lett. Det er å komme inn igjen som er dyrt.',
       ellers:t>0?'Børsen hadde kommet opp igjen før du var tilbake, og det hadde kostet deg '+kr(t)+'.':'Du hadde ikke hatt noe å selge, men sovet like dårlig som Nils.'}; }},
     b:{t:'Jeg legger på røret',gjor:()=>({liv:4,merke:'kald',sier:'Du gjorde ingenting, og det var alt som skulle til. Nils ringte tre ganger til.',
@@ -8931,7 +8930,9 @@ const LIVET={
 };
 // Utfører et utfall fra gjor(). Bare her endrer et valg på noe.
 function livUtfor(r){
-  if (r.kr>0) kontanter+=r.kr; else if (r.kr<0) betal(-r.kr);
+  let ut=Math.max(0,-r.kr||0);
+  if (r.fond && portefolje>0){ const b=Math.min(ut,portefolje); innskutt*=1-b/portefolje; portefolje-=b; ut-=b; }   // `fond`: pengene kommer fra fondet, som teksten sier
+  if (r.kr>0) kontanter+=r.kr; else if (ut>0) betal(ut);
   if (r.gjeld) gjeld+=r.gjeld;
   if (r.lonn) bruttoAar+=r.lonn;
   girTrivsel(r.liv||0); if (r.xp) girXp(r.xp,true); if (r.merke) girMerke(r.merke);
@@ -9441,8 +9442,9 @@ let livPaa=true, koVent=0;
 let ubVent=30;                     // lukker du et valg, spør byen igjen, men sjeldnere for hver gang
 function ventKvartal(dt){
   const ub=!!oppdrag(stat.ubesvart);
-  if (LAERER || !livPaa || !(ub||skyldig().length)){ koVent=0; return; }
-  koVent+=dt; if (koVent>(ub?ubVent:2.8)){ koVent=0; visKvartal(); }
+  const slutt=stat.slutt==='venter' && !ub && !skyldig().length;          // lukket du siste måned med Esc, kommer slutten likevel
+  if (LAERER || !livPaa || !(ub||slutt||skyldig().length)){ koVent=0; return; }
+  koVent+=dt; if (koVent>(ub?ubVent:2.8)){ koVent=0; if (slutt) visSlutt(); else visKvartal(); }
 }
 const endring=(n,ikon)=>'<span class="pill '+(n>=0?'opp':'ned')+'">'+ikon+' '+(n>=0?'+':'−')+(ikon==='♥'?nf0.format(Math.abs(n)):kr(Math.abs(n)))+'</span>';
 function tabellKort(foerPlass,foerFormue){
@@ -9523,7 +9525,7 @@ function visKvartal(){
     const rest=U.el('div');
     const resten=()=>{ rest.innerHTML=''; const lukk=[...innerEl.children].pop(); if (lukk!==rest && lukk.classList.contains('mfot')) lukk.remove(); rest.appendChild(tabellKort(foerPlass));
       if (gjort('B')) rest.appendChild(trekkKort(()=>{}));
-      const slutt=id==='N'||(alleGjort()&&!stat.slutt)||(stat.slutt==='venter'&&!skyldig().length);
+      const slutt=id==='N'||(alleGjort()&&!stat.slutt)||(stat.slutt==='venter'&&!skyldig().length); if (slutt&&alleGjort()&&!stat.slutt){ stat.slutt='venter'; lagre(); }
       const f=U.fot(U.knapp(slutt?'Se livet ditt':'Videre',()=>{ lukkMinispill(); if (slutt) visSlutt(); })); f.classList.add('ferdig'); rest.appendChild(f); };
     if (!kort){ v.appendChild(rest); resten(); return; }
     const p=folk(kort.hvem), svar=U.el('div'), g=U.el('div','grid2');

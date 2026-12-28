@@ -104,6 +104,9 @@ console.log('\n=== VALGENE ER EKTE, OG DEN ANDRE VEIEN RØRER INGENTING ===');
   sant('begge svar har én setning for den andre veien', r.every(x=>[x.x,x.y].every(z=>typeof z.ellers==='string' && /[.!?]$/.test(z.ellers) && (z.ellers.match(/[.!?](\s|$)/g)||[]).length===1)));
   sant('den som ikke eier fond, blir ikke bedt om å selge eller beholde det', !/indeksfondet/i.test(r.find(x=>x.id==='H'&&!x.fond).tekst) && /Selg litt av indeksfondet/.test(r.find(x=>x.id==='H'&&x.fond).tekst));
   // Klikket: utfallet av det andre svaret er det du ville fått, og knappen endrer ingenting.
+  const fo=await p.evaluate(()=>['H:b','J:a','I:a'].map(x=>{ const [id,k]=x.split(':'); RR.lukkAlt(); RR.settStat({ko:[id],ubesvart:null}); RR.visKvartal(); RR.sett({kontanter:60000,buffer:20000,portefolje:50000,gjeld:0});
+    document.querySelector('[data-liv='+k+']').click(); const e=RR.tilstand; RR.lukkAlt(); return e.kontanter===60000 && e.buffer===20000 && e.portefolje<50000; }));
+  sant('sier teksten at fondet betaler, er det fondet som betaler (H, J og I)', fo.every(Boolean), JSON.stringify(fo));
   const s=await p.evaluate(()=>{ const ut=[]; for (const id of Object.keys(RR.LIVET)) for (const k of ['a','b']){ const sett=()=>{ RR.lukkAlt(); RR.settMnd(0); RR.settStat({ko:[id],ubesvart:null,trivsel:50,merker:[],valg:{},trekk:'konto'}); RR.visKvartal(); RR.sett({kontanter:60000,buffer:20000,portefolje:50000,gjeld:0,bruttoAar:456000}); };
       const piller=e=>[...e.querySelectorAll('.pill')].map(x=>x.innerText).filter(x=>x!=='0 kr').join('|');
       sett(); document.querySelector('[data-liv='+(k==='a'?'b':'a')+']').click(); const ekte=piller(document.querySelector('.livsvar'));

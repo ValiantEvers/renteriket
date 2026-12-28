@@ -1596,6 +1596,9 @@ console.log('\n=== VEIVISEREN: KARTET, MENYEN OG FIGURENE SIER DET SAMME ===');
     }
     await p.evaluate(i=>{ RR.lukkAlt(); RR.loesOppdrag(i); },id);
   }
+  const tapt=await p.evaluate(()=>RR.OPPDRAG.filter(o=>{ const f=RR.FOLK.find(x=>x.id===o.figur); if (f.skjul) return false; RR.lukkAlt(); RR.tilFigur(f.id); RR.handle();
+    for (let i=0;i<14 && !RR.dialogValg().length;i++) RR.handle(); const v=RR.dialogValg(); RR.lukkAlt(); return !v.includes('Ta '+o.id+' om igjen'); }).map(o=>o.id));
+  sant('hvert løst oppdrag kan tas om igjen hos figuren sin', tapt.length===0, tapt.join());
   await p.evaluate(()=>RR.sett({xp:400}));
   await p.waitForTimeout(600);                   // bredden er animert (0,4 s)
   sant('XP-stolpen synes', await p.evaluate(()=>document.getElementById('xpfill').getBoundingClientRect().width>1));
