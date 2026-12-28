@@ -8918,14 +8918,14 @@ const LIVET={
       ellers:'Du hadde spist kald pizza, og sluppet å betale '+kr(2400)+' for en ripe som alt var der.'})},
     b:{t:'Pizza nå, bod siden',gjor:()=>({kr:-2400,liv:5,sier:'Varm pizza. Tre måneder senere ville måka ha '+kr(2400)+' for en ripe som alt var der. Du visste det. Du kunne bare ikke <b>vise</b> det.',
       ellers:'Pizzaen hadde vært varm, og ripa hadde kostet deg '+kr(2400)+'.'})}},
-  R:{klok:'a',hvem:'solveig',t:'Et kveldskurs i regnskap koster '+kr(3500)+'. Solveig: «Arbeidsgivere betaler ofte for sånt. Men da må du spørre.»',
+  R:{klok:null,hvem:'solveig',t:'Et kveldskurs i regnskap koster '+kr(3500)+'. Solveig: «Arbeidsgivere betaler ofte for sånt. Men da må du spørre.»',
     a:{t:'Spør sjefen',gjor:()=>({liv:-1,xp:50,sier:'Du øvde i heisen. Sjefen sa ja før du var ferdig med setningen. Kurset kostet deg <b>ett rart minutt</b>.',
       ellers:'Sjefen hadde sagt ja, og kurset hadde kostet deg ett rart minutt.'})},
     b:{t:'Betal selv',gjor:()=>({kr:-3500,liv:3,sier:'Et fint kurs. På siste kveld lærte dere at sjefen hadde et kursbudsjett. Det ble ikke brukt opp i år heller.',
       ellers:'Du hadde betalt '+kr(3500)+' for noe sjefen gjerne ville betalt.'})}},
   S:{klok:'b',hvem:'primus',t:'Du kjøper brødrister til '+kr(449)+'. I kassa: «Vil du ha trygghetsavtale? Bare '+kr(299)+' for tre år.» Primus nikker ivrig bak deg.',
     a:{t:'Ja, ta avtalen',gjor:()=>({kr:-299,liv:1,sier:'Den røk i måned tre, og du fikk en ny. Du sparte '+kr(449-299)+' denne gangen. Ti slike avtaler koster '+kr(2990)+', og de fleste brødristere bare rister brød.',
-      ellers:'Brødristeren hadde røket, og avtalen hadde spart deg '+kr(449-299)+'. Denne gangen.'})},
+      ellers:'Brødristeren hadde røket, og avtalen hadde spart deg '+kr(449-299)+' akkurat denne gangen.'})},
     b:{t:'Nei takk',gjor:()=>({kr:-449,liv:1,sier:'Den røk i måned tre, og du kjøpte en ny. Du tapte '+kr(449-299)+' på å si nei, og det var <b>likevel et godt svar</b>: dette tåler bufferen, og du kan si nei ti ganger til.',
       ellers:'Brødristeren hadde røket, og du hadde kjøpt en ny til '+kr(449)+'.'})}}
 };
@@ -8967,7 +8967,7 @@ const VG_SPOR={
         svar:[[kr(k),Math.round(k)],[kr(k1),Math.round(k1),'Det er kuttet for én måned. Det gjelder hver av dem.'],[kr(o),o,'Det er det du tjente over grensen, ikke kuttet.']],
         regn:pst0(SATSER.studiekutt)+' av '+kr(o)+' er '+kr(k1)+'. Ganger '+m+' måneder er det '+kr(k)+'.'}; }},
   S:{hvem:'primus',start:'Primus løper etter deg med en paraply.',ros:['«Riktig,» hvisker Primus, og forsikrer svaret.','Primus tørker en tåre. Den var dekket.'],
-    lag:r=>{ const e=vgAv(r,[2000,4000,6000,8000]), k=vgAv(r,[12000,18000,30000,45000]);
+    lag:r=>{ const e=vgAv(r,[2000,4000,6000,8000]), k=vgAv(r,[13000,19000,31000,46000]);
       return {tall:{e,k},t:'Du har en skade på '+kr(k)+', og egenandelen er '+kr(e)+'. Hvor mye må du betale selv?',
         svar:[[kr(Math.min(e,k)),Math.min(e,k)],[kr(k-e),k-e,'Det er det forsikringen betaler. Du tar egenandelen.'],[kr(k),k,'Det er hele skaden. Forsikringen tar det som er over egenandelen.']],
         regn:'Du betaler egenandelen på '+kr(e)+', og forsikringen betaler '+kr(k-e)+'.'}; }},
@@ -9956,7 +9956,7 @@ const EV_SMAA=[
 const evSmaa=id=>EV_SMAA.find(q=>q.id===id);
 const evLaget=id=>evS().sma[id]==='ferdig', evAktivt=id=>Number.isInteger(evS().sma[id]);
 const evAapent=q=>evS().sma[q.id]===undefined && (LAERER || !q.krav || gjort(q.krav));
-const evHovedAapent=p=>{ const o=oppdragFor(p); return !!o && !gjort(o.id); };
+const evHovedAapent=p=>{ const o=oppdragFor(p); return !!o && !gjort(o.id) && laastOpp(o); };      // et låst oppdrag sperrer ikke for småoppdraget
 const evStegNaa=q=>evAktivt(q.id)?q.steg[evS().sma[q.id]]:null;
 const evFunnet=q=>evS().funn[q.id]||[];
 const evStegTekst=q=>{ const s=evStegNaa(q); return s.t+(s.samle&&s.samle.length>1?' ('+evFunnet(q).length+' av '+s.samle.length+')':''); };

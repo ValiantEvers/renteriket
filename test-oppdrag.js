@@ -739,6 +739,7 @@ console.log('\n=== Q — Hybelkontrakten ===');
   sant('Q: riktig hybel åpner steg 2, men løser ikke oppdraget', !(await harSeier(p)) && await p.evaluate(()=>document.querySelectorAll('[data-bunke=ja] [data-krav]').length===5));
   await klikkTekst(p,'Send svaret'); sant('Q: å godta alt er feil', !(await harSeier(p)));
   // med mus: dra gulvet over i den andre bunken
+  await p.evaluate(()=>document.querySelector('[data-krav=gulv]').scrollIntoView({block:'center'})); await p.waitForTimeout(60);
   const a=await p.locator('[data-krav=gulv]').boundingBox(), m=await p.locator('[data-bunke=nei]').boundingBox();
   await p.mouse.move(a.x+30,a.y+15); await p.mouse.down(); await p.mouse.move(m.x+60,m.y+80,{steps:6}); await p.mouse.up(); await p.waitForTimeout(60);
   sant('Q: et krav kan dras med musa', await p.evaluate(()=>!!document.querySelector('[data-bunke=nei] [data-krav=gulv]')));

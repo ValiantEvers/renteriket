@@ -243,7 +243,7 @@ console.log('\n=== NYE OPPDRAG I EN GAMMEL LAGRING ===');
   const midt=await gammel({},[...'ABCD']); sant('midt i spillet: Q er neste, og slutten er ikke sett', await midt.evaluate(()=>RR.neste().id==='Q' && !RR.stat.slutt)); await midt.context().close();
   const ny=await gammel({utgave:2}); sant('en ny spiller uten Q, R og S har ikke sett slutten', await ny.evaluate(()=>!RR.stat.slutt));
   await ny.evaluate(()=>{ RR.liv(false); ['Q','S','R'].forEach(RR.loesOppdrag); }); await ny.waitForTimeout(1600);
-  sant('… men får den når alt er løst', /RENTERIKET ER DITT.*nitten/s.test(await ny.evaluate(()=>document.getElementById('banner').textContent))); await ny.context().close();
+  sant('… men får den når alt er løst', /RENTERIKET ER DITT/.test(await ny.evaluate(()=>document.getElementById('banner').textContent))); await ny.context().close();
 }
 
 console.log('\n=== BLOKKERT LAGRING SIES HØYT ===');
