@@ -109,7 +109,7 @@ console.log('\n=== VALGENE ER EKTE, OG DEN ANDRE VEIEN RØRER INGENTING ===');
       sett(); document.querySelector('[data-liv='+(k==='a'?'b':'a')+']').click(); const ekte=piller(document.querySelector('.livsvar'));
       sett(); document.querySelector('[data-liv='+k+']').click(); const f=()=>JSON.stringify([RR.tilstand,RR.stat],(n,v)=>n==='frametid'||n==='spilltid'?0:v), foer=f(); const kn=document.querySelector('.valgandre button'); kn.click();
       ut.push({id:id+k,likt:ekte===piller(document.querySelector('.valgandre')),urort:foer===f(),tekst:document.querySelector('.valgandre').innerText,fokus:document.activeElement.className}); } RR.lukkAlt(); return ut; });
-  sant('«Hva om …» viser det samme beløpet og den samme trivselen som svaret ville gitt'+s.filter(x=>!x.likt).map(x=>' '+x.id), s.length===30 && s.every(x=>x.likt));
+  sant('«Hva om …» viser det samme beløpet og den samme trivselen som svaret ville gitt'+s.filter(x=>!x.likt).map(x=>' '+x.id), s.length===36 && s.every(x=>x.likt));
   sant('… uten å endre penger, trivsel, lønn, XP eller merker'+s.filter(x=>!x.urort).map(x=>' '+x.id), s.every(x=>x.urort));
   sant('… med ren tekst, og fokus på svaret', s.every(x=>!/NaN|undefined|Infinity|=>/.test(x.tekst) && x.fokus==='valgandresvar'));
   await p.context().close();
@@ -123,6 +123,7 @@ console.log('\n=== BYEN SPØR IGJEN ===');
   // Skatten regnet trinn for trinn, uten spillets F.
   const skatt=b=>{ const alm=Math.max(0,b-Math.min(b*S.minstefradragSats,S.minstefradragMaks)-S.personfradrag)*S.alminnelig; let t=0; S.trinn.forEach((x,i)=>{ const o=S.trinn[i+1]?S.trinn[i+1].fra:Infinity; if (b>x.fra) t+=(Math.min(b,o)-x.fra)*x.sats; }); return alm+t+b*S.trygdeavgift; };
   const FASIT={
+    Q:q=>q.l*q.d+q.l, R:q=>Math.round(q.o*.05*11), S:q=>q.e,
     A:q=>rund(q.mer-(skatt(q.lonn+q.mer*12)-skatt(q.lonn))/12,10), B:q=>q.n-q.n*q.p-q.f, C:q=>q.u+q.u+q.u-q.b, D:q=>{ let s=q.x; for (let i=0;i<q.n;i++) s+=s*q.p; return rund(s,1000); },
     E:q=>q.laan.slice().sort((a,b)=>b[2]-a[2])[0][0], F:q=>Math.round(((1+q.l)/(1+q.k)-1)*1000), G:q=>q.mnd<=36?'konto':'fond', H:q=>q.x/q.n, I:q=>Math.round(q.x*q.b-q.x*q.a), J:q=>Math.round((1/(1-q.f)-1)*100),
     K:q=>Math.round(q.x*S.alminnelig), L:q=>rund(q.x*q.d*(1-S.rentefradrag)/12,10), M:()=>'ring', N:q=>{ let v=q.x; for (let i=0;i<q.n;i++) v/=1+q.k; return rund(v,10000); },
@@ -201,8 +202,8 @@ console.log('\n=== FARGENE KOMMER TILBAKE ===');
   const metning=()=>p.evaluate(()=>{ const h=RR.BYGG.find(x=>x.id==='leilighet'); RR.flyttTil(h.x+h.w/2,h.y+h.h/2+130); return new Promise(k=>requestAnimationFrame(()=>requestAnimationFrame(()=>{ const c=document.getElementById('cv'), g=c.getContext('2d'); let s=0;
     const d=g.getImageData(c.width/2-60,c.height/2-150,120,60).data; for (let i=0;i<d.length;i+=4){ const a=Math.max(d[i],d[i+1],d[i+2]), z=Math.min(d[i],d[i+1],d[i+2]); s+=a?(a-z)/a:0; } k(s/(d.length/4)); }))); });
   const graa=await metning(), g0=await p.evaluate(()=>RR.graahet('start'));
-  await p.evaluate(()=>{ RR.liv(false); ['A','B','F'].forEach(i=>RR.loesOppdrag(i)); }); await p.waitForTimeout(1900); const farge=await metning();
-  console.log('    metning i Startgata: '+graa.toFixed(3)+' før, '+farge.toFixed(3)+' etter A, B og F');
+  await p.evaluate(()=>{ RR.liv(false); RR.OPPDRAG.filter(o=>['leilighet','jobb','kafe'].includes(o.bygg)).forEach(o=>RR.loesOppdrag(o.id)); }); await p.waitForTimeout(1900); const farge=await metning();
+  console.log('    metning i Startgata: '+graa.toFixed(3)+' før, '+farge.toFixed(3)+' etter oppdragene der');
   sant('Startgata er grå i starten og i farger når oppdragene der er løst', g0>.4 && farge>graa*1.4 && await p.evaluate(()=>RR.graahet('start')===0));
   sant('de andre bydelene er fortsatt grå', await p.evaluate(()=>RR.graahet('bors')>.4));
   await p.context().close();

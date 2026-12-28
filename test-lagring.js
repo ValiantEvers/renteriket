@@ -221,6 +221,31 @@ console.log('\n=== SEIEREN OG MÅNEDEN TÅLER AT FANEN LUKKES ===');
   await k.close();
 }
 
+console.log('\n=== NYE OPPDRAG I EN GAMMEL LAGRING ===');
+// Q, R og S kom etter at noen hadde løst A til P. De skal få tre nye oppdrag, og ikke miste slutten, fargene, XP eller merkene.
+{
+  const url=process.env.RR_URL||('file://'+__dirname+'/index.html'), AP=[...'ABCDEFGHIJKLMNOP'];
+  const gammel=async(stat,gjort)=>{ const k=await b.newContext(), q=await k.newPage(); await q.goto(url);
+    await q.evaluate(([stat,gjort])=>{ localStorage.clear(); const s=(k,v)=>localStorage.setItem(k,JSON.stringify(v)); s('rr-gjort',gjort); s('rr-xp',7100); s('rr-jobb',true); s('rr-mnd',48); s('rr-kontant',50000); s('rr-kronikk',['en gammel linje']); s('rr-stat',stat); },[stat,gjort||AP]);
+    await q.reload(); await q.evaluate(()=>{ RR.start(); RR.lukkAlt(); }); return q; };
+  const S3=Object.fromEntries(AP.map(i=>[i,3]));
+  const q=await gammel({stjerner:S3,merker:['full'],valg:{A:'a'}});
+  const t=await q.evaluate(()=>({xp:RR.tilstand.xp,gjort:RR.tilstand.gjort.length,neste:RR.neste().id,slutt:RR.stat.slutt,graa:RR.SONER.every(s=>RR.graahet(s.id)===0)}));
+  sant('XP og oppdrag står, og Q er neste', t.xp===7100 && t.gjort===16 && t.neste==='Q');
+  sant('byen beholder fargene', t.slutt==='sett' && t.graa);
+  sant('slutten kan fortsatt åpnes, og sier at det har kommet nye oppdrag', await q.evaluate(()=>{ RR.visSlutt(); const x=document.getElementById('spillinner').innerText; RR.lukkAlt(); return /Renteriket er ditt/.test(x) && /3 av dem er uløst/.test(x); }));
+  await q.evaluate(()=>{ RR.liv(false); }); await q.evaluate(()=>['Q','S','R'].forEach(RR.loesOppdrag)); await q.waitForTimeout(1700);
+  sant('når de nye er løst, spilles ikke slutten en gang til', await q.evaluate(()=>RR.tilstand.gjort.length===19 && !/RENTERIKET ER DITT/.test(document.getElementById('banner').textContent)));
+  sant('de nye gir XP og linjer i krøniken', await q.evaluate(()=>RR.tilstand.xp===7100+350+350+400 && JSON.parse(localStorage.getItem('rr-kronikk')).length===4 && JSON.parse(localStorage.getItem('rr-kronikk'))[0]==='en gammel linje'));
+  await q.context().close();
+  const kv=await gammel({ko:['P']}); sant('den som ventet på slutten, får den etter det siste valget', await kv.evaluate(()=>{ const v=RR.stat.slutt; RR.visKvartal(); document.querySelector('[data-liv=b]').click(); return v==='venter' && [...document.querySelectorAll('#spillinner button')].some(x=>x.textContent==='Se livet ditt'); }));
+  await kv.context().close();
+  const midt=await gammel({},[...'ABCD']); sant('midt i spillet: Q er neste, og slutten er ikke sett', await midt.evaluate(()=>RR.neste().id==='Q' && !RR.stat.slutt)); await midt.context().close();
+  const ny=await gammel({utgave:2}); sant('en ny spiller uten Q, R og S har ikke sett slutten', await ny.evaluate(()=>!RR.stat.slutt));
+  await ny.evaluate(()=>{ RR.liv(false); ['Q','S','R'].forEach(RR.loesOppdrag); }); await ny.waitForTimeout(1600);
+  sant('… men får den når alt er løst', /RENTERIKET ER DITT.*nitten/s.test(await ny.evaluate(()=>document.getElementById('banner').textContent))); await ny.context().close();
+}
+
 console.log('\n=== BLOKKERT LAGRING SIES HØYT ===');
 {
   const k=await b.newContext(); const q=await k.newPage(); const feilQ=[]; q.on('pageerror',e=>feilQ.push(e.message));

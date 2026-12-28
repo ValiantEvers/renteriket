@@ -447,6 +447,17 @@ console.log('\n=== FISKETUREN: ALTERNATIVKOSTNAD ===');
   sant('ingen kast gir null, ikke NaN', n.timer===0 && n.perTime===0 && n.tapt===0);
 }
 
+console.log('\n=== LEIE, STUDIESTØTTE OG FORSIKRING (oppdrag Q, R og S) ===');
+{ // regnet for hånd
+  const h=await K(()=>RR.F.hybel(9900,1900,3)); er('dag én: 4 × 9 900',h.dagEn,39600); er('året: 12 × 11 800',h.aar,141600);
+  const d=await K(()=>RR.F.depositumOppgjor(30000,.03,1,[1800,900])); er('30 000 + 900 − 2 700',d.tilbake,28200); er('rentene er 3 %',d.renter,900);
+  const s=await K(()=>({aar:RR.SATSER.basislaan*RR.SATSER.studiemaaneder,under:RR.F.stipendkutt(234821,11),over:RR.F.stipendkutt(268000,11),tak:RR.F.stipendkutt(900000,11),a:RR.F.studieaar(268000,11),b:RR.F.studieaar(240000,11).nesteTusen}));
+  er('basislånet for hele året er Lånekassens tall',s.aar,170368); er('ingen kutt på grensen',s.under,0); er('33 179 × 55 %',s.over,18248.45); er('kuttet stopper på 40 % av basislånet',s.tak,68147.2);
+  er('lønn − skatt − kutt = igjen',s.a.brutto-s.a.skatt-s.a.kutt,s.a.igjen); er('1 000 − 31,3 % − 55 %',Math.round(s.b),137);
+  const f=await K(()=>RR.F.forsikringsaar([{premie:100,sjanse:.1,skade:5000,egenandel:1000},{premie:0,sjanse:.05,skade:2000,egenandel:null},{premie:50,sjanse:.1,skade:800,egenandel:1000}]));
+  er('100 + 100 + 100 + 130',f.sum,430); er('største smell er den uten forsikring',f.smell,2000); er('du betaler aldri mer enn skaden',f.poster[2].uhell,80);
+}
+
 console.log('\n=== HVA ET KJØRETØY KOSTER I ÅRET ===');
 { // regnet for hånd: 20 % av 100 000, 10 000 km à 0,7 l per mil à 20 kr, og to faste poster
   const a=await K(()=>RR.F.kjoretoyAar({pris:100000,tap:.2,km:10000,per100:7,enhetspris:20,forsikring:6000,service:4000}));

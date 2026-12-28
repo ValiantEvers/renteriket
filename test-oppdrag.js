@@ -1,4 +1,4 @@
-// test-oppdrag.js — kan alle seksten oppdragene faktisk løses?
+// test-oppdrag.js — kan alle nitten oppdragene faktisk løses?
 // Hvert oppdrag spilles gjennom med ekte klikk og ekte skyvekontroller.
 // Et oppdrag som ikke kan fullføres, låser resten av spillet — derfor er
 // dette den viktigste testen i pakken.
@@ -721,16 +721,81 @@ console.log('\n=== P — Fellesgjelden ===');
   sant('P er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('P'));
 }
 
-// ---------------------------------------------------------------- til slutt
-sant('fasiten er målt for alle seksten', vunnet===16);
+// ---------------------------------------------------------------- Q, R og S
+// Ekte klikk. For hvert av dem: ikke løst ved åpning, ikke med én handling, ikke med ett enkelt feilvalg, og løst med riktig svar.
+const trykk=async(...sel)=>{ for (const s of sel) await p.click('#spillinner '+s); await p.waitForTimeout(60); };
+const nyBok=id=>p.evaluate(()=>[...document.querySelectorAll('#spillinner table.tab')].map(t=>[...t.querySelectorAll('tbody tr')].map(r=>[...r.children].slice(1).map(c=>+c.textContent.replace(/[^0-9-]/g,'')))));
+console.log('\n=== Q — Hybelkontrakten ===');
+{
+  await apne(p,'Q');
+  sant('Q er ikke løst når det åpnes', !(await harSeier(p)));
+  sant('Q starter på den laveste leia', await p.evaluate(()=>document.querySelector('[data-hybel=utsikt]').getAttribute('aria-pressed')==='true'));
+  for (const [h,re] of [['utsikt',/lille skriften/],['kjeller',/7.200 kr billigere/],['hjorne',/mangler 12.400 kr/]]){
+    await trykk('[data-hybel='+h+']'); await klikkTekst(p,'Skriv under');
+    sant('Q: '+h+' er feil, og sier hvorfor', re.test(await tekst(p)) && !(await p.evaluate(()=>!!document.querySelector('[data-krav]')))); }
+  const t=await (async()=>{ await trykk('[data-hybel=loft]'); return nyBok(); })();
+  sant('Q: kolonnene går opp', t[0][0][0]+t[0][1][0]===t[0][2][0] && t[1][0][0]+t[1][1][0]===t[1][2][0]);
+  await klikkTekst(p,'Skriv under');
+  sant('Q: riktig hybel åpner steg 2, men løser ikke oppdraget', !(await harSeier(p)) && await p.evaluate(()=>document.querySelectorAll('[data-bunke=ja] [data-krav]').length===5));
+  await klikkTekst(p,'Send svaret'); sant('Q: å godta alt er feil', !(await harSeier(p)));
+  // med mus: dra gulvet over i den andre bunken
+  const a=await p.locator('[data-krav=gulv]').boundingBox(), m=await p.locator('[data-bunke=nei]').boundingBox();
+  await p.mouse.move(a.x+30,a.y+15); await p.mouse.down(); await p.mouse.move(m.x+60,m.y+80,{steps:6}); await p.mouse.up(); await p.waitForTimeout(60);
+  sant('Q: et krav kan dras med musa', await p.evaluate(()=>!!document.querySelector('[data-bunke=nei] [data-krav=gulv]')));
+  await trykk('[data-krav=maling]','[data-krav=slips]');
+  for (const k of ['gulv','dart','maling','ovn','slips']){ await trykk('[data-krav='+k+']'); await klikkTekst(p,'Send svaret'); sant('Q: feil på bare «'+k+'» gir ikke seier', !(await harSeier(p))); await trykk('[data-krav='+k+']'); }
+  const o=(await nyBok()).pop(); sant('Q: oppgjøret går opp', o[0][0]+o[1][0]-o[2][0]===o[3][0] && o[2][0]===2700);
+  await klikkTekst(p,'Send svaret'); sant('Q er løst med riktig svar', await harSeier(p));
+  sant('Q: fasiten sier hvem som tar slitasjen', /Slitasje er utleierens/.test(await tekst(p))); await ferdig(p);
+}
+console.log('\n=== R — Studieåret ===');
+{
+  const lever=()=>klikkTekst(p,'Lever kalenderen'), J=['sommer','helg','kveld','jul','eksamen','natt'];
+  await apne(p,'R'); sant('R er ikke løst når det åpnes', !(await harSeier(p)));
+  await lever(); sant('R: startstillingen er for mange timer', !(await harSeier(p)) && /184 timer for mye/.test(await tekst(p)));
+  for (const j of J){ await apne(p,'R'); await trykk('[data-jobb='+j+']'); await lever(); sant('R: å flytte bare «'+j+'» er ikke nok', !(await harSeier(p))); }
+  // alle 64 årene: spillet er enig med en egen utregning
+  await apne(p,'R'); let riktige=0, uenig=0;
+  const D=await p.evaluate(()=>{ const kr=[84000,96000,88000,30000,50000,60000], t=[300,384,400,100,250,200]; return [...Array(64).keys()].map(m=>{ let b=0,h=0; kr.forEach((x,i)=>{ if (m>>i&1){ b+=x; h+=t[i]; } });
+    const kutt=Math.min(.4*170368,Math.max(0,b-234821)*.55); return h<=900 && b-RR.F.lonnsskatt(b).sum-kutt>=200000; }); });
+  for (let m=0;m<64;m++){ const v=await p.evaluate(async m=>{ RR.lukkAlt(); RR.aapneMinispill('R',RR.MINI.R); const k=[...document.querySelectorAll('[data-jobb]')]; k.forEach((b,i)=>{ if ((b.getAttribute('aria-pressed')==='true')!==!!(m>>i&1)) b.click(); });
+      [...document.querySelectorAll('#spillinner button')].find(b=>/Lever/.test(b.textContent)).click(); return RR.harSeier(); },m); if (v) riktige++; if (v!==D[m]) uenig++; }
+  sant('R: tre av 64 år går opp, og dommen er riktig for alle', riktige===3 && uenig===0);
+  await apne(p,'R'); await trykk('[data-jobb=kveld]','[data-jobb=natt]'); await lever(); sant('R er løst med riktig svar', await harSeier(p));
+  const b=(await nyBok())[0]; sant('R: begge kolonnene går opp', [0,1].every(i=>b[0][i]-b[1][i]-b[2][i]===b[3][i]));
+  const t=await tekst(p); sant('R: fasiten sier hva neste tusenlapp er verdt, og at det er lov å gå over', /137 kr/.test(t) && /lov å gå over/.test(t)); 
+}
+console.log('\n=== S — Egenandelen ===');
+{
+  await apne(p,'R'); await trykk('[data-jobb=kveld]','[data-jobb=natt]'); await klikkTekst(p,'Lever kalenderen'); await ferdig(p);
+  const ut=()=>klikkTekst(p,'Gå ut i regnet'), T=['innbo','reise','mobil','sykkel','id','arbeid'], RIKTIG=[1,1,0,0,0,2];
+  const sett=s=>p.evaluate(s=>{ RR.lukkAlt(); RR.aapneMinispill('S',RR.MINI.S); [...document.querySelectorAll('[data-ting]')].forEach((b,i)=>{ for (let n=0;n<3 && +b.dataset.str!==s[i];n++) b.click(); }); },s);
+  await apne(p,'S'); sant('S er ikke løst når det åpnes', !(await harSeier(p)));
+  await ut(); sant('S: å forsikre alt er for dyrt', !(await harSeier(p)) && /Du ble våt/.test(await tekst(p)));
+  for (const t of T){ await apne(p,'S'); await trykk('[data-ting='+t+']'); await ut(); sant('S: å bytte bare «'+t+'» er ikke nok', !(await harSeier(p))); }
+  await sett([0,0,0,0,0,0]); await ut(); sant('S: å droppe alt er billigst, men feil', !(await harSeier(p)) && /skylder du/.test(await tekst(p)));
+  let feilvalg=0; for (let i=0;i<6;i++) for (const s of [0,1,2]){ if (s===RIKTIG[i] || (i===5&&s===1)) continue; const x=RIKTIG.slice(); x[i]=s; await sett(x); await ut(); if (await harSeier(p)) feilvalg++; }
+  sant('S: ett galt valg av elleve er nok til å feile', feilvalg===0);
+  let vinner=0; for (let n=0;n<486;n++){ const s=[n%3,(n/3|0)%3,(n/9|0)%3,(n/27|0)%3,(n/81|0)%3,n<243?0:2]; const r=await p.evaluate(s=>{ const D=RR.noDekker(); const x=RR.F.forsikringsaar(D.map((d,i)=>({premie:[0,d.liten,d.stor][s[i]],sjanse:d.p,skade:d.skade,egenandel:s[i]?(d.hel?0:[0,12000,4000][s[i]]):null}))); return x.smell<=40000&&x.sum<=8700; },s); if (r) vinner++; }
+  sant('S: ett av 486 opplegg holder begge kravene ('+vinner+')', vinner===1);
+  const D=await p.evaluate(()=>({d:RR.noDekker(),i:RR.INNBO}));
+  sant('S: ingen premie er under det selskapet venter å betale ut', D.d.every(d=>d.stor>d.p*Math.max(0,d.skade-(d.hel?0:4000)) && (d.hel||d.liten>d.p*Math.max(0,d.skade-12000))));
+  sant('S: innbo er samme forsikring som i byen', D.d[0].stor===12*D.i.premie && D.d[0].skade===D.i.maks && Math.abs(D.d[0].p*D.d[0].skade-12*D.i.sjanse*(D.i.min+D.i.maks)/2)<=200);
+  await sett(RIKTIG); await ut(); sant('S er løst med riktig svar', await harSeier(p));
+  const b=(await nyBok())[0], sum=k=>b.slice(0,6).reduce((a,r)=>a+r[k],0); sant('S: tabellen går opp begge veier', b.every(r=>r[0]+r[1]===r[2]) && [0,1,2].every(k=>sum(k)===b[6][k]));
+  sant('S sier at tallene er anslag', /spillets anslag/.test(await tekst(p))); await ferdig(p);
+}
 
-console.log('\n=== ETTER ALLE SEKSTEN ===');
+// ---------------------------------------------------------------- til slutt
+sant('fasiten er målt for alle nitten', vunnet===19);
+
+console.log('\n=== ETTER ALLE NITTEN ===');
 {
   const t=await p.evaluate(()=>RR.tilstand);
-  console.log('    løst: '+t.gjort.length+'/16 · nivå '+t.nivaa+' ('+t.tittel+') · XP '+t.xp);
-  sant('alle seksten oppdrag er løst', t.gjort.length===16);
+  console.log('    løst: '+t.gjort.length+'/19 · nivå '+t.nivaa+' ('+t.tittel+') · XP '+t.xp);
+  sant('alle nitten oppdrag er løst', t.gjort.length===19);
   sant('alle oppdrags-id-ene er dekket', alleOppdrag.every(id=>t.gjort.includes(id)));
-  sant('seksten oppdrag alene tar deg til minst nivå 11', t.nivaa>=11);
+  sant('nitten oppdrag alene tar deg til minst nivå 11', t.nivaa>=11);
   // En spiller som gjør ALT skal kunne bli INVESTOR. Var kurven for bratt,
   // sto det øverste nivået i menyen som noe ingen kunne nå.
   const topp=await p.evaluate(()=>{ RR.taAlleKort(); return RR.tilstand; });
@@ -740,7 +805,7 @@ console.log('\n=== ETTER ALLE SEKSTEN ===');
     const b=[...document.querySelectorAll('#pause .fane button')].find(x=>x.textContent==='Oppdrag');
     b.click(); return document.getElementById('pauseinner').textContent; });
   sant('krøniken har fått en linje per oppdrag',
-    (await p.evaluate(()=>document.querySelectorAll('#kronikken li').length))>=16);
+    (await p.evaluate(()=>document.querySelectorAll('#kronikken li').length))>=19);
   await p.evaluate(()=>RR.lukkAlt());
 }
 
@@ -765,7 +830,7 @@ console.log('\n=== INGENTING SKRIVER «NaN» PÅ SKJERMEN ===');
     const f=await finn();
     if (f.length){ skitne++; console.log('      oppdrag '+id+': '+f[0]); }
   }
-  sant('ingen av de seksten oppdragene skriver NaN/undefined/Infinity', skitne===0);
+  sant('ingen av de nitten oppdragene skriver NaN/undefined/Infinity', skitne===0);
   // og alle bygningsskjermene, både for en fersk og en ferdig spiller
   const husIder=await p.evaluate(()=>Object.keys(RR.HUS));
   let skitneHus=0;
@@ -813,7 +878,7 @@ console.log('\n=== INGEN OPPDRAG ER LØST I DET DET ÅPNES ===');
     }
     await p.evaluate(()=>RR.lukkAlt());
   }
-  sant('ingen av de seksten er løst i det de åpnes', alt===0);
+  sant('ingen av de nitten er løst i det de åpnes', alt===0);
   sant('ingen av dem løses ved å flytte én enkelt skyver', ettGrep===0);
 }
 

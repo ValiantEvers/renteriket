@@ -26,7 +26,7 @@ console.log('\n=== GRUNNTALL ===');
 sant('åtte bydeler', SONER.length===8);
 sant('25 bygninger', BYGG.length===25);
 sant('seksten figurer', FOLK.length===16);
-sant('seksten oppdrag', OPPDRAG.length===16);
+sant('nitten oppdrag', OPPDRAG.length===19);
 sant('alle bygg-id-er er unike', new Set(BYGG.map(b=>b.id)).size===BYGG.length);
 sant('alle oppdrag peker på en bygning som finnes',
   OPPDRAG.every(o=>BYGG.some(b=>b.id===o.bygg)));
@@ -960,7 +960,7 @@ console.log('\n=== DET PRØVESPILLEREN FANT ===');
   sjekk('følger du pila, kommer du fram til døra', vei.length, 0); if (vei.length) console.log(JSON.stringify(vei));
   await friskt(); await q.evaluate(()=>{ RR.aapneMinispill('hus-jobb',RR.HUS.jobb); });
   sjekk('døra til jobbsenteret holder det stripa lover: oppdrag A', await q.evaluate(()=>[...document.querySelectorAll('#spillinner button')].filter(b=>/oppdrag A/.test(b.textContent)).length), 1);
-  await friskt(); const skjult=[]; for (const id of 'ABCDEFGHIJKLMNOP'){ const y=await q.evaluate(id=>{ for (const o of RR.OPPDRAG){ if (o.id===id) break; RR.loesOppdrag(o.id); } RR.sett({harJobb:true}); RR.lukkAlt();
+  await friskt(); const skjult=[]; for (const id of await q.evaluate(()=>RR.OPPDRAG.map(o=>o.id))){ const y=await q.evaluate(id=>{ for (const o of RR.OPPDRAG){ if (o.id===id) break; RR.loesOppdrag(o.id); } RR.sett({harJobb:true}); RR.lukkAlt();
       const b=RR.OPPDRAG.find(o=>o.id===id).bygg; RR.aapneMinispill('hus-'+b,RR.HUS[b]); const k=[...document.querySelectorAll('#spillinner button')].find(x=>x.textContent.includes('(oppdrag '+id+')')); return k?k.getBoundingClientRect().bottom:-1; },id); if (y>720||y<0) skjult.push(id+':'+y); }
   sjekk('oppdragsknappen synes uten å bla på 1280 × 720', skjult.length, 0); if (skjult.length) console.log(skjult.join(' '));
   await friskt(); const kv=await q.evaluate(()=>{ RR.sett({harJobb:true,kontanter:60000}); RR.settStat({ko:['B']}); RR.lukkAlt(); RR.visKvartal(); const m1=RR.tilstand.mnd; RR.lukkAlt(); RR.visKvartal(); const m2=RR.tilstand.mnd, valg=document.querySelectorAll('[data-liv]').length; document.querySelector('[data-liv=a]').click(); RR.lukkAlt(); RR.visKvartal(); return {m1,m2,valg,aapen:!!document.querySelector('[data-liv]:not([disabled])')}; });
