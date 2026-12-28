@@ -10731,7 +10731,7 @@ function oppdater(dt){
   lagreSnart(dt);
   oppdaterFest(dt);
   evOppdater(dt);
-  if (!stopp){ ventKvartal(dt); if (!mAapen) vgOppdater(dt); visMerker(dt); mlFest();
+  if (!stopp){ ventKvartal(dt); if (!mAapen && !koVent) vgOppdater(dt); visMerker(dt); mlFest();
     merkeSjekk+=dt; if (merkeSjekk>2){ merkeSjekk=0; if (harJobb) sjekkMerker(); } }
 }
 let merkeSjekk=0;
