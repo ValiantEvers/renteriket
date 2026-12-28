@@ -9599,7 +9599,7 @@ function slMinner(){
   if (evAntTatt()) ut.push('Du tok <b>'+evAntTatt()+' av '+EV_FANGST.length+' fangster</b> på '+S.kast+' kast.');
   const sma=EV_SMAA.filter(q=>evLaget(q.id)); if (sma.length) ut.push('Du ordnet <b>'+slListe(sma.map(q=>'«'+q.n+'»'))+'</b> for folk i byen.');
   if (d) ut.push('Det største valget ditt var <b>«'+d.t+'»</b>, '+kr(d.kr)+'.');
-  else { const v=stat.valg && typeof stat.valg==='object' ? stat.valg : {}, id=['O','J','E','G','H'].find(k=>LIVET[k] && LIVET[k][v[k]]); if (id) ut.push('Da det gjaldt, sa du: <b>«'+LIVET[id][v[id]].t.replace(/^«|»$/g,'')+'»</b>.'); }
+  else { const v=stat.valg && typeof stat.valg==='object' ? stat.valg : {}, id=['O','J','E','G','H'].find(k=>LIVET[k] && LIVET[k][v[k]]); if (id) ut.push('Da det gjaldt, sa du: <b>«'+livTekst(LIVET[id][v[id]].t).replace(/^«|»$/g,'')+'»</b>.'); }
   if (stat.kaffe>0) ut.push('Du drakk <b>'+nf0.format(stat.kaffe)+(stat.kaffe===1?' kopp':' kopper')+' kaffe</b> hos Ingrid, og visste hva de kostet.');
   return ut;
 }

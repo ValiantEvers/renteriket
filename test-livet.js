@@ -225,6 +225,9 @@ console.log('\n=== MERKER OG SLUTT ===');
   await p.evaluate(()=>RR.visSlutt()); await p.click('button:has-text("Kopier resultatet")'); await p.waitForTimeout(150);
   const t=await p.evaluate(()=>navigator.clipboard.readText().catch(()=>RR.delTekst()));
   sant('resultatet kan deles, uten kronebeløp', /RENTERIKET · /.test(t) && /plass av 4/.test(t) && /evers\.no\/renteriket/.test(t) && !/\d kr/.test(t));
+  const alle=await p.evaluate(()=>{ const ut=[]; for (const fond of [0,50000]) for (const id of Object.keys(RR.LIVET)) for (const k of ['a','b']){ RR.lukkAlt(); RR.sett({portefolje:fond}); RR.settStat({valg:{[id]:k},dyrest:null});
+    try { RR.visSlutt(); if (/=>|undefined|NaN/.test(RR.minispillTekst())) ut.push(id+k); } catch(e){ ut.push(id+k+': '+e.message); } } return ut; });
+  sant('slutten tåler hvert eneste svar i LIVET', alle.length===0, alle.join(' | '));
   sant('slutten har ingen rusk', !/NaN|undefined|Infinity/.test(await p.evaluate(()=>RR.minispillTekst())));
   await p.context().close();
 }
