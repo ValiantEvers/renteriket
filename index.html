@@ -236,6 +236,31 @@ canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0
 .tips b{color:#c3ceda}
 .tips a,.fasit a{color:#c3ceda;text-decoration:underline;text-underline-offset:2px}
 
+/* scenen over hvert oppdrag: stedet, figuren og det den sier (scenePaa) */
+#scene{position:sticky;top:0;z-index:3;height:104px;overflow:hidden;border-bottom:3px solid #15181f;background:#2a3140}
+#scene[hidden]{display:none}
+#scene canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#scene .rom{position:relative;height:100%;max-width:820px;margin:0 auto;padding:0 18px;box-sizing:border-box;display:flex;align-items:center}
+#scene .boble{position:relative;margin:0 96px 0 78px;background:var(--paper);color:#1b2430;border:2px solid #15181f;border-radius:10px;padding:7px 13px 8px;font-size:14.5px;line-height:1.35;font-weight:600}
+#scene .boble::before{content:'';position:absolute;left:-9px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:#15181f}
+#scene .boble b{display:block;font-size:10.5px;letter-spacing:1.2px;color:#5b6a7d}
+#spill.scene{scroll-padding-top:116px} #spill.scene #spillinner{padding-top:15px}
+@media(max-width:620px){#scene{height:66px} #scene .rom{padding:0 10px} #scene .boble{margin:0 0 0 62px;padding:5px 10px 6px;font-size:12.5px;line-height:1.3} #scene .boble b{display:none} #spill.scene{scroll-padding-top:78px}}
+@media(max-height:520px){#scene{position:relative} #spill.scene{scroll-padding-top:0}}
+
+/* oppdrag G og H */
+.gfolk{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:11px;margin-bottom:12px}
+.gfolk .kort{margin:0;padding:13px} .ghvem{display:flex;gap:11px;align-items:center;margin-bottom:8px}
+.ghvem canvas{width:60px;height:60px;flex:none;border-radius:10px;border:2px solid #15181f;image-rendering:pixelated}
+.ghvem b{display:block;font-size:16px} .ghvem small,.gfakta{font-size:12.5px;line-height:1.45;color:#c3ceda} .gfakta{margin:0 0 9px;min-height:5.8em}
+.gplan{display:grid;gap:6px} .gplan .valgkort{padding:9px 11px;font-size:13.5px;font-weight:700;min-height:44px}
+.livvegg{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:16px} .livrute canvas{display:block;image-rendering:pixelated;margin:7px 0}
+.livrute .lt{font-size:14px;font-weight:750} .livrute .lt small{font-weight:500;color:var(--dim);font-size:12.5px} .livrute .ls{font-size:13px;line-height:1.5;color:#c3ceda;min-height:3em}
+.hkurv{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid rgba(255,255,255,.09)} .hkurv:first-child{border-top:0}
+.hkurv .hn{flex:1 1 120px;font-size:14px;font-weight:650} .hkurv .hn small{display:block;font-family:var(--tall);font-size:12.5px;color:var(--dim)}
+.hkurv canvas{image-rendering:pixelated;flex:none} .hstor{font:800 clamp(26px,7vw,36px) var(--tall);margin:0 0 2px}
+@media(max-width:620px){.gplan{grid-template-columns:1fr 1fr} .gfakta{min-height:0} .livvegg{gap:9px} .livrute .ls{min-height:0} .hkurv{gap:7px} .hkurv .hn{flex-basis:84px}}
+
 /* dra-og-slipp (budsjett, kurv, konto) */
 .brikker{display:flex;flex-wrap:wrap;gap:7px;min-height:46px}
 .brikke{background:#20303f;border:1.5px solid var(--line);border-radius:8px;
@@ -771,6 +796,8 @@ function isoMaaned(iso){ const [a,m]=iso.split('-').map(Number); return MNDLANG[
 //  Dette laget testes numerisk av test-matte.js mot kjente svar.
 //  Alt spillet påstår om penger skal komme HERFRA, aldri fra en tekst.
 // =====================================================================
+// Modellen i oppdrag H. Alle tallene er anslag, og oppdraget sier det på skjermen.
+const SEKTORMODELL={marked:.09, markedVol:.07, egenVol:.16, sjokkMin:.20, sjokkMaks:.45};
 const F = {
 
   // Sluttverdi av engangsbeløp: nv·(1+r)^n
@@ -1077,6 +1104,47 @@ const F = {
     const varians=w*w*sa*sa+(1-w)*(1-w)*sb*sb+2*w*(1-w)*kor*sa*sb;
     return {avkastning:avk, risiko:Math.sqrt(varians)};
   },
+  // Oppdrag G: en andel i aksjefond og resten på sparekonto. Kontoen svinger ikke, og tallene er etter prisstigning.
+  bankmiks(andel){ const w=clamp(andel,0,1);
+    return {avkastning:w*SATSER.realAksjer+(1-w)*SATSER.realKontanter, risiko:w*SATSER.volAksjer}; },
+  // Hundre liv med samme plan. o: {start,inn,aar,maal,andel,taale,fro}. Vi regner 1 000 liv, sorterer dem etter hvordan
+  // det gikk og viser hvert tiende, så de hundre har samme fordeling som alle. `taale` er fallet fra toppen som får
+  // personen til å selge alt og bli i banken: et anslag om nerver, ikke om markedet.
+  hundreLiv(o){
+    const m=this.bankmiks(o.andel), mu=this.mndDrift(m.avkastning,m.risiko), sig=m.risiko/Math.sqrt(12),
+          bank=this.mndRente(SATSER.realKontanter), r=lagRnd(o.fro||4711), alle=[], T=o.aar*12;
+    for (let n=0;n<1000;n++){
+      let v=o.start, i=1, topp=1, salg=0;
+      for (let t=1;t<=T;t++){
+        if (salg){ v=(v+o.inn)*(1+bank); continue; }
+        const a=mu+sig*gauss(r); v=(v+o.inn)*(1+a); i*=1+a; topp=Math.max(topp,i);
+        if (i<topp*(1-o.taale)) salg=t;
+      }
+      alle.push({s:v>=o.maal?'framme':salg?'solgt':'kort', salg:salg/12, v});
+    }
+    const nr={framme:0,kort:1,solgt:2};
+    alle.sort((a,b)=>nr[a.s]-nr[b.s]||a.salg-b.salg||a.v-b.v);
+    const liv=alle.filter((x,k)=>k%10===5), tell=s=>liv.filter(x=>x.s===s).length;
+    return {liv, framme:tell('framme'), kort:tell('kort'), solgt:tell('solgt')};
+  },
+  // Oppdrag H: ett år i fem sektorer. Hver sektor får den felles markedsfaktoren pluss sin egen risiko, og én av dem
+  // får et sjokk. Plass 5 er indeksfondet. Det er ikke immunt: det ER snittet av de fem, og derfor svinger det mindre.
+  sektoraar(r){
+    const M=SEKTORMODELL, mkt=M.marked+gauss(r)*M.markedVol, a=[0,1,2,3,4].map(()=>mkt+gauss(r)*M.egenVol),
+          ramt=Math.floor(r()*5);
+    a[ramt]-=M.sjokkMin+r()*(M.sjokkMaks-M.sjokkMin);
+    a.push(a.reduce((x,y)=>x+y,0)/5);
+    return {avk:a, ramt};
+  },
+  vektet(vekt,avk){ return vekt.reduce((s,w,i)=>s+w*avk[i],0); },
+  // Samme fordeling gjennom n femårsperioder. Verdiene er andel av det du startet med.
+  sektorperioder(vekt,n,fro){
+    const r=lagRnd(fro||90125), ut=[];
+    for (let k=0;k<n;k++){ let v=1; for (let a=0;a<5;a++) v*=1+this.vektet(vekt,this.sektoraar(r).avk); ut.push(v); }
+    ut.sort((a,b)=>a-b);
+    return {ut, median:ut[Math.floor(n*.5)], p5:ut[Math.floor(n*.05)], p95:ut[Math.floor(n*.95)],
+      under:x=>ut.filter(v=>v<x).length/n};
+  },
   // Diversifisering: risikoen i en likevektet portefølje av n like aksjer.
   // Kjernepoenget: den faller mot markedsrisikoen, ikke mot null.
   porteføljerisiko(n,enkeltrisiko,korrelasjon){
@@ -1200,6 +1268,7 @@ function sfx(navn){
   if (mAapen && MINI[mAapen]){                                     // teller også uten lyd
     if (navn==='feil') feilNaa++;                                  // for stjernene
     if (navn==='riktig'){ stat.forsok++; stat.riktig++; } else if (navn==='feil' || (navn==='alarm' && mAapen==='M')) stat.forsok++; }   // for statistikken: hvert svar, i alle oppdragene
+  if (navn==='feil'||navn==='riktig') sceneHendte(navn);
   lydInit(); if (!AC) return;
   const t=AC.currentTime, g=AC.createGain(); g.connect(master); g.gain.value=.5;
   const p=(hz,d,ty,v,at)=>tone((at||0)+t,hz,d,ty||'square',v||.16,g);
@@ -2185,11 +2254,11 @@ const OPPDRAG=[
    kron:'Pengene under madrassen tapte over halvparten av verdien på 25 år. De hadde ikke falt i kroner, bare i det de kunne kjøpe.'},
   {id:'G',navn:'Kurven som lurer',bygg:'bors',figur:'tobias',krav:['D'],xp:450,lonn:0,
    tema:'risiko, avkastning, horisont',
-   mal:'Tobias i BØRSHUSET vil at du skal velge miks for tre ulike sparemål.',
-   kron:'Samme person, tre sparemål, tre helt ulike riktige svar. Horisonten bestemmer, ikke magefølelsen.'},
+   mal:'Tobias i BØRSHUSET har tre kunder med hver sin drøm. Gi dem hver sin plan.',
+   kron:'Tre drømmer, tre helt ulike planer. Horisonten bestemmer, og nervene får også et ord med i laget.'},
   {id:'H',navn:'Ikke alt i én kurv',bygg:'fond',figur:'aakre',krav:['G'],xp:450,lonn:0,
    tema:'diversifisering, selskapsrisiko mot markedsrisiko',
-   mal:'Fru Åkre i FONDSBUTIKKEN gir deg hundre brikker og fem runder med uhell.',
+   mal:'Fru Åkre i FONDSBUTIKKEN gir deg ti egg og ber deg legge alle i én kurv.',
    kron:'Fem år med sjokk. Indeksfondet var ikke immunt mot noen av dem. Det var bare aldri avhengig av at ett av dem ikke kom.'},
   {id:'I',navn:'Gebyrlekkasjen',bygg:'bibliotek',figur:'kjell',krav:['H'],xp:400,lonn:0,
    tema:'kostnader, indeks mot aktiv',
@@ -2518,7 +2587,7 @@ const U={                         // små byggeklosser
   omigjen(id){ return U.knapp('Prøv oppdraget på nytt',()=>aapneMinispill(id,MINI[id])); },
   // Vis fra toppen av ett kort til bunnen av et annet, og sett fokus på overskriften i det siste.
   // Er begge for høye for skjermen, vinner det siste: det er der du skal gjøre noe.
-  visFraTil(fra,til){ const topp=fra.getBoundingClientRect().top-12, bunn=til.getBoundingClientRect().bottom+12-spillEl.clientHeight;
+  visFraTil(fra,til){ const topp=fra.getBoundingClientRect().top-12-sceneHoyde(), bunn=til.getBoundingClientRect().bottom+12-spillEl.clientHeight;
     spillEl.scrollTop+=Math.max(topp,bunn);
     const h=til.querySelector('h3'); h.tabIndex=-1; h.focus({preventScroll:true}); }
 };
@@ -2545,7 +2614,7 @@ function aapneMinispill(id,bygg){
   bEl.classList.remove('vis');          // banneret ligger der oppdragsknappen er
   mAapen=id; vunnet=null; feilNaa=0; innerEl.innerHTML=''; sikreTilbake();
   spillEl.style.display='block';        // før byggingen, så grafene vet hvor brede de er
-  bygg(innerEl);
+  scenePaa(id); bygg(innerEl);
   if (id.startsWith('hus-')) husTull(id);
   vgKortHint(id);
   const av=U.knapp('Lukk',()=>lukkMinispill(),'sek');
@@ -2558,7 +2627,7 @@ function aapneMinispill(id,bygg){
   dempMusikk(true, HUSTEMA.some(h=>id==='hus-'+h) ? .15 : 0);     // inne i kasinoet og kjelleren hører du den svakt
 }
 let vunnet=null;                  // det som er bokført i seier() og skal feires når ruta lukkes
-function lukkMinispill(){ mAapen=null; spillEl.style.display='none'; innerEl.innerHTML='';
+function lukkMinispill(){ mAapen=null; sceneAv(); spillEl.style.display='none'; innerEl.innerHTML='';
   dempMusikk(false); oppdaterHud(); lagre();
   if (vunnet){ const s=vunnet; vunnet=null; feir(s); }
   // Den som kom rett inn i ett oppdrag, har ikke sett byen før og vet ikke hvordan man går.
@@ -2590,7 +2659,7 @@ function visNytt(el){
   if (drar){ venter=el; return; }              // never move the page under a finger on a slider
   const m=[...el.querySelectorAll('.fasit')].pop()||el, r=m.getBoundingClientRect();
   if (!r.height) return;
-  const fot=spillEl.querySelector('.mfot.ferdig'), topp=12;
+  const fot=spillEl.querySelector('.mfot.ferdig'), topp=12+sceneHoyde();
   const bunn=spillEl.clientHeight-(fot?fot.offsetHeight+4:56);
   if (r.top>=topp && r.bottom<=bunn) return;
   spillEl.scrollTop+= (r.height>bunn-topp || r.top<topp) ? r.top-topp : r.bottom-bunn;
@@ -2602,6 +2671,171 @@ function visNytt(el){
 //  gjøre noe som faktisk krever forståelse, og avslutt med fasit som
 //  forklarer hvorfor. Ingen ren gjettekonkurranse.
 // =====================================================================
+// --- scenen: figuren blir med inn i oppdraget ---
+// scenePaa() legger et bånd over oppdraget: stedet, figuren som ga det, og en boble som svarer på det du gjør. Det virker
+// for alle MINI-oppdrag uten at de vet om det, fordi det lytter på sfx('feil') og sfx('riktig'). Et nytt oppdrag får
+// SCENEPRAT.felles og rommet til bygget sitt, og bør få sin egen rad her. Replikkene sier aldri fasiten.
+const SCENEPRAT={
+  A:{start:'Kaffen i koppen er brutto. Du får se hva som er igjen.',feil:'Skjemaet lager en lyd når folk svarer det der. Hørte du den?',
+     nesten:'Så nær at skriveren begynte å varme seg.',riktig:'Jeg stempler deg. Ikke papiret. Deg.',stille:'Ta den tiden du trenger. Klokka på veggen stoppet i 1994.'},
+  B:{start:'Jeg har med egen kalkulator. Den er arvet.',feil:'Huff. Fetteren min gjorde det der. Nå bor han i en kajakk.',
+     nesten:'Nesten. Jeg kjenner det i kneet.',riktig:'Dette rammer jeg inn. Rammen har jeg budsjettert med.',stille:'Jeg venter gjerne. Det er gratis, og det liker jeg.'},
+  C:{start:'Værmeldingen sier sol. Jeg har likevel tatt på støvler.',feil:'Der røk paraplyen. Og stativet. Og mannen som holdt det.',
+     nesten:'Vannet stoppet ved ankelen. Det er en høy ankel.',riktig:'Se der. Tørre sokker. Det vakreste en bank kan tilby.',stille:'Stormen venter ute i gangen. Den har trukket kølapp.'},
+  D:{start:'Velkommen ned. Det du lukter, er renter. Og litt mugg.',feil:'Nei. Edderkoppen der borte ristet på alle åtte.',
+     nesten:'Så nær. Lyset blinket, men det gjør det ellers også.',riktig:'Kjelleren klapper. Det er rørene, men likevel.',stille:'Her nede går tiden av seg selv. Det er vi ganske stolte av.'},
+  E:{start:'Fire lån! Jeg er så stolt at solbrillene dugger.',feil:'Herlig valg! For meg. Jeg har bestilt båt.',
+     nesten:'Oi. Der mistet jeg nesten båten.',riktig:'Slutt! Du ødelegger sommerferien min. Alle fire.',stille:'Ikke stress. Rentene jobber mens du tenker.'},
+  F:{start:'Jeg husker alle priser. Ansikter sliter jeg med.',feil:'Nå forsvant melkeskummet også. Det var ferskt.',
+     nesten:'Nesten. Jeg rakk å finne fram kakefatet.',riktig:'Den er på huset. Ikke koppen, den vil jeg ha igjen.',stille:'Kaffen din blir kald. Det er også et slags verditap.'},
+  G:{start:'Praktikanten har fylt ut forslagene. Praktikanten er en potteplante.',feil:'Der gikk det noen liv. Heldigvis har vi flere hundre.',
+     nesten:'To av tre. Potteplanten fikk ingen, så du leder.',riktig:'Potteplanten har sagt opp. Den så at du klarte deg.',stille:'Geita har også begynt å lure.'},
+  H:{start:'Eggene er ekte. Ikke spør høna.',feil:'Jaja. Da blir det eggerøre igjen.',nesten:'Nærmere. Nå er det bare halve gulvet som er gult.',
+     riktig:'Så fint. Jeg har strikket egglue til alle ti.',stille:'Jeg har ventet siden 1974. Bare ta deg tid.',sjokk:'Hørte du den lyden? Det var omelett.',nye:'Ti nye. Høna vil helst ikke snakke om det.'},
+  I:{start:'Hysj. Gebyret sover, men det spiser i søvne.',feil:'Nei. Men du sa det veldig lavt, og det setter jeg pris på.',
+     nesten:'Nesten. Riktig hylle, gal etasje.',riktig:'Jeg jubler. Det er slik det ser ut.',stille:'Stillhet. Endelig en låner som kan det.'},
+  J:{start:'Jeg har tatt med en bøtte. Ikke spør. Det er en god bøtte.',feil:'JEG VISSTE DET. Jeg visste det ikke, men jeg ropte det.',
+     nesten:'Nå pustet jeg nesten normalt. Ekkelt.',riktig:'Vi lever! Er du helt sikker på at vi lever?',stille:'Hvorfor er det så stille? Det er alltid stille FØR.'},
+  K:{start:'Fem sparere står i kø. Den bakerste skal egentlig bare på do.',feil:'Det er en konto, ja. Men ikke til det mennesket.',
+     nesten:'Nesten. Spareren smilte med halve ansiktet.',riktig:'Jeg setter et kryss. Nærmere fest kommer vi ikke her.',stille:'Køen har begynt å synge. Flerstemt.'},
+  L:{start:'Sjarmerende regnestykke! Lyst, luftig og med potensial.',feil:'Kreativt! I annonsen ville jeg kalt det «oppussingsobjekt».',
+     nesten:'Så nær at jeg alt har tent duftlyset.',riktig:'Å nei. En kunde som kan regne.',stille:'Bare kjenn på stemningen. Den følger ikke med boligen.'},
+  M:{start:'Jeg fikk selv en melding i dag. Jeg har vunnet min egen politibil.',feil:'Den trykket jeg også på. Vi snakker ikke om det.',
+     nesten:'Nesten. Blålyset blinket, men uten lyd.',riktig:'Notert i boka. Boka er en serviett.',stille:'Jeg kan vente. Jeg satt elleve dager bak en busk i vår.'},
+  N:{start:'Førti år? Jeg har kakebokser som er eldre.',feil:'Den framtiden har jeg vært i. Dårlige vafler.',
+     nesten:'Nesten, vennen. Stokken min nikket.',riktig:'Der er den. Akkurat der jeg la den fra meg.',stille:'Ikke skynd deg. Jeg blir bare eldre, og det er jeg flink til.'},
+  O:{start:'Jeg byr uansett. I går bød jeg på en parkeringsbot.',feil:'Ha! Den svetteperlen din skal jeg også by på.',
+     nesten:'Et øyeblikk var jeg redd. Så husket jeg hvem jeg er.',riktig:'Greit. Jeg har likevel en campingvogn å by på.',stille:'Nervøs? Jeg har god tid. Og klappstol.'},
+  P:{start:'Kjempelav pris! Ikke se på baksiden av arket.',feil:'Nettopp! Akkurat sånn håper vi at folk regner.',
+     nesten:'Varmt! Nesten like varmt som varmtvannet i kjelleren.',riktig:'Du snudde arket. Ingen snur arket.',stille:'Styret tenker også. Siden i mars.'},
+  felles:{start:'Jeg er med. Jeg har til og med pusset skoene.',feil:['Det var et svar. Det skal du ha.','Vi later som ingen så det. Måka så det.','Jeg skriver det opp under «modig».'],
+     nesten:'Så nær at det kilte.',riktig:['Der! Jeg har visst det hele tiden, siden nå.','Igjen! Du gjør meg nervøs.','Jeg klapper inni meg. Det runger.'],stille:'Blink to ganger hvis du vil ha kaffe.'}
+};
+// Rommene: vegg, gulv, mønster og tingene bortover. En ting er [navn] fra SCENETING.
+const SCENESTED={
+  jobb:['#5d7f92','#8a6a48','panel',['skap','plakat','plante','skranke','klokke']], leilighet:['#a5765a','#6e4a30','tapet',['vindu','sofa','plante','hylle']],
+  bank:['#6c7a92','#55606f','stein',['skranke','hvelv','klokke','plante']], kjeller:['#3d4350','#2b303a','tegl',['trapp','tonne','spindel','trapp','lampe']],
+  kvikklaan:['#a34848','#5a2c2c','tapet',['plakat','kasse','lampe','palme']], kafe:['#a8674e','#6b4030','panel',['kaffe','bord','vindu','plakat']],
+  bors:['#33405a','#2a3140','stein',['skjerm','skjerm','klokke','skranke']], fond:['#6f8a5c','#7a5a3c','tapet',['kurv','hylle','vindu','kurv','lampe']],
+  bibliotek:['#7a6348','#4f3a28','panel',['hylle','hylle','lampe','bord']], ask:['#4c7a76','#4a5560','stein',['skap','skranke','plante','skap']],
+  megler:['#8294a6','#8a6a48','panel',['husmodell','plakat','palme','bord']], visning:['#c0a88a','#9a7448','panel',['vindu','sofa','lampe','palme']],
+  borettslag:['#75859a','#565f6c','tegl',['vindu','postkasse','plante','vindu']], kiosk:['#4d5468','#33363f','tegl',['telefon','plakat','lampe','telefon']],
+  pensjon:['#7d6a94','#6b4a3a','tapet',['klokke','vindu','sofa','hylle']], felles:['#5d6f86','#4a5260','panel',['plante','hylle','vindu','skap']]
+};
+const SCENETING={                                                       // g er gulvlinja, alt måles opp fra den
+  skap(p,x,g){ p(x,g-20,12,20,'#8d99a6'); for (let i=0;i<3;i++){ p(x+1,g-19+i*6,10,5,'#a9b4bf'); p(x+5,g-17+i*6,2,1,'#3a424c'); } },
+  plakat(p,x,g){ p(x,g-25,15,12,'#f4f1e8'); p(x+2,g-23,11,2,'#d8394a'); p(x+2,g-20,8,1,'#5b6a7d'); p(x+2,g-18,10,1,'#5b6a7d'); p(x+2,g-16,6,1,'#5b6a7d'); },
+  plante(p,x,g){ p(x+3,g-6,7,6,'#b5623c'); p(x+2,g-7,9,2,'#c9774e'); p(x+5,g-15,3,8,'#2f7a4a'); p(x+1,g-14,4,4,'#3f9a5e'); p(x+8,g-16,4,5,'#3f9a5e'); p(x+4,g-19,4,4,'#56b476'); },
+  palme(p,x,g){ p(x+5,g-15,2,12,'#8a5a34'); p(x+3,g-4,6,4,'#e8e3d5'); p(x-1,g-18,7,2,'#3f9a5e'); p(x+6,g-19,8,2,'#3f9a5e'); p(x-2,g-16,2,3,'#2f7a4a'); p(x+13,g-17,2,3,'#2f7a4a'); p(x+4,g-22,3,4,'#56b476'); },
+  skranke(p,x,g){ p(x,g-11,26,11,'#7a5230'); p(x-1,g-13,28,3,'#a87444'); p(x+3,g-8,20,1,'#5f3f24'); p(x+17,g-17,5,4,'#d9dee4'); p(x+5,g-15,4,2,'#f0b429'); },
+  klokke(p,x,g){ p(x,g-25,11,11,'#15181f'); p(x+1,g-24,9,9,'#f4f1e8'); p(x+5,g-23,1,5,'#15181f'); p(x+5,g-19,3,1,'#d8394a'); },
+  vindu(p,x,g){ p(x,g-26,17,17,'#f4f1e8'); p(x+1,g-25,15,15,'#8cc4e0'); p(x+8,g-26,1,17,'#f4f1e8'); p(x,g-18,17,1,'#f4f1e8'); p(x+2,g-23,4,2,'#dff0f8'); p(x+10,g-15,6,5,'#5d8a5e'); },
+  sofa(p,x,g){ p(x,g-12,26,10,'#c8504a'); p(x+2,g-7,22,5,'#dd6a60'); p(x-2,g-9,4,9,'#a83e3a'); p(x+24,g-9,4,9,'#a83e3a'); p(x+12,g-7,1,5,'#a83e3a'); },
+  hylle(p,x,g){ p(x,g-26,20,26,'#5a3c22'); for (let j=0;j<3;j++){ p(x+1,g-25+j*9,18,7,'#38240f'); ['#d8394a','#3f7fd0','#f0b429','#4aa86a','#e8e3d5','#8a5ab8'].forEach((f,i)=>p(x+2+i*3,g-24+j*9+(i+j)%3,2,6-(i+j)%3,f)); } },
+  hvelv(p,x,g){ p(x,g-25,24,25,'#4b535f'); p(x+2,g-23,20,20,'#97a3b0'); p(x+7,g-18,10,10,'#c9d2da'); p(x+11,g-20,2,14,'#4b535f'); p(x+5,g-14,14,2,'#4b535f'); p(x+10,g-15,4,4,'#f0b429'); },
+  trapp(p,x,g){ for (let i=0;i<6;i++){ p(x+i*5,g-4-i*4,5,4+i*4,'#7b8492'); p(x+i*5,g-4-i*4,5,1,'#b0b9c5'); } },
+  tonne(p,x,g){ p(x,g-13,11,13,'#8a5a34'); p(x,g-11,11,1,'#3a424c'); p(x,g-4,11,1,'#3a424c'); p(x+2,g-15,7,2,'#f0b429'); p(x+4,g-17,4,2,'#f7cf76'); },
+  spindel(p,x,g){ p(x+5,g-30,1,14,'#aab3c0'); p(x+3,g-17,5,4,'#15181f'); [0,2].forEach(i=>{ p(x+1,g-18+i*2,2,1,'#15181f'); p(x+8,g-18+i*2,2,1,'#15181f'); }); },
+  lampe(p,x,g){ p(x+4,g-20,1,18,'#2a3140'); p(x+1,g-2,7,2,'#2a3140'); p(x+1,g-26,7,3,'#f7cf76'); p(x,g-23,9,3,'#f0b429'); },
+  kasse(p,x,g){ p(x,g-9,16,9,'#4aa86a'); p(x+1,g-15,14,6,'#5fc07f'); p(x+6,g-13,4,3,'#f4f1e8'); p(x+4,g-18,8,3,'#f0b429'); },
+  kaffe(p,x,g){ p(x-2,g-11,30,11,'#7a4e2c'); p(x-3,g-12,32,2,'#c08a58'); p(x+1,g-24,14,12,'#c3cad2'); p(x+3,g-21,10,3,'#d8394a'); p(x+5,g-15,4,3,'#f4f1e8'); p(x+19,g-15,4,3,'#f4f1e8'); },
+  bord(p,x,g){ p(x,g-10,18,2,'#b98a5c'); p(x+8,g-8,2,8,'#7a5230'); p(x+4,g-13,4,3,'#f4f1e8'); p(x+11,g-12,5,2,'#d9774a'); },
+  skjerm(p,x,g){ p(x,g-25,26,15,'#0e131b'); p(x+12,g-10,2,10,'#59616c'); p(x+8,g-1,10,1,'#59616c'); [3,5,4,7,6,9,8,10].forEach((h,i)=>p(x+2+i*3,g-12-h,2,h,i%3===2?'#f08050':'#5ab0ef')); },
+  kurv(p,x,g){ p(x+2,g-8,16,8,'#b98a4a'); p(x+1,g-9,18,2,'#d6a864'); [4,8,12].forEach(i=>{ p(x+i,g-13,4,4,'#fbf3e2'); p(x+i,g-9,4,1,'#d8c9ac'); }); p(x+2,g-4,16,1,'#8a6430'); },
+  husmodell(p,x,g){ p(x,g-9,20,9,'#7a5230'); p(x+4,g-17,12,8,'#f4f1e8'); p(x+3,g-19,14,2,'#c8504a'); p(x+6,g-21,8,2,'#c8504a'); p(x+9,g-14,3,5,'#3f5b6b'); },
+  postkasse(p,x,g){ for (let i=0;i<6;i++){ p(x+(i%3)*7,g-22+Math.floor(i/3)*8,6,7,'#c9d2da'); p(x+1+(i%3)*7,g-20+Math.floor(i/3)*8,4,1,'#15181f'); } p(x+14,g-19,4,4,'#f4f1e8'); },
+  telefon(p,x,g){ p(x,g-26,14,26,'#c8323f'); p(x+2,g-24,10,17,'#223044'); p(x+5,g-19,4,7,'#15181f'); p(x+6,g-17,2,3,'#d9dee4'); p(x+2,g-26,10,1,'#f4f1e8'); }
+};
+const sceneEl=document.createElement('div'); sceneEl.id='scene'; sceneEl.hidden=true;
+sceneEl.innerHTML='<canvas aria-hidden="true"></canvas><div class="rom"><div class="boble"><b class="sn"></b><span class="st"></span></div></div>';
+spillEl.insertBefore(sceneEl,innerEl);
+let sceneId=null, sceneHumor='start', sceneGang={}, sceneUr=0, sceneHopp=0, sceneTause=0, sceneSist=0;
+const sceneHoyde=()=>sceneEl.hidden||getComputedStyle(sceneEl).position!=='sticky'?0:sceneEl.offsetHeight;
+const sceneFigur=()=>folk((oppdrag(sceneId)||{}).figur)||folk('solveig');
+function scenePaa(id){
+  sceneAv(); if (!MINI[id]) return;
+  sceneId=id; sceneGang={}; sceneTause=0; sceneEl.hidden=false; spillEl.classList.add('scene');
+  sceneEl.querySelector('.sn').textContent=sceneFigur().navn;
+  sceneSi('start'); sceneVent();
+}
+function sceneAv(){ sceneId=null; sceneEl.hidden=true; spillEl.classList.remove('scene'); clearTimeout(sceneUr); sceneHopp++; }
+// Svarene leses høflig av skjermleseren. Åpningen og det figuren sier når du er stille, er pynt og avbryter ingen.
+function sceneSi(humor,tekst){
+  if (!sceneId) return;
+  const egen=SCENEPRAT[sceneId]||SCENEPRAT.felles, f=SCENEPRAT.felles; let t=tekst||egen[humor]||f[humor];
+  const nr=sceneGang[humor]=(sceneGang[humor]||0)+1; if (nr>1 && !tekst && Array.isArray(f[humor])) t=f[humor][(nr-2)%f[humor].length];       // andre gang: ikke den samme vitsen
+  if (Array.isArray(t)) t=t[0];
+  sceneHumor=humor; sceneSist=performance.now();
+  sceneEl.querySelector('.boble').setAttribute('aria-live',humor==='start'||humor==='stille'?'off':'polite');
+  sceneEl.querySelector('.st').textContent=t;
+  sceneBeveg(humor==='start'||humor==='stille'?0:8);
+}
+function sceneBeveg(n){ const nr=++sceneHopp, mitt=sceneId;
+  const steg=()=>{ if (nr!==sceneHopp||mitt!==sceneId) return; sceneTegn(n); if (n-->0) setTimeout(steg,110); };
+  if (REDUSERT) n=0; steg(); }
+// `nesten`: forklaringen sier at det var nær, eller flere krav holder enn ikke. Oppdrag som vet det selv, kaller sceneSi('nesten').
+function sceneHendte(navn){ const mitt=sceneId; if (!mitt) return;
+  setTimeout(()=>{ if (mitt!==sceneId) return;
+    if (navn==='feil' && sceneHumor==='nesten' && performance.now()-sceneSist<200) return;
+    if (navn==='feil'){ const f=[...innerEl.querySelectorAll('.fasit.nei,.feilsvar')].pop(), g=innerEl.querySelectorAll('.pill.g').length;
+      if ((f && /\bnesten\b|så vidt|like (over|under)/i.test(f.textContent)) || g>innerEl.querySelectorAll('.pill.r').length) navn='nesten'; }
+    sceneSi(navn); },0); }
+function sceneVent(){ clearTimeout(sceneUr); if (sceneId && sceneTause<2) sceneUr=setTimeout(sceneStille,35000); }
+function sceneStille(){ sceneTause++; sceneSi('stille'); sceneVent(); }
+['pointerdown','keydown','input','wheel'].forEach(n=>spillEl.addEventListener(n,()=>{ if (sceneId) sceneVent(); },{passive:true}));
+addEventListener('resize',()=>{ if (sceneId) sceneTegn(0); });
+function sceneTegn(n){
+  const c=sceneEl.querySelector('canvas'), W3=Math.ceil(sceneEl.clientWidth/3), H3=Math.ceil(sceneEl.clientHeight/3), liten=H3<28, g=H3-(liten?3:5);
+  if (!W3) return;
+  c.width=W3; c.height=H3; c.style.width=W3*3+'px'; c.style.height=H3*3+'px';
+  const x=c.getContext('2d'), p=(a,b,w,h,f)=>{ x.fillStyle=f; x.fillRect(Math.round(a),Math.round(b),w,h); }; x.imageSmoothingEnabled=false;
+  const o=oppdrag(sceneId)||{}, [vegg,gulv,mon,ting]=SCENESTED[sceneId==='D'?'kjeller':o.bygg]||SCENESTED.felles, d=mork(vegg,.88);
+  p(0,0,W3,H3,vegg);
+  if (mon==='panel') for (let i=0;i<W3;i+=9) p(i,0,1,g,d);
+  else if (mon==='tapet') for (let i=0;i<W3;i+=8) for (let j=(i/8%2)*4;j<g;j+=8) p(i+2,j+1,2,2,d);
+  else for (let j=0;j<g;j+=6){ p(0,j+5,W3,1,d); for (let i=(j/6%2)*6;i<W3;i+=12) p(i,j,1,5,d); }
+  p(0,g-2,W3,2,mork(vegg,.6)); p(0,g,W3,H3-g,gulv); p(0,g,W3,1,mork(gulv,1.25));
+  const rom=Math.min(W3,274), x0=Math.round((W3-rom)/2)+(liten?2:5);
+  for (let i=0,q=x0%38-30;q<W3;i++,q+=38) SCENETING[ting[(i+1)%ting.length]](p,q,g);
+  const fig=(id,X,ret,hopp)=>{ const a=arkFor(id), rb=a.width/3, rh=a.height/3, y=liten?-3-(rh-PH):g+2-rh;
+    if (!liten) p(X+3,g,14,2,'rgba(0,0,0,.3)');
+    const b=hopp%2?1:0, sx=b*rb, sy=(ret==='v'?2:0)*rh, X0=X-(rb-PB)/2, Y=y-(hopp%2?2:0);
+    x.save(); if (ret==='v'){ x.translate(2*X0+rb,0); x.scale(-1,1); } x.drawImage(a,sx,sy,rb,rh,Math.round(X0),Math.round(Y),rb,rh); x.restore(); };
+  const riste=sceneHumor==='feil'||sceneHumor==='sjokk', mitt=sceneFigur();
+  const barn=(UTSEENDE[mitt.id]||{}).barn;
+  x.save(); x.translate(riste?(n%2?1:0):0,liten&&barn?-5:0); fig(mitt.id,x0,'s',riste?0:n); x.restore();
+  if (W3>=230) fig('spiller',x0+rom-34,'v',sceneHumor==='riktig'?n:0);
+  const M={riktig:['#ffe27a',[[1,0,1,5],[1,0,4,1],[4,0,1,4],[0,4,2,2],[3,3,2,2]]],feil:['#ffffff',[[1,0,2,4],[1,5,2,2]]],nesten:['#ffffff',[[0,0,3,1],[3,1,1,2],[1,3,2,1],[1,6,1,1]]],
+    stille:['#ffffff',[[0,4,1,1],[2,4,1,1],[4,4,1,1]]]}[riste?'feil':sceneHumor];
+  if (M && !liten) M[1].forEach(([a,b,w,h])=>{ p(x0+18+a+1,3+b+1,w,h,OMRISS); }), M[1].forEach(([a,b,w,h])=>p(x0+18+a,3+b,w,h,M[0]));
+}
+
+// --- hundre liv: en rute med hundre små figurer. Form og ord sier hvordan det gikk, fargen er ekstra ---
+const LIVTEGN={
+  gaar0:[[2,0,3,3,'#efc49a'],[2,3,3,3,'#c3ceda'],[2,6,1,3,'#7d8a99'],[4,6,1,2,'#7d8a99']], gaar1:[[2,0,3,3,'#efc49a'],[2,3,3,3,'#c3ceda'],[2,6,1,2,'#7d8a99'],[4,6,1,3,'#7d8a99']],
+  framme:[[2,1,3,3,'#efc49a'],[2,5,3,2,'#5ab0ef'],[0,4,7,1,'#5ab0ef'],[0,0,1,4,'#5ab0ef'],[6,0,1,4,'#5ab0ef'],[2,7,1,2,'#d8ecfb'],[4,7,1,2,'#d8ecfb']],       // armene i været
+  kort:[[1,3,3,3,'#efc49a'],[1,6,3,3,'#f08050'],[4,8,2,1,'#f08050']],                                                                          // sitter
+  solgt:[[0,6,3,3,'#efc49a'],[3,7,4,2,'#f0b429'],[3,2,1,2,'#f0b429'],[3,5,1,1,'#f0b429']]                                                      // ligger, med utropstegn
+};
+const LIVORD={framme:'kom i mål',kort:'kom for kort',solgt:'solgte på vei ned'};
+const livSlutt=liv=>liv.reduce((o,l)=>(o[l.s]=(o[l.s]||0)+1,o),{});
+function livRute(tittel,under){
+  const el=U.el('div','livrute'), t=U.el('div','lt',tittel+(under?' <small>'+under+'</small>':'')), c=U.el('canvas'), s=U.el('div','ls');
+  c.setAttribute('role','img'); el.append(t,c,s); el.tekst=s;
+  el.tegn=(finn,n)=>{ const br=el.clientWidth||236, kol=br>=280?20:10, cb=Math.min(kol===20?9:11,Math.floor(br/kol/2)), rad=100/kol;
+    c.width=kol*cb; c.height=rad*10; c.style.width=c.width*2+'px'; c.style.height=c.height*2+'px';
+    const g=c.getContext('2d'); for (let i=0;i<100;i++){ const x=i%kol*cb+Math.floor((cb-7)/2), y=Math.floor(i/kol)*10; let q=finn(i); if (q==='gaar') q+=(i+n)%2;
+      LIVTEGN[q].forEach(([a,b,w,h,f])=>{ g.fillStyle=f; g.fillRect(x+a,y+b,w,h); }); } };
+  // Spredt rekkefølge, som i livet: 37 og 100 har ingen felles faktor, så alle hundre kommer med én gang.
+  el.vis=(liv,aar,ferdig)=>{ const hvem=i=>liv[(i*37+11)%100], tot=livSlutt(liv), ord=Object.keys(LIVORD).filter(k=>tot[k]).map(k=>tot[k]+' '+LIVORD[k]).join(', ');
+    c.setAttribute('aria-label','Hundre liv: '+ord); let n=0; const steg=REDUSERT?1:16;
+    const tikk=()=>{ if (!el.isConnected) return; n++; const a=n/steg*aar;
+      el.tegn(i=>{ const l=hvem(i); return n>=steg?l.s:l.salg&&l.salg<=a&&l.s==='solgt'?'solgt':'gaar'; },n);
+      if (n<steg){ if (aar>1) s.textContent='År '+Math.ceil(a)+' av '+aar; setTimeout(tikk,110); } else ferdig(tot); };
+    tikk(); };
+  return el;
+}
+
 const MINI={};
 
 // ---------------------------------------------------------------- A
@@ -3262,258 +3496,188 @@ MINI.F=(v)=>{
 };
 
 // ---------------------------------------------------------------- G
-// Risikovekten: tre sparemål, tre horisonter, tre riktige svar.
+// Hundre liv: tre personer, tre drømmer, tre frister, og nerver som ikke tåler alt.
+// Kravet er likt for alle, men planen som holder, er det ikke: fristen og nervene avgjør. Vinduene er målt i
+// test-oppdrag.js: bare banken til Storm, litt i fond til Gunnvor, mye eller alt i fond til Ayla.
+const GKRAV=75, GPLAN=[{n:'Alt i banken',w:0},{n:'Litt i fond',w:.3},{n:'Mest i fond',w:.7},{n:'Alt i fond',w:1}];
+const GFOLK=[
+  {n:'Storm',alder:22,aar:2,start:0,inn:4500,maal:108000,taale:.20,forslag:3,
+   drom:'Vil ut av kollektivet. Osten der har fått navnelapp, og navnet er ikke Storm.',hva:'depositum',nerver:'Sjekker saldoen før frokost.',
+   u:{hud:'#efc49a',haar:'#3a6fb0',stil:'hanekam',topp:'#f0b429',bukse:'#2d3b63',plagg:'genser'}},
+  {n:'Gunnvor',alder:44,aar:12,start:50000,inn:3000,maal:500000,taale:.25,forslag:3,
+   drom:'Vil ta et år fri og gå Norge på langs med en geit. Geita har sagt ja.',hva:'friår og geitefôr',nerver:'Sover dårlig allerede.',
+   u:{hud:'#f2cda6',haar:'#8a4a2a',stil:'fletter',topp:'#6da34c',bukse:'#5a4632',plagg:'genser',briller:1}},
+  {n:'Ayla',alder:32,aar:35,start:0,inn:3000,maal:1700000,taale:.60,forslag:0,
+   drom:'Vil bli pensjonist med badstue og utsikt til andre som går på jobb.',hva:'pensjon',nerver:'Jobber i barnehage. Ingenting gjør inntrykk lenger.',
+   u:{hud:'#a56a44',haar:'#221a1c',stil:'lang',topp:'#c8504a',bukse:'#26323e',plagg:'forkle'}}
+];
+const gLiv={};                                                         // samme plan gir samme hundre liv, så de regnes én gang
+const gRegn=(i,k)=>{ const p=GFOLK[i], n=i+'-'+k;
+  return gLiv[n]||(gLiv[n]=F.hundreLiv({start:p.start,inn:p.inn,aar:p.aar,maal:p.maal,taale:p.taale,andel:GPLAN[k].w})); };
 MINI.G=(v)=>{
-  // Hvert mål har sitt EGET krav, fordi pengene skal brukes til ulike ting.
-  // Grensene er satt etter å ha målt fordelingen for hver aksjeandel: det finnes
-  // et vindu for hvert mål, og vinduet flytter seg oppover med horisonten.
-  // Det er hele lærdommen — og den er tvunget av matematikken, ikke av en regel.
-  const MAAL=[
-    {n:'Depositum til leilighet',aar:2, sum:108000, inn:4500,
-     medianMin:105000, p5Min:100000,
-     forkl:'Beløpet er avtalt. Du kan komme litt kort, men ikke miste ti prosent.'},
-    {n:'Sabbatsår',            aar:7, sum:315000, inn:3400,
-     medianMin:315000, p5Min:240000,
-     forkl:'Du må nå beløpet for at året skal bli noe av, men et dårlig utfall '+
-       'betyr bare at du utsetter et halvår.'},
-    {n:'Pensjon',              aar:35,sum:2400000,inn:3000,
-     medianMin:2400000, p5Min:1200000,
-     forkl:'Her er den store risikoen å ligge for trygt og tape kjøpekraft.'}
-  ];
-  // Ingen av de tre starter i sitt eget vindu (0–35 / 30–75 / 45–100 %), og de må
-  // flyttes i ULIK retning: depositumet ned, sabbatsåret opp, pensjonen opp.
-  // Med [50,50,50] var to av tre alt riktige, og oppdraget løste seg ved å dra
-  // én skyver. Samme feil som MINI.H hadde i første utgave.
-  const andel=[90,10,20];
+  const valg=GFOLK.map(p=>p.forslag); let travelt=false;
   v.appendChild(U.hode('OPPDRAG G','Kurven som lurer',
-    'Tre sparemål, samme person, tre horisonter. Velg aksjeandel for hvert. '+
-    'Tobias kjører <b>1 200 utfall</b> per mål. Du ser <b>medianen</b> (det midterste utfallet) og '+
-    'beløpet du får <b>minst i 95 av 100 utfall</b>. Alt er i dagens kroner.<br><br>'+
-    '<b>Klar oppgaven: få begge kravene til å holde for alle tre.</b> Kravene er ikke like.'));
-
-  const kort=MAAL.map((m,i)=>{
-    const k=U.kort(m.n.toUpperCase()+' — '+m.aar+' ÅR');
-    k.appendChild(U.el('div','tips',m.forkl+' <b>'+kr(m.inn)+'</b>/mnd i '+m.aar+
-      ' år = '+kr(m.inn*12*m.aar)+' innbetalt. Mål <b>'+kr(m.sum)+'</b>.'));
-    const ut=U.el('div'); 
-    const sk=U.skyv('a'+i,'Aksjeandel',0,100,5,andel[i],x=>x+' % aksjer',x=>{andel[i]=x;tegn();});
-    k.appendChild(sk); k.appendChild(ut);
-    k.ut=ut; return k;
+    'Tre kunder, tre drømmer. Gi hver av dem en plan, og se den levd <b>hundre ganger</b>. '+
+    '<b>Minst '+GKRAV+' av 100 liv skal nå drømmen, for alle tre.</b>'));
+  const rute=U.el('div','gfolk'); v.appendChild(rute);
+  GFOLK.forEach((p,i)=>{
+    const k=U.el('div','kort'), h=U.el('div','ghvem'), c=U.el('canvas'); c.width=c.height=20; c.setAttribute('aria-hidden','true');
+    const g=c.getContext('2d'); g.fillStyle='#8ab4d8'; g.fillRect(0,0,20,20); g.drawImage(p.ark||(p.ark=lagArk(p.u)),0,2,PB,PB,0,0,20,20);
+    h.append(c,U.el('div',null,'<b>'+p.n+', '+p.alder+' år</b><small>'+p.drom+'</small>')); k.appendChild(h);
+    k.appendChild(U.el('p','gfakta','Trenger <b>'+kr(p.maal)+'</b> til '+p.hva+' om <b>'+p.aar+' år</b>. '+
+      (p.start?'Har '+kr(p.start)+' og sparer ':'Sparer ')+kr(p.inn)+' i måneden.<br>'+p.nerver+' Selger alt hvis planen faller over <b>'+pst0(p.taale)+'</b>.'));
+    const pl=U.el('div','gplan'); pl.setAttribute('role','group'); pl.setAttribute('aria-label','Plan for '+p.n);
+    const kn=GPLAN.map((q,j)=>{ const b=U.el('button','valgkort',q.n); b.dataset.p=i+'-'+j;
+      b.onclick=()=>{ if (travelt) return; sfx('klikk'); valg[i]=j; merk(); }; pl.appendChild(b); return b; });
+    const merk=()=>kn.forEach((b,j)=>{ b.classList.toggle('valgt',j===valg[i]); b.setAttribute('aria-pressed',String(j===valg[i])); });
+    merk(); k.appendChild(pl); rute.appendChild(k);
   });
-  kort.forEach(k=>v.appendChild(k));
-  const svar=U.el('div'); v.appendChild(svar);
+  const lev=U.knapp('Lev hundre liv hver',kjor), fot=U.fot(lev); v.appendChild(fot);
+  const scene=U.el('div'), svar=U.el('div'); v.append(scene,svar);
 
-  function simuler(m,w){
-    const N=1200, mk=F.miks(w/100);
-    const sig=mk.risiko/Math.sqrt(12);
-    const mu=F.mndDrift(mk.avkastning,mk.risiko);
-    const sluttverdier=[];
-    const r=lagRnd(90210+Math.round(w)*7+m.aar);
-    for (let k=0;k<N;k++){
-      let s=0;
-      for (let t=0;t<m.aar*12;t++){ s=(s+m.inn)*(1+mu+sig*gauss(r)); }
-      sluttverdier.push(s);
-    }
-    sluttverdier.sort((a,b)=>a-b);
-    const traff=sluttverdier.filter(x=>x>=m.sum).length/N;
-    return {p5:sluttverdier[Math.floor(N*0.05)], median:sluttverdier[Math.floor(N*0.5)],
-            p95:sluttverdier[Math.floor(N*0.95)],
-            traff, avk:mk.avkastning, risiko:mk.risiko};
+  function kjor(){
+    if (travelt) return; travelt=true; lev.disabled=true; svar.innerHTML=''; fjernFeilsvar(scene); scene.innerHTML='';
+    const vegg=U.el('div','livvegg'), kort=U.kort('SLIK GIKK DET',vegg); scene.appendChild(kort);
+    const ut=GFOLK.map((p,i)=>gRegn(i,valg[i])); let igjen=3;
+    const ruter=GFOLK.map((p,i)=>{ const r=livRute(p.n,GPLAN[valg[i]].n.toLowerCase()); vegg.appendChild(r); return r; });
+    kort.appendChild(U.tips('Armene i været: '+LIVORD.framme+'. Sitter: '+LIVORD.kort+'. Ligger: '+LIVORD.solgt+' og ble i banken. '+
+      'Hver figur står for ti av tusen regnede liv, i dagens kroner. Avkastningen er historisk, svingningene og nervene er anslag.'));
+    U.visFraTil(kort,kort);
+    ruter.forEach((r,i)=>r.vis(ut[i].liv,GFOLK[i].aar,()=>{ const u=ut[i], ok=u.framme>=GKRAV;
+      r.tekst.innerHTML='<span class="pill '+(ok?'g">':'r">')+u.framme+' av 100 kom i mål</span>'+
+        (u.kort+u.solgt?'<br>'+[u.kort&&u.kort+' '+LIVORD.kort,u.solgt&&u.solgt+' '+LIVORD.solgt].filter(Boolean).join(', '):'');
+      if (!--igjen) dom(ut); }));
   }
-  function tegn(){
-    let alleOk=true;
-    MAAL.forEach((m,i)=>{
-      const s=simuler(m,andel[i]);
-      const medOk=s.median>=m.medianMin, p5Ok=s.p5>=m.p5Min;
-      const ok = medOk && p5Ok;
-      if (!ok) alleOk=false;
-      const merke=(b)=>b?' <span class="pill g">holder</span>':' <span class="pill r">for lavt</span>';
-      kort[i].ut.innerHTML='';
-      kort[i].ut.appendChild(U.tab(['Utfall','Verdi'],[
-        ['Forventet realavkastning',pst2(s.avk)+' i året'],
-        ['Svingning i året (standardavvik)',pst2(s.risiko)],
-        ['Median (krav '+kr(m.medianMin)+')',kr(s.median)+merke(medOk)],
-        ['I 95 av 100 utfall minst (krav '+kr(m.p5Min)+')',kr(s.p5)+merke(p5Ok)],
-        ['I 5 av 100 utfall over',kr(s.p95)],
-        ['Treffer målet på '+kr(m.sum),nf0.format(s.traff*100)+' % av utfallene']
-      ]));
-    });
-    if (alleOk && !svar.dataset.lost){
-      svar.dataset.lost='1';
-      svar.appendChild(fasit(true,'Alle seks kravene holder: '+
-        andel.map((a,i)=>MAAL[i].aar+' år → '+a+' % aksjer').join(' · '),
-        '<b>Horisonten bestemmer, ikke magefølelsen.</b> Kort horisont tåler ikke svingning, '+
-        'fordi du ikke har tid til å hente inn et fall, og et fall på 50 % krever '+
-        pst0(F.hentInn(0.5))+' oppgang for å komme tilbake. Lang horisont tåler svingning godt, '+
-        'og der er den <i>virkelige</i> risikoen at pengene ligger for trygt og taper kjøpekraft.<br><br>'+
-        'Merk at simuleringen er en modell, ikke en spådom. Den bruker historisk avkastning og '+
-        'historisk volatilitet, og virkeligheten har fete haler: de virkelig dårlige årene er '+
-        'verre og kommer oftere enn en normalfordeling tror.'));
-      seier(svar,'G','','',0);
-    }
+  function dom(ut){
+    travelt=false; lev.disabled=false;
+    const feil=GFOLK.map((p,i)=>i).filter(i=>ut[i].framme<GKRAV);
+    if (!feil.length) return vant(ut);
+    if (feil.length===1) sceneSi('nesten');
+    const hvorfor=i=>{ const p=GFOLK[i], u=ut[i];
+      return '<b>'+p.n+':</b> '+(GPLAN[valg[i]].w===0?'Ingen mistet en krone, men banken vokste for sakte. Etter '+p.aar+' år manglet det fortsatt penger.'
+        :u.solgt>u.kort?u.solgt+' av 100 så et fall de ikke tålte, og solgte. De fikk aldri være med opp igjen.'
+        :p.aar<5?'Fondet falt i '+u.kort+' av livene, og '+p.aar+' år var for kort til å vente på at det kom tilbake.'
+        :'Planen svingte lite, men i '+u.kort+' av livene vokste den ikke nok.'); };
+    const urort=GFOLK.every((p,i)=>valg[i]===p.forslag);
+    const f=fasit(false,feil.map(hvorfor).join('<br>')+'<br><br>Endre planen til '+(feil.length>1?'dem':GFOLK[feil[0]].n)+', og lev om igjen.');
+    f.appendChild(U.fot(U.knapp('Endre planene',()=>{ const b=rute.children[feil[0]]; U.gaaTil(b); },'sek')));
+    if (urort) feilNaa--;                          // potteplantens forslag er ikke din feil
+    visFeilsvar(scene,f);
   }
-  tegn();
+  function vant(ut){
+    lev.disabled=true; rute.querySelectorAll('button').forEach(b=>{ b.disabled=true; });
+    svar.appendChild(U.kort('OG HVIS DE HADDE BYTTET PLAN? LIV SOM NÅR DRØMMEN',U.tab(['Plan'].concat(GFOLK.map(p=>p.n+', '+p.aar+' år')),
+      GPLAN.map((q,j)=>[q.n].concat(GFOLK.map((p,i)=>{ const x=gRegn(i,j).framme; return j===valg[i]?'<b>'+x+'</b>':String(x); }))))));
+    seier(svar,'G','Alle tre kommer fram: '+GFOLK.map((p,i)=>p.n+' '+ut[i].framme).join(', ')+' av 100.',
+      '<b>Horisonten bestemmer, ikke magefølelsen.</b> Med kort frist rekker du ikke å hente inn et fall: faller fondet '+pst0(.5)+
+      ', må det stige '+pst0(F.hentInn(.5))+' for å komme tilbake. Med lang frist er det banken som er risikabel, fordi pengene nesten ikke vokser.<br><br>'+
+      '<b>Og planen må være en du holder.</b> Den som selger på vei ned, får tapet, men ikke oppturen. Fagfolk kaller svingningene '+
+      'standardavvik: rundt '+pst0(SATSER.volAksjer)+' i året for et bredt aksjefond.<br><br>'+
+      'Dette er en modell, ikke en spådom. De virkelig dårlige årene er verre og kommer oftere enn modellen tror.',0);
+  }
 };
 
 // ---------------------------------------------------------------- H
-// Kurvspillet: hundre brikker, fem runder med sjokk.
+// Ti egg: først alle i én kurv, til sjokket kommer. Så fordeler du selv, og lever fem nye år.
+const HSEKTOR=['Olje og energi','Sjømat','Bank og finans','Teknologi','Industri','Globalt indeksfond'];
+// Første akt: et frø der alle fem sektorene får sjokket sitt i løpet av fem år, så ingen slipper unna det de skal kjenne på.
+// Andre akt: fem andre år, der også indeksfondet har et skikkelig dårlig år. Begge deler er målt i test-matte.js.
+const HFRO1=6363, HFRO2=185, HMAKS=40;
+const hFemAar=fro=>{ const r=lagRnd(fro); return [1,2,3,4,5].map(()=>F.sektoraar(r)); };
+const hPst=x=>(x>=0?'+':'−')+nf0.format(Math.abs(x)*100)+' %';
+function hEgg(n,skala){ const c=U.el('canvas'); c.setAttribute('aria-hidden','true'); hTegnEgg(c,n,skala||2); return c; }
+function hTegnEgg(c,verdi,k,foer){                                     // antall egg. `foer`: så mange var det, og de som er borte, ligger knust
+  const hele=Math.round(verdi), var_=Math.round(foer||0), plass=Math.max(10,hele,var_);
+  c.width=plass*7; c.height=9; c.style.width=c.width*k+'px'; c.style.height=9*k+'px'; const g=c.getContext('2d'), p=(x,y,w,h,f)=>{ g.fillStyle=f; g.fillRect(x,y,w,h); };
+  for (let i=0;i<plass;i++){ const x=i*7;
+    if (i<hele){ p(x+2,0,2,1,'#fbf3e2'); p(x+1,1,4,2,'#fbf3e2'); p(x,3,6,4,'#fbf3e2'); p(x+1,7,4,1,'#d8c9ac'); p(x+4,3,2,4,'#e8dcc2'); p(x+1,3,1,2,'#ffffff'); }
+    else if (i<var_){ p(x,5,6,2,'#fbf3e2'); p(x,4,1,1,'#fbf3e2'); p(x+2,4,1,1,'#fbf3e2'); p(x+4,4,1,1,'#fbf3e2'); p(x,7,6,2,'#f0b429'); }
+    else p(x+2,7,2,1,'#3d4a5c'); } }
 MINI.H=(v)=>{
-  const SEKTOR=[
-    {n:'Olje og energi',f:'#5b5b3f'},{n:'Sjømat',f:'#3f5b6b'},
-    {n:'Bank og finans',f:'#4a4f6b'},{n:'Teknologi',f:'#5b3f5b'},
-    {n:'Industri',f:'#6b5b3f'},{n:'Globalt indeksfond',f:'#2fbf7a'}
-  ];
-  const START=100000;
-  // Standardvekten var 100 % i indeksfondet, som oppfylte begge kravene — så
-  // oppdraget var løst før spilleren hadde fordelt en eneste brikke. Nå starter
-  // alt på null, og «Neste år» er låst til summen er 100 %.
-  let vekt=[0,0,0,0,0,0], runde=0, verdi=START;
-  let skygge={konsentrert:START,indeks:START};
-  // Frøet ligger i en variabel fordi «Start på nytt» MÅ nullstille det. Uten
-  // det fikk spilleren nye fem år hvert forsøk, og kunne trykke seg gjennom
-  // uten å flytte en brikke: målt BESTÅTT·BESTÅTT·BESTÅTT·BESTÅTT·STRYK·STRYK
-  // med samme vekting seks ganger.
-  const FRO=31337;
-  let r=lagRnd(FRO);
-  let maksUnderveis=0;                 // største enkeltsektor i noen av årene, ikke bare det siste
-  const logg=[];
-
+  const START=100000, EGG=START/10;
   v.appendChild(U.hode('OPPDRAG H','Ikke alt i én kurv',
-    'Du har <b>'+kr(START)+'</b> og seks steder å legge dem: fem sektorer og ett globalt '+
-    'indeksfond som eier litt av alle fem. Fem år går, ett år per runde, og hvert år får én sektor et sjokk. '+
-    'Mellom årene kan du flytte. To skyggeporteføljer følger med: '+
-    '<b>alt i teknologi</b> og <b>alt i indeksfondet</b>. '+
-    '<b>Klar oppgaven: kom gjennom alle fem årene uten å ha mer enn 40 % i én enkelt sektor.</b>'));
+    'Fru Åkre gir deg ti egg, <b>'+kr(START)+'</b> i alt. Hvert år får én av fem bransjer et sjokk, og ingen vet hvilken. '+
+    'Først vil hun at du skal legge <b>alle eggene i én kurv</b>, og bære den til du skjønner hvorfor hun spør.'));
+  const akt1=U.kort('FØRST: VELG ÉN KURV'), velg=U.el('div','grid3'), bær=U.el('div'), akt2=U.el('div'), svar=U.el('div');
+  akt1.append(velg,bær); v.append(akt1,akt2,svar);
+  let min=-1;                                                          // kurven du bar
+  HSEKTOR.slice(0,5).forEach((n,i)=>{ const b=U.el('button','valgkort',n); b.style.cssText='font-size:14px;font-weight:750;min-height:46px'; b.dataset.s=String(i);
+    b.onclick=()=>{ if (min>=0) return; sfx('klikk'); min=i; b.classList.add('valgt');
+      velg.querySelectorAll('button').forEach(x=>{ x.disabled=true; }); bærKurv(); }; velg.appendChild(b); });
 
-  const vk=U.kort('FORDELINGEN — til sammen 100 %'); const rader=U.el('div');
-  vk.appendChild(rader); const sum=U.el('div','tips'); vk.appendChild(sum);
-  v.appendChild(vk);
-  const loggK=U.kort('DE FEM ÅRENE'); const loggT=U.el('div'); loggK.appendChild(loggT);
-  const svar=U.el('div');
-
-  SEKTOR.forEach((s,i)=>{
-    const rad=U.skyv('v'+i,s.n,0,100,5,vekt[i],x=>x+' %',x=>{vekt[i]=x;tegnSum();});
-    rader.appendChild(rad); rad.dataset.i=String(i);
-  });
-  function tegnSum(){
-    const t=vekt.reduce((a,b)=>a+b,0);
-    const maks=Math.max(...vekt.slice(0,5));
-    sum.innerHTML='Sum: <b>'+t+' %</b> '+
-      (t===100?'<span class="pill g">ok</span>':'<span class="pill r">'+(t<100?'mangler '+(100-t):(t-100)+' for mye')+'</span>')+
-      (t===100?' · største enkeltsektor: <b>'+maks+' %</b>'+
-        (maks<=40?' <span class="pill g">spredt</span>':' <span class="pill y">konsentrert</span>'):'')+
-      (maksUnderveis>40?'<br>Du har alt hatt <b>'+maksUnderveis+' % i én sektor</b> et av årene. Trykk «Start på nytt» for å klare oppgaven.':'');
-    kjorKnapp.disabled = t!==100 || runde>=5;
+  function bærKurv(){
+    const aar=hFemAar(HFRO1), linjer=[]; let n=0, verdi=START, likt=START;
+    const stor=U.el('div','hstor',kr(verdi)), egg=hEgg(10,2), logg=U.el('div'); egg.style.margin='8px 0 10px';
+    const neste=U.knapp('Neste år',()=>{
+      const a=aar[n++], din=a.avk[min], rammet=a.ramt===min, foer=verdi; verdi*=1+din; likt*=1+a.avk[5];
+      stor.textContent=kr(verdi); hTegnEgg(egg,verdi/EGG,2,foer/EGG);
+      linjer.push([n,HSEKTOR[a.ramt],hPst(din),hPst(a.avk[5])]);
+      logg.innerHTML=''; logg.appendChild(U.tab(['År','Bransje med sjokk','Din kurv','Litt i alle'],linjer));
+      if (!rammet){ visNytt(logg); return; }
+      neste.disabled=true; sfx('krakk'); sceneSi('sjokk',SCENEPRAT.H.sjokk);
+      const k=U.kort('DER KOM DET',U.el('p','livsvar','<b>'+HSEKTOR[min]+' fikk sjokket i år '+n+'.</b> Kurven din falt '+nf0.format(-din*100)+' % på ett år, '+
+        kr(foer-verdi)+'. Den som hadde litt i alle fem, fikk '+hPst(a.avk[5])+' det samme året.'),
+        U.tips('Du kunne ikke visst det. '+(n===1?'Det kom med én gang.':'De første årene så det kanskje klokt ut.')+' Årene er valgt ut slik at alle fem kurvene får sjokket sitt innen fem år.'),
+        U.fot(U.knapp('Få ti nye egg',b=>{ b.disabled=true; fordel(); })));
+      bær.appendChild(k); U.visFraTil(akt1,k);
+    });
+    bær.append(U.el('div','boligtit','KURVEN DIN: '+HSEKTOR[min].toUpperCase()),stor,egg,U.fot(neste),logg); logg.style.marginTop='14px';
+    neste.focus({preventScroll:true}); visNytt(bær);
   }
-  const kjorKnapp=U.knapp('Neste år',()=>{
-    // Modellen er bevisst ærlig: hver sektor får den felles markedsfaktoren pluss
-    // sin egen risiko, og ett sjokk rammer én sektor. INDEKSFONDET er ikke immunt —
-    // det ER den likevektede kurven av de fem, og det er derfor det svinger mindre.
-    // Ga vi indeksfondet sin egen, mildere avkastning, ville spillet «bevist»
-    // diversifisering ved å jukse. Da lærer man ingenting man kan stole på.
-    maksUnderveis=Math.max(maksUnderveis,...vekt.slice(0,5));
-    const mkt=0.09+gauss(r)*0.07;                     // felles marked dette året
-    const avk=[0,1,2,3,4].map(()=>mkt+gauss(r)*0.16); // sektor = marked + egen risiko
-    const ramt=Math.floor(r()*5);
-    avk[ramt]-=0.20+r()*0.25;                         // årets sjokk
-    avk[5]=avk.reduce((a,b)=>a+b,0)/5;                // indeksfondet eier alle fem
-    let ny=0;
-    vekt.forEach((w,i)=>{ ny+=verdi*(w/100)*(1+avk[i]); });
-    const forrige=verdi; verdi=ny;
-    skygge.konsentrert*=(1+avk[3]);
-    skygge.indeks*=(1+avk[5]);
-    runde++;
-    logg.push({r:runde,ramt:SEKTOR[ramt].n,tap:avk[ramt],
-      din:(verdi/forrige-1),verdi,kons:skygge.konsentrert,ind:skygge.indeks});
-    loggT.innerHTML='';
-    loggT.appendChild(U.tab(['År','Sektor med sjokk','Sektorens år','Din endring','Din verdi','Alt i teknologi','Alt i indeks'],
-      logg.map(l=>[l.r,l.ramt,(l.tap>=0?'+':'−')+nf0.format(Math.abs(l.tap)*100)+' %',
-        (l.din>=0?'+':'−')+nf1.format(Math.abs(l.din)*100)+' %',kr(l.verdi),
-        kr(l.kons),kr(l.ind)])));
-    tegnSum();
-    if (runde>=5) avslutt();
-    visNytt(runde>=5?svar:loggT);
-  });
-  // Fem år er støy. Å kreve «over startverdien» etter fem år er å kreve flaks:
-  // målt over 20 000 femårsperioder ender 20 % i hver sektor over start i bare
-  // 67 % av dem, og alle seks alternativene har samme forventede avkastning i
-  // modellen — spredning slår «alt i teknologi» bare 55 % av gangene. Det
-  // spredning FAKTISK leverer er nedsiden: 5.-persentilen går fra 37 831 kr
-  // (alt i teknologi) til 75 903 kr (spredt), og standardavviket fra 56 950 til
-  // 25 238. Derfor er kravet nå regelen spilleren styrer selv, og fordelingen
-  // er det som beviser hvorfor regelen er verdt å følge.
-  function fordeling(vekting,N){
-    const rr=lagRnd(90125), ut=[];
-    for (let k=0;k<N;k++){
-      let v=START;
-      for (let runde=0;runde<5;runde++){
-        const mkt=0.09+gauss(rr)*0.07;
-        const a=[0,1,2,3,4].map(()=>mkt+gauss(rr)*0.16);
-        const ramt=Math.floor(rr()*5); a[ramt]-=0.20+rr()*0.25;
-        a[5]=a.reduce((x,y)=>x+y,0)/5;
-        let ny=0; vekting.forEach((w,i)=>{ ny+=v*(w/100)*(1+a[i]); }); v=ny;
-      }
-      ut.push(v);
+
+  function fordel(){ sceneSi('nye',SCENEPRAT.H.nye);
+    const antall=[0,0,0,0,0,0]; antall[min]=10; let haand=0, laast=false;
+    const rader=U.el('div'), sum=U.el('div','tips'), tab=U.el('div'); sum.setAttribute('role','status');
+    const kort=U.kort('SÅ: FORDEL DEM SELV',U.el('p','livsvar','Fem nye år. Eggene ligger der du la dem sist. <b>Ingen bransje får ha mer enn '+HMAKS+' %.</b> '+
+      'Indeksfondet er ikke en bransje: det eier like mye av alle fem.'),rader,sum);
+    kort.querySelector('.livsvar').style.margin='0 0 10px';
+    const rad=HSEKTOR.map((n,i)=>{
+      const r=U.el('div','hkurv'), hn=U.el('div','hn'), c=hEgg(0,2);
+      const kn=(t,ord,f)=>{ const b=U.el('button','fin',t); b.setAttribute('aria-label',ord+n); b.dataset.k=t+i; b.onclick=()=>{ if (laast) return; sfx('klikk'); f(); tegn(); }; return b; };
+      const ned=kn('−','Ta et egg ut av ',()=>{ if (antall[i]){ antall[i]--; haand++; } }),
+            opp=kn('+','Legg et egg i ',()=>{ if (haand) haand--; else { const j=fullest(i); if (j<0) return; antall[j]--; } antall[i]++; });
+      r.append(hn,c,ned,opp); rader.appendChild(r); return {hn,c}; });
+    const fullest=i=>antall.reduce((b,x,j)=>j!==i&&x>0&&(b<0||x>antall[b])?j:b,-1);
+    const lev=U.knapp('Lev fem år',kjor); kort.append(U.fot(lev),U.tips('Pluss henter et egg fra den fulleste av de andre kurvene hvis hånda er tom.'));
+    akt2.append(kort,tab);
+    function tegn(){
+      rad.forEach((r,i)=>{ r.hn.innerHTML=HSEKTOR[i]+'<small>'+antall[i]*10+' %</small>'; hTegnEgg(r.c,antall[i],innerWidth<430?1.5:2); });
+      sum.innerHTML=haand?'Du har <b>'+haand+' egg i hånda</b>. Legg dem i en kurv først.':'Mest i én bransje: <b>'+Math.max(...antall.slice(0,5))*10+' %</b>.';
+      lev.disabled=haand>0||laast;
     }
-    ut.sort((a,b)=>a-b);
-    const snitt=ut.reduce((a,b)=>a+b,0)/N;
-    return {median:ut[Math.floor(N*0.5)], p5:ut[Math.floor(N*0.05)],
-            p95:ut[Math.floor(N*0.95)],
-            std:Math.sqrt(ut.reduce((a,b)=>a+(b-snitt)*(b-snitt),0)/N)};
+    tegn(); U.visFraTil(kort,kort);
+
+    function kjor(){
+      const vekt=antall.map(x=>x/10), maks=Math.max(...antall.slice(0,5))*10, ok=maks<=HMAKS; let din=START, kons=START, ind=START;
+      tab.innerHTML=''; fjernFeilsvar(tab); svar.innerHTML='';
+      const linjer=hFemAar(HFRO2).map((a,i)=>{ const d=F.vektet(vekt,a.avk); din*=1+d; kons*=1+a.avk[min]; ind*=1+a.avk[5];
+        return [i+1,HSEKTOR[a.ramt],hPst(d),hPst(a.avk[min]),hPst(a.avk[5])]; });
+      tab.appendChild(U.kort('DE FEM ÅRENE',U.tab(['År','Bransje med sjokk','Du','Alt i '+HSEKTOR[min].split(' ')[0].toLowerCase(),'Indeksfondet'],
+        linjer.concat([['<b>Slutt</b>','','<b>'+kr(din)+'</b>',kr(kons),kr(ind)]]))));
+      // Fem år er ett utfall. Det spredning gir, synes først over mange: nedsiden. Derfor hundre andre perioder.
+      const alt=[0,0,0,0,0,0]; alt[min]=1; const TAP=.75, a=F.sektorperioder(vekt,1000), b=F.sektorperioder(alt,1000), vegg=U.el('div','livvegg');
+      const liv=x=>x.ut.filter((q,k)=>k%10===5).map(q=>({s:q<TAP?'kort':'framme',salg:0}));
+      const R=[['Din fordeling',a],['Alt i '+HSEKTOR[min].toLowerCase(),b]].map(([n,x])=>{ const r=livRute(n); vegg.appendChild(r); return [r,liv(x)]; });
+      const k2=U.kort('HUNDRE ANDRE FEMÅRSPERIODER, MED DE SAMME KURVENE',vegg,U.tips('Den som sitter, mistet mer enn en fjerdedel av pengene. Den som står, gjorde ikke det. '+
+        'Tallene i modellen er anslag: markedet gir '+pst0(SEKTORMODELL.marked)+' i snitt, hver bransje svinger '+pst0(SEKTORMODELL.egenVol)+' for seg selv, og sjokket tar '+
+        nf0.format(SEKTORMODELL.sjokkMin*100)+' til '+nf0.format(SEKTORMODELL.sjokkMaks*100)+' prosentpoeng.'));
+      tab.appendChild(k2);
+      const tap=R.map(([r,l])=>{ const n=l.filter(q=>q.s==='kort').length; r.vis(l,1,()=>{ r.tekst.innerHTML='<b>'+n+' av 100</b> mistet mer enn en fjerdedel.'; }); return n; });
+      if (!ok){
+        if (maks<=60) sceneSi('nesten');
+        const f=fasit(false,'Du hadde <b>'+maks+' % i én bransje</b>. '+tap[0]+' av 100 slike femårsperioder tar mer enn en fjerdedel av pengene, uansett hvordan akkurat disse fem gikk. '+
+          'Flytt noen egg, og lev de samme fem årene om igjen.');
+        f.appendChild(U.fot(U.knapp('Flytt eggene',()=>U.gaaTil(rader),'sek'))); visFeilsvar(tab,f); return;
+      }
+      laast=true; tegn(); kort.querySelectorAll('button').forEach(x=>{ x.disabled=true; });
+      const r=n=>pst1(F.porteføljerisiko(n,.35,.25));
+      seier(svar,'H',(maks?'Største bransje: '+maks+' %. ':'Alt ligger i indeksfondet, og det eier alle fem. ')+tap[0]+' av 100 perioder tok mer enn en fjerdedel, mot '+tap[1]+' med alt i én kurv.',
+        'Indeksfondet er de fem bransjene med like mye i hver. Det er <b>ikke immunt</b>: det falt i '+hFemAar(HFRO2).filter(x=>x.avk[5]<0).length+' av de fem årene. Det er bare aldri avhengig av at én bestemt bransje klarer seg. '+
+        'Spredning gir ikke mer i snitt, for alle bransjene har samme forventning her. Den gjør de dårlige utfallene mildere, og de aller beste mindre.<br><br>'+
+        'Det samme gjelder enkeltaksjer. Svinger hver av dem '+pst0(.35)+' i året, og de delvis følger hverandre, svinger én aksje '+r(1)+', fem '+r(5)+', tretti '+r(30)+
+        ' og uendelig mange '+r(1e9)+'. <b>Risikoen stopper ikke på null.</b> Markedsrisikoen er igjen, og det er den du får betalt for å ta.',0);
+    }
   }
-  function avslutt(){
-    const maks=maksUnderveis;
-    const ok = maks<=40;
-    svar.innerHTML='';
-    svar.appendChild(U.kort('DE FEM ÅRENE DU SÅ',U.tab(['Portefølje','Slutt','Endring'],[
-      ['<b>Din</b>','<b>'+kr(verdi)+'</b>','<b>'+(verdi>=START?'+':'−')+nf1.format(Math.abs(verdi/START-1)*100)+' %</b>'],
-      ['Alt i teknologi',kr(skygge.konsentrert),(skygge.konsentrert>=START?'+':'−')+nf1.format(Math.abs(skygge.konsentrert/START-1)*100)+' %'],
-      ['Alt i globalt indeksfond',kr(skygge.indeks),(skygge.indeks>=START?'+':'−')+nf1.format(Math.abs(skygge.indeks/START-1)*100)+' %']
-    ]),U.tips('Fem år er ett utfall. Trykk «Start på nytt» og du får de <i>samme</i> '+
-      'fem årene om igjen, så du kan endre fordelingen og se hva den gjorde, i stedet '+
-      'for å prøve deg til en heldig periode.')));
-    // Det som faktisk avgjør: fordelingen over 2 000 femårsperioder
-    const NP=2000;
-    const din=fordeling(vekt,NP), tek=fordeling([0,0,0,100,0,0],NP),
-          ind=fordeling([0,0,0,0,0,100],NP);
-    svar.appendChild(U.kort('OG '+nf0.format(NP)+' ANDRE FEMÅRSPERIODER MED SAMME FORDELING',
-      U.tab(['Fordeling','Median','I 5 av 100 under','I 5 av 100 over','Svingning (standardavvik)'],[
-        ['<b>Din, slik den sto i år 5</b>','<b>'+kr(din.median)+'</b>','<b>'+kr(din.p5)+'</b>',kr(din.p95),kr(din.std)],
-        ['Alt i teknologi',kr(tek.median),kr(tek.p5),kr(tek.p95),kr(tek.std)],
-        ['Alt i globalt indeksfond',kr(ind.median),kr(ind.p5),kr(ind.p95),kr(ind.std)]
-      ]),
-      U.tips('<b>Se på «I 5 av 100 under».</b> Hver sektor har samme forventede avkastning i denne modellen, så spredning '+
-        'gir ikke høyere gjennomsnitt. Den gir mindre svingning, og dermed et bedre dårlig utfall: '+kr(ind.p5)+' mot '+kr(tek.p5)+
-        '. Prisen er at det beste utfallet også blir mindre: '+kr(ind.p95)+' mot '+kr(tek.p95)+'.<br><br>'+
-        'Tallene i modellen er anslag: markedet gir 9 % i snitt, hver sektor svinger 16 % for seg selv, og sjokket tar 20 til 45 prosentpoeng.')));
-    const r1=F.porteføljerisiko(1,0.35,0.25), r5=F.porteføljerisiko(5,0.35,0.25),
-          r30=F.porteføljerisiko(30,0.35,0.25), rInf=Math.sqrt(0.35*0.35*0.25);
-    svar.appendChild(fasit(ok,
-      ok?'Fordelingen holder: største enkeltsektor '+maks+' %, og nedsiden din er '+
-         kr(din.p5)+' mot '+kr(tek.p5)+' for den som satset alt på én.'
-        :'Du hadde '+maks+' % i én sektor. Se på kolonnen «I 5 av 100 under» i tabellen over. '+
-         'Det er det konsentrasjonen koster, uansett hvordan disse fem årene gikk.',
-      'Indeksfondet er de fem sektorene med like mye i hver. Derfor gir «20 % i hver sektor» og «alt i indeksfondet» '+
-      'nøyaktig samme resultat. Fondet er ikke immunt mot at en sektor faller; det er bare aldri avhengig av at én av dem ikke gjør det.<br><br>'+
-      'Det samme gjelder enkeltaksjer. Svinger hver av dem 35 % i året, med korrelasjon 0,25 mellom dem, blir svingningen i porteføljen:<br>'+
-      '· 1 aksje: '+pst1(r1)+'<br>'+
-      '· 5 aksjer: '+pst1(r5)+'<br>'+
-      '· 30 aksjer: '+pst1(r30)+'<br>'+
-      '· uendelig mange: '+pst1(rInf)+'<br><br>'+
-      'De første aksjene gjør det meste av jobben, og <b>risikoen stopper ikke på null</b>. Den stopper på markedsrisikoen, og '+
-      'det er den du får betalt for å ta. Selskapsrisikoen får du ingenting for, og den kan du spre bort.'));
-    if (!ok) svar.appendChild(U.fot(U.knapp('Start på nytt',()=>{ nullstill(); U.gaaTil(vk); })));
-    if (ok && !svar.dataset.lost){ svar.dataset.lost='1'; seier(svar,'H','','',0); }
-  }
-  function nullstill(){
-    runde=0; verdi=START; skygge={konsentrert:START,indeks:START}; logg.length=0;
-    maksUnderveis=0;
-    r=lagRnd(FRO);                       // samme fem år om igjen, ikke nye
-    loggT.innerHTML=''; svar.innerHTML=''; delete svar.dataset.lost; tegnSum();
-  }
-  v.appendChild(U.fot(kjorKnapp,U.knapp('Start på nytt',nullstill,'sek')));
-  v.appendChild(loggK); v.appendChild(svar);
-  tegnSum();
 };
 
 // ---------------------------------------------------------------- I
@@ -10279,6 +10443,8 @@ window.RR={
   dialogTekst(){ return dEl.style.display==='none'?'':dEl.querySelector('.txt').textContent; },
   dialogValg(){ return [...dEl.querySelectorAll('.valg button')].map(b=>b.textContent); },
   velgDialog(i){ const b=dEl.querySelectorAll('.valg button')[i]; if (b) b.click(); },
+  F_SEKTOR:SEKTORMODELL, GFOLK, SCENEPRAT, SCENESTED, livTilstand:livSlutt,
+  scene(){ return sceneEl.hidden?null:{id:sceneId,tekst:sceneEl.querySelector('.st').textContent,humor:sceneHumor,hoyde:sceneHoyde(),live:sceneEl.querySelector('.boble').getAttribute('aria-live')}; }, sceneSi, sceneStille,
   minispillTekst(){ return spillEl.style.display==='none'?'':innerEl.textContent; },
   fasitAntall(){ return innerEl.querySelectorAll('.fasit').length; },
   harSeier(){ return [...innerEl.querySelectorAll('.fasit.ja')].length>0; },

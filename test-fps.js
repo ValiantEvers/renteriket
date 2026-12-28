@@ -103,19 +103,15 @@ for (const id of ['D','G','I','J','N']){
   await p.evaluate(()=>RR.lukkAlt());
 }
 
-console.log('\n=== TUNGE SKYVEDRAG BLOKKERER IKKE ===');
+console.log('\n=== HUNDRE LIV BLOKKERER IKKE ===');
 {
-  // G kjører 3 × 1 200 simuleringer per skyvedrag. Hvor lang tid tar ett drag?
+  // G regner 3 × 1 000 liv i ett klikk, og 12 × 1 000 når tabellen til slutt vises.
   await p.evaluate(()=>{ RR.lukkAlt(); RR.aapneMinispill('G',RR.MINI.G); });
   await p.waitForTimeout(400);
-  const ms=await p.evaluate(()=>{
-    const t0=performance.now();
-    const e=document.getElementById('a2');
-    e.value='75'; e.dispatchEvent(new Event('input',{bubbles:true}));
-    return performance.now()-t0;
-  });
-  console.log('  ett skyvedrag i oppdrag G: '+ms.toFixed(0)+' ms');
-  sant('et skyvedrag i G tar under 400 ms', ms<400);
+  const ms=await p.evaluate(()=>{ const k=[...document.querySelectorAll('#spillinner button')].find(b=>/Lev hundre/.test(b.textContent));
+    const t0=performance.now(); k.click(); return performance.now()-t0; });
+  console.log('  ett klikk i oppdrag G: '+ms.toFixed(0)+' ms');
+  sant('et klikk i G tar under 400 ms', ms<400);
   await p.evaluate(()=>RR.lukkAlt());
 }
 
