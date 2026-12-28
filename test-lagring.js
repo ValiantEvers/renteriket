@@ -67,7 +67,7 @@ for (const n of NØKLER){
         RR.lukkAlt(); return kn.length;
       }catch(e){ return 'FEIL: '+e.message; }
     });
-    const bra = startet===true && typeof meny==='number' && meny>150 && alleFaner===9
+    const bra = startet===true && typeof meny==='number' && meny>150 && alleFaner===10
                 && sideFeil.length===0;
     if (!bra){
       feil++;

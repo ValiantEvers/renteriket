@@ -301,7 +301,7 @@ console.log('\n=== PAUSEMENYEN ===');
   await p.waitForTimeout(120);
   sant('pausemenyen åpner', await p.evaluate(()=>RR.tilstand.pause));
   const faner=await p.$$('#pause .fane button');
-  sant('pausemenyen har ni faner', faner.length===9);
+  sant('pausemenyen har ti faner', faner.length===10);
   const faneNavn=await p.evaluate(()=>[...document.querySelectorAll('#pause .fane button')]
     .map(b=>b.textContent));
   for (let i=0;i<faner.length;i++){
@@ -1331,10 +1331,48 @@ console.log('\n=== SKJØTENE I RUNDE FIRE ===');
   sant('huset vokser også når testen handler', h.topp>100);
   sant('det ligger snø på det utbygde huset ('+h.sommer+' → '+h.vinter+')', h.vinter>h.sommer*1.1);
   await q.evaluate(()=>{ document.getElementById('pauseknapp').click(); }); await q.waitForTimeout(200);
-  for (let i=0;i<9;i++) if (!await q.evaluate(()=>{ const n=[...document.querySelectorAll('#pauseinner button')].find(x=>/Nullstill all/.test(x.textContent)); if (n){ n.click(); n.click(); } return !!n; })) await q.evaluate(i=>document.querySelectorAll('#pause .fane button')[i].click(),i);
+  for (let i=0;i<10;i++) if (!await q.evaluate(()=>{ const n=[...document.querySelectorAll('#pauseinner button')].find(x=>/Nullstill all/.test(x.textContent)); if (n){ n.click(); n.click(); } return !!n; })) await q.evaluate(i=>document.querySelectorAll('#pause .fane button')[i].click(),i);
   const n=await q.evaluate(()=>{ RR.maalTegning(2); return {topp:RR.BYGG.find(x=>x.id==='leilighet').topp||0, eier:RR.eier('kjor-gull'), kr:RR.tilstand.kontanter, naer:!!(RR.KJ&&RR.KJ.id)}; });
   sant('nullstilling river huset og tar bilen', n.topp===0 && !n.eier && n.kr===0 && !n.naer);
   sant('ingen JavaScript-feil i skjøtene', jsfeil.length===0); if (jsfeil.length) console.log(jsfeil); await c.close();
+}
+
+console.log('\n=== KOMMER DU FRAM OVERALT, OG VET DU HVA TALLENE ER? ===');
+{
+  const q=await p.context().browser().newPage({viewport:{width:1280,height:720}}), jsfeil=[]; q.on('pageerror',e=>jsfeil.push(e.message));
+  await q.goto(p.url().split('?')[0]); await q.evaluate(()=>RR.nullstill()); await q.reload(); await q.click('#startknapp'); await q.waitForTimeout(400);
+  // Mot hver ting som sperrer, fra fire kanter og tre høyder, med én tast nede. Du skal alltid ende på den andre siden.
+  const r=await q.evaluate(()=>{ RR.liv(false); RR.lukkAlt(); const D={arrowright:[1,0],arrowleft:[-1,0],arrowdown:[0,1],arrowup:[0,-1]}, fast=[], gjennom=[]; let n=0;
+    const gaa=q=>{ for (const k in D) for (const o of [-.6,0,.6]){ const [dx,dy]=D[k], R=q.r+10, x0=q.x-dx*(R+22)+(dx?0:o*R), y0=q.y-dy*(R+22)+(dy?0:o*R); if (RR.blokkert(x0,y0)) continue;
+      n++; RR.lukkAlt(); RR.flyttTil(x0,y0); let x=x0,y=y0; for (let i=0;i<44;i++){ [x,y]=RR.gaa([k],.05); if (RR.blokkert(x,y)) gjennom.push(q.t+' '+q.x+','+q.y+' '+k); } if ((dx?(x-x0)*dx:(y-y0)*dy)<2*R+16) fast.push(q.t+' '+q.x+','+q.y+' '+k); } };
+    RR.PROPS.filter(q=>!RR.GAAFORBI.has(q.t)).forEach(gaa);
+    // på skrå mot de samme tingene og alle hushjørnene: aldri inn i dem
+    const R=q=>q.r+10, hj=RR.BYGG.flatMap(b=>[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].map(([x,y])=>({t:b.id,x,y,r:6})));
+    RR.PROPS.filter(q=>!RR.GAAFORBI.has(q.t)).concat(hj).forEach(q=>{ for (const [a,b,dx,dy] of [['arrowright','arrowdown',1,1],['arrowright','arrowup',1,-1],['arrowleft','arrowdown',-1,1],['arrowleft','arrowup',-1,-1]]) for (const o of [-14,-5,0,5,14]){
+      const x0=q.x-dx*(R(q)+14)+o, y0=q.y-dy*(R(q)+14)-o*dx*dy; if (RR.blokkert(x0,y0)) continue; n++; RR.lukkAlt(); RR.flyttTil(x0,y0); for (let i=0;i<40;i++){ const [x,y]=RR.gaa([a,b,'shift'],1/60); if (RR.blokkert(x,y)){ gjennom.push(q.t+' '+q.x+','+q.y+' '+a+b); break; } } } });
+    return {n,fast,gjennom}; });
+  sant('du går rundt, aldri gjennom, heller ikke på skrå i fart', r.gjennom.length===0); if (r.gjennom.length) console.log(r.gjennom.length+' '+r.gjennom.slice(0,12).join('\n'));
+  sant('du sklir forbi alt som står i veien ('+r.n+' forsøk)', r.n>1400 && r.fast.length===0); if (r.fast.length) console.log(r.fast.join('\n'));
+  const sy=await q.evaluate(()=>{ const K=RR.KJ, D={arrowright:[1,0],arrowleft:[-1,0],arrowdown:[0,1],arrowup:[0,-1]}, fast=[]; let n=0; K.id='sykkel'; K.paa=true;
+    RR.PROPS.filter(q=>!RR.GAAFORBI.has(q.t)).forEach(q=>{ for (const k in D){ const [dx,dy]=D[k], x0=q.x-dx*(q.r+50), y0=q.y-dy*(q.r+50); if (RR.blokkert(x0,y0)) continue; n++; RR.lukkAlt(); RR.flyttTil(x0,y0); K.x=x0; K.y=y0;
+      let naa=0; for (let i=0;i<6&&naa<2*q.r+60;i++){ const [x,y]=RR.gaa([k],1); naa=dx?(x-x0)*dx:(y-y0)*dy; } if (naa<2*q.r+60) fast.push([q.t,q.x,q.y,k,'→',...RR.tilstand.pos.map(Math.round),RR.tilstand.mAapen,RR.tilstand.dAapen,RR.tilstand.pause,K.paa].join(' ')); } });
+    K.paa=false; K.id=null; return {n,fast}; });
+  sant('sykkelen kommer også forbi ('+sy.n+' forsøk)', sy.n>450 && sy.fast.length===0); if (sy.fast.length) console.log(sy.fast.join('\n'));
+  // Hver ledige rute i byen henger sammen med startplassen
+  const lomme=await q.evaluate(()=>{ const S=20, W=Math.ceil(3280/S), H=Math.ceil(2380/S), fri=(x,y)=>!RR.blokkert(x*S,y*S), sett=new Set(), ko=[[41,100]]; sett.add('41,100');
+    while (ko.length){ const [x,y]=ko.pop(); [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{ const k=(x+a)+','+(y+b); if (x+a<0||y+b<0||x+a>W||y+b>H||sett.has(k)||!fri(x+a,y+b)||RR.blokkert((x+a/2)*S,(y+b/2)*S)) return; sett.add(k); ko.push([x+a,y+b]); }); }
+    const ut=[]; for (let y=0;y<=H;y++) for (let x=0;x<=W;x++) if (fri(x,y)&&!sett.has(x+','+y)&&!RR.BYGG.some(b=>Math.hypot(RR.dor(b).x-x*S,RR.dor(b).y-y*S)<34)) ut.push([x*S,y*S]); return {ute:ut,n:sett.size}; });
+  sant('ingen innestengte lommer ('+lomme.n+' ruter henger sammen)', lomme.n>5000 && lomme.ute.length===0); if (lomme.ute.length) console.log(JSON.stringify(lomme.ute.slice(0,20)));
+  // Feltene øverst er knapper med forklaring
+  await q.evaluate(()=>{ RR.loesAlle(); RR.lukkAlt(); RR.sett({kontanter:5000,buffer:60000,portefolje:90000,gjeld:20000}); RR.settStat({trekk:'fond'}); });
+  for (const [id,ord] of [['formue',/Indeksfond/],['kontant',/HVOR ER PENGENE/],['gjeld',/forbruksgjeld/],['trivsel',/Tre vanlige måneder/],['dato',/sekunder ute i byen/]]){
+    await q.click('#'+id); await q.waitForTimeout(80); sant('trykk på «'+id+'» forklarer tallet', ord.test(await q.textContent('#spillinner'))); await q.keyboard.press('Escape'); await q.waitForTimeout(60); }
+  await q.keyboard.press('Space'); await q.waitForTimeout(100); sant('mellomrom etterpå åpner ikke feltet igjen', await q.evaluate(()=>RR.tilstand.mAapen!=='hudinfo'));
+  await q.evaluate(()=>RR.lukkAlt()); await q.keyboard.press('k'); await q.waitForTimeout(100); sant('K viser kontrollene', /Løp/.test(await q.textContent('#pauseinner')) && /SYKKEL OG BIL/i.test(await q.textContent('#pauseinner'))); await q.keyboard.press('Escape');
+  // Det som blir stående på kontoen, er det spilleren har valgt
+  const k=await q.evaluate(()=>{ RR.lukkAlt(); const ut=[]; for (const n of [5000,75000]){ RR.sett({kontanter:300000,buffer:200000,gjeld:0}); RR.settStat({trekk:'fond',staar:n}); RR.nyMaaned(); ut.push([RR.tilstand.kontanter]); } RR.settStat({staar:'mye'}); RR.sett({kontanter:300000}); RR.nyMaaned(); ut.push([RR.tilstand.kontanter]); return ut.map(x=>x[0]); });
+  sant('fast trekk lar det du har valgt, bli stående ('+k.map(Math.round)+')', Math.abs(k[0]-5000)<1 && Math.abs(k[1]-75000)<1 && Math.abs(k[2]-5000)<1);
+  sant('ingen JavaScript-feil her', jsfeil.length===0); if (jsfeil.length) console.log(jsfeil); await q.close();
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
