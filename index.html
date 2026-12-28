@@ -279,6 +279,12 @@ canvas.graf{width:100%;height:auto;display:block;border-radius:9px;background:#0
 .regnlinje b{font-family:var(--tall);color:var(--tekst)}
 .livsvar{font-size:14.5px;color:var(--tekst);margin-top:14px;line-height:1.6}
 .livsvar>div:first-child{margin-bottom:7px}
+.valgandre{margin-top:12px} .valgandre .knapp{padding:9px 16px;font-size:13.5px}
+.valgandresvar{border-left:3px solid var(--line);padding:2px 0 2px 13px;font-size:14px;line-height:1.55;color:var(--dim);outline:none} .valgandresvar b{color:var(--tekst)} .valgandresvar p{margin:6px 0 0}
+.vgkort{font-size:13px;line-height:1.5;color:var(--dim);margin:0 0 14px}
+.vgkort button{font:inherit;font-weight:700;text-align:left;color:var(--tekst);background:none;border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer}
+.vgkort button:hover{border-color:var(--dim)} .vgkort button:focus-visible{outline:3px solid #7cc7ff;outline-offset:2px}
+.vgkorttekst{border-left:3px solid var(--gull);padding:1px 0 1px 13px;margin-top:9px;max-width:66ch} .vgkorttekst p{margin:0 0 6px} .vgkorttekst b{color:var(--tekst)}
 .pill.opp{background:rgba(90,176,239,.19);color:#a9d7f8;font-size:13px} .pill.ned{background:rgba(240,128,80,.19);color:#ffc3a6;font-size:13px}
 .byliste{list-style:none;margin:0;padding:0}
 .byliste li{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:9px;border:1.5px solid transparent}
@@ -2520,6 +2526,7 @@ function aapneMinispill(id,bygg){
   spillEl.style.display='block';        // før byggingen, så grafene vet hvor brede de er
   bygg(innerEl);
   if (id.startsWith('hus-')) husTull(id);
+  vgKortHint(id);
   const av=U.knapp('Lukk',()=>lukkMinispill(),'sek');
   av.style.marginTop='8px';
   if (id.startsWith('hus-')){ const f=[...innerEl.querySelectorAll('.mfot')].find(x=>/\(oppdrag [A-P]\)/.test(x.textContent));
@@ -4036,39 +4043,93 @@ MINI.L=(v)=>{
 };
 
 // ---------------------------------------------------------------- M
-// Svindelsjekken: fjorten meldinger, ni av dem svindel. Mønsteret er lærbart.
+// Svindelsjekken: fjorten meldinger per forsøk, ni av dem svindel. De trekkes fra en samling, så et nytt forsøk måler om du ser
+// mønsteret, ikke om du husker svarene. Alle avsendere er oppdiktet, bortsett fra offentlige etater.
+// type: de seks typene i M_FAST er med i hvert forsøk. Resten av svindelen og de ekte går på omgang.
+const M_FAST=['trygg','inn','invest','influenser','pakke','faktura'];
+const M_SVINDEL=[
+  {type:'trygg',fra:'Banken din',k:'SMS',t:'Vi har oppdaget mistenkelig aktivitet på kontoen din. Overfør saldoen til din nye, trygge konto i dag. Kontonummeret får du når du ringer oss på nummeret under.',
+   hvorfor:'«Trygg konto»-svindel. En bank ber deg <b>aldri</b> flytte penger for å beskytte dem. Banken kan sperre kontoen selv. Dette er den svindeltypen Finans Norge peker på som den største utfordringen i 2026.'},
+  {type:'trygg',fra:'Bankens sikkerhetsavdeling',k:'Telefon',t:'Noen prøver å ta opp lån i ditt navn akkurat nå. Les opp koden du får på SMS, så stopper jeg det mens vi snakker.',
+   hvorfor:'Koden stopper ingenting. Den slipper inn den som ringer. Banken trenger aldri at du leser opp en kode. Legg på, og ring banken på et nummer du finner selv.'},
+  {type:'inn',fra:'Politiet',k:'Telefon',t:'Vi etterforsker hvitvasking der identiteten din er misbrukt. Logg inn i banken nå, mens jeg venter på linja, ellers blir kontoen sperret i dag.',
+   hvorfor:'Politiet ringer ikke og ber deg logge inn mens de venter. Presset («i dag», «mens jeg venter») er hele metoden. Legg på og ring 02800 selv.'},
+  {type:'inn',fra:'Teknisk støtte',k:'Telefon',t:'PC-en din sender ut virus. Last ned hjelpeprogrammet vårt, så tar jeg over skjermen og rydder. Ha nettbanken åpen, så vi ser at den virker.',
+   hvorfor:'Ingen ringer deg om virus du ikke har meldt fra om. Den som styrer skjermen din mens nettbanken er åpen, styrer nettbanken.'},
+  {type:'invest',fra:'Statens Algoritmefond',k:'Annonse',t:'Statens egen algoritme er nå åpen for privatpersoner. 14 % garantert månedlig avkastning. Kjent finansprofil anbefaler.',
+   hvorfor:'Fire røde flagg i én annonse: garantert avkastning (finnes ikke), urealistisk nivå, falsk kjendisanbefaling og et statlig navn brukt uten grunnlag. Sjekk alltid Finanstilsynets virksomhetsregister.'},
+  {type:'invest',fra:'Fjordkapital Pluss',k:'Telefon',t:'Du har alt tjent 38 000 på prøvekontoen din. For å ta dem ut må du først betale skatten på gevinsten, 9 500 kr, til oss.',
+   hvorfor:'Gevinsten er bare et tall på en nettside de styrer selv. Skatt på gevinst betaler du til staten, aldri til selgeren på forhånd. Det neste er alltid ett gebyr til.'},
+  {type:'invest',fra:'Tapshjelpen',k:'E-post',t:'Vi har funnet pengene du tapte på nett i fjor. Betal 4 000 kr i behandlingsgebyr, så overfører vi hele beløpet til deg.',
+   hvorfor:'De som er svindlet én gang, blir oppsøkt på nytt, ofte av de samme folkene. Ingen seriøse krever forskudd for å gi deg dine egne penger.'},
+  {type:'influenser',fra:'@luksuslina',k:'Video',t:'Jeg sluttet i jobben etter tre uker med signalgruppa mi! Bare 20 plasser igjen. Skriv «RIK», så får du lenken til megleren jeg bruker.',
+   hvorfor:'Hun lever av å verve, ikke av å handle. Få plasser er kunstig hastverk, og «megleren» er en lenke i en melding. Reklame skal være merket, og personlige investeringsråd krever tillatelse.'},
+  {type:'influenser',fra:'@gutta_som_vinner',k:'Direktemelding',t:'Så at du likte innlegget mitt, bror. Legg inn 3 000, så kopierer kontoen din alt jeg gjør. Alle i gruppa er i pluss. Skjermbilder kommer.',
+   hvorfor:'Skjermbilder kan lages på et minutt, og «alle er i pluss» stemmer aldri. Kontakten kom uoppfordret, og pengene skal til et sted du ikke har hørt om. Sjekk registeret hos Finanstilsynet.'},
+  {type:'pakke',fra:'Pakketjenesten',k:'SMS',t:'Pakken din kunne ikke leveres. Betal 29 kr i toll her: pakke-levering-info.example',
+   hvorfor:'Nettfiske med lite beløp for å senke terskelen: poenget er kortopplysningene, ikke de 29 kronene. Nkom melder om falske danske numre i 2026, etter at norske ble strammet inn. Gå inn i appen til den som faktisk frakter pakken.'},
+  {type:'pakke',fra:'Bomselskapet',k:'SMS',t:'Du har en ubetalt passering på 41 kr. Gebyret øker til 820 kr ved midnatt. Betal nå: bom-betaling.example',
+   hvorfor:'Lite beløp, stor trussel og kort frist. Da rekker du ikke å tenke på om du har kjørt der. Gå inn på siden du vanligvis bruker, og se om det ligger noe der.'},
+  {type:'faktura',fra:'Elektrikeren AS',k:'Faktura på e-post',t:'Faktura 4471 på 18 750 kr. NB! Vi har byttet bank. Bruk det nye kontonummeret under. Samme KID.',
+   hvorfor:'Fakturasvindel. «Vi har byttet bank» i en faktura du ellers ventet på, er det klassiske grepet. Ring leverandøren på nummeret du har fra før, aldri det som står i e-posten.'},
+  {type:'faktura',fra:'Sjefen din',k:'E-post',t:'Sitter i møte og kan ikke snakke. Betal denne fakturaen på 46 000 kr før klokka tre. Ikke nevn det for noen ennå.',
+   hvorfor:'Direktørsvindel. Hastverk, hemmelighold og en sjef som ikke kan ta telefonen. Ring likevel, eller gå bort til kontoret. En ekte sjef tåler det.'},
+  {type:'skatt',fra:'Skatteetaten',k:'E-post',t:'Du har 14 872 kr til gode i skatt. Klikk her og logg inn for å få beløpet utbetalt i dag.',
+   hvorfor:'Skatteetaten sender penger til kontoen du har registrert, og ber deg aldri logge inn via en lenke for å «frigi» dem. Hastverk + innlogging + lenke = nettfiske.'},
+  {type:'romanse',fra:'«Christine»',k:'Melding i datingapp',t:'Jeg har tenkt på deg hele uka. Plattformen jeg fortalte om, ga meg 40 000 i forrige måned. Start med 20 000, så viser jeg deg alt.',
+   hvorfor:'Kjærlighetssvindel som går over i investeringssvindel. Kjennetegnet er kombinasjonen: følelsesmessig binding over tid, deretter penger, ofte i krypto. Ingen du bare har møtt på nett, har en investering du trenger.'},
+  {type:'pyramide',fra:'Opptur Nettverk',k:'Melding fra en gammel klassekamerat',t:'Jeg har blitt med i et team som selger helseprodukter. Du kjøper startpakke for 12 900 og tjener på dem du rekrutterer. Jeg tjente 30 000 forrige måned!',
+   hvorfor:'Pyramidestruktur: inntekten kommer fra rekruttering, ikke fra salg til folk utenfor. Spør alltid hvor pengene <i>kommer fra</i>. Ulovlig etter markedsføringsloven når rekruttering er hovedinntekten.'},
+  {type:'lonn',fra:'HR på jobben',k:'E-post',t:'Vi oppdaterer lønnssystemet. Bekreft kontonummeret ditt ved å svare på denne e-posten innen fredag.',
+   hvorfor:'Direktørsvindelens lillebror: kontonummeret byttes ut før lønnskjøringen. Slike endringer hører hjemme i personalsystemet, ikke i et svar på e-post. Gå til HR, eller ring.'},
+  {type:'familie',fra:'Ukjent nummer',k:'SMS',t:'Hei, det er meg! Mistet mobilen i do, så dette er det nye nummeret mitt. Kan du betale en regning for meg? Den forfaller i dag.',
+   hvorfor:'Meldingen sier «det er meg», så du fyller ut navnet selv. Ring det gamle nummeret. Tar de den, var mobilen aldri i do.'},
+  {type:'bolig',fra:'Utleier i utlandet',k:'E-post',t:'Leiligheten er din! Jeg er bortreist, så du kan dessverre ikke se den. Overfør 24 000 kr i depositum til min private konto, så sender jeg nøkkelen.',
+   hvorfor:'Aldri penger før du har sett boligen. Et depositum skal dessuten stå på en egen konto i ditt navn, ikke hos utleieren.'},
+  {type:'muldyr',fra:'Enkel Hjemmejobb',k:'Melding',t:'Tjen 5 000 i uka! Du får penger inn på kontoen din, beholder ti prosent og sender resten videre. Ingen erfaring nødvendig.',
+   hvorfor:'Da er du et pengemuldyr: kontoen din brukes til å hvitvaske det andre er svindlet for. Det er straffbart, også når du ikke spurte hvor pengene kom fra.'},
+  {type:'laan',fra:'Lån Uten Spørsmål',k:'E-post',t:'Du er godkjent for 150 000 kr uten kredittsjekk! Betal et etableringsgebyr på 2 900 kr først, så kommer lånet i morgen.',
+   hvorfor:'Lånet finnes ikke. Et gebyr du må betale før du har fått en krone, er hele forretningen. Sjekk om långiveren står i Finanstilsynets register.'},
+  {type:'vinner',fra:'Matbutikken',k:'Annonse',t:'Gratulerer! Du er kunde nummer 1 000 000 og har vunnet gavekort på 5 000 kr. Oppgi kortnummeret ditt for å dekke 10 kr i porto.',
+   hvorfor:'Du vant noe du ikke var med på. Ti kroner i porto er påskuddet, kortnummeret er premien. Deres premie.'}
+];
+const M_EKTE=[
+  {fra:'Lånekassen',k:'E-post',t:'Terminvarselet for august er tilgjengelig på Dine sider. Logg inn på lanekassen.no som du vanligvis gjør.',
+   hvorfor:'Ingen lenke å klikke, ingen hastverk, og du blir bedt om å gå inn slik du alltid gjør. Slik ser et vanlig varsel ut.'},
+  {fra:'Betalingsappen',k:'Varsel i appen',t:'Betalingsforespørsel fra Sondre: 350 kr for «pizza i går».',
+   hvorfor:'En vanlig forespørsel fra en du kjenner, i appen selv. Se etter at navnet stemmer og beløpet er som avtalt. Og du spiste jo pizza i går.'},
+  {fra:'Fondskontoen',k:'E-post',t:'Årsoppgaven er klar. Du finner den under Rapporter når du logger inn.',
+   hvorfor:'Nøytral informasjon, ingenting som haster, og ingen lenke som krever innlogging. Årsoppgaver kommer på nyåret.'},
+  {fra:'Sparebanken',k:'SMS',t:'Engangskode: 448192. Vi ringer deg ALDRI og ber om denne koden. Har noen bedt deg om den, legg på.',
+   hvorfor:'En ekte engangskode, med en advarsel som er der fordi svindlerne ber om koden. Prøvde du nettopp å logge inn, er dette helt vanlig. Meldingen ber deg ikke gjøre noe.'},
+  {fra:'Norges Bank',k:'Nyhetsvarsel',t:()=>'Styringsrenten holdes uendret på '+nf2.format(SATSER.styringsrente*100)+' prosent.',
+   hvorfor:'Ren informasjon, ingen handling, ingen lenke, ingenting som haster. Slik ser en beskjed ut som bare skal opplyse deg.'},
+  {fra:'Skatteetaten',k:'E-post',t:'Skattemeldingen din er klar. Logg inn på skatteetaten.no for å se den. Vi har ingen lenke i denne e-posten.',
+   hvorfor:'De forteller at noe ligger klart, og lar deg finne veien selv. Ingen lover deg penger, og ingen truer.'},
+  {fra:'Tannlegen',k:'SMS',t:'Påminnelse: time torsdag kl. 09.15. Passer det ikke, ring oss senest dagen før.',
+   hvorfor:'Du har bestilt timen, og de ber verken om penger eller opplysninger. Det ubehagelige her er bare tannlegen.'},
+  {fra:'Strømselskapet',k:'Varsel i nettbanken',t:'Ny eFaktura på 1 184 kr med forfall den 20. Den ligger klar til godkjenning.',
+   hvorfor:'Regningen ligger i din egen nettbank, fra et selskap du har avtale med. Sjekk beløpet, og godkjenn når du vil før forfall.'},
+  {fra:'Pakkeboksen',k:'Varsel i appen',t:'Pakken din er framme. Du har sju dager på deg. Åpne boksen i appen når du står foran den.',
+   hvorfor:'Ingen betaling og ingen lenke, og varselet kom i appen du alt bruker. Sju dager er en frist, ikke et press.'},
+  {fra:'Huseieren',k:'Brev',t:'Husleia reguleres om en måned, i takt med konsumprisindeksen. Beregningen ligger ved. Kontonummeret er det samme som før.',
+   hvorfor:'Kjedelig, men vanlig. En utleier kan regulere leia med konsumprisindeksen én gang i året, med en måneds skriftlig varsel. Regn gjerne etter. Og kontonummeret er uendret.'},
+  {fra:'Biblioteket',k:'E-post',t:'Boka «Stillheten, bind 4» skulle vært levert i går. Lever den når du er i nærheten. Hilsen Kjell.',
+   hvorfor:'Du lånte den, og ingen vil ha penger. Kjell hvisker til og med på e-post.'},
+  {fra:'Kollegaen din',k:'Melding på jobbchatten',t:'Vi spleiser på gave til Solveig. 100 kr hvis du vil være med. Legg dem i konvolutten på kjøkkenet.',
+   hvorfor:'Lite beløp, frivillig, og en konvolutt du kan se på. Du kan spørre i lunsjen om det stemmer.'},
+  {fra:'Fondshuset',k:'Annonse merket «REKLAME»',t:'Nytt globalt indeksfond. Verdien kan både stige og falle, og du kan tape penger. Les nøkkelinformasjonen før du bestemmer deg.',
+   hvorfor:'Det er reklame, og den sier det selv. Den lover ingenting, advarer mot tap og har ingen frist. Det gjør den ikke til et råd, og du bør fortsatt sjekke at selskapet har tillatelse.'}
+];
+// Forsøk nummer nr: seks faste typer, tre andre svindelforsøk og fem ekte. Samme nummer gir samme utvalg.
+function mTrekk(nr){
+  const r=lagRnd(5077+nr*7919), fra=(l,n)=>Array.from({length:n},(_,i)=>l[(nr*n+i)%l.length]);
+  const falske=M_FAST.map(t=>fra(M_SVINDEL.filter(m=>m.type===t),1)[0]).concat(fra(M_SVINDEL.filter(m=>!M_FAST.includes(m.type)),3));
+  return vgStokk(r,falske.map(m=>Object.assign({},m,{svindel:true})).concat(fra(M_EKTE,5).map(m=>Object.assign({},m,{svindel:false,t:livTekst(m.t)}))));
+}
 MINI.M=(v)=>{
-  const MELD=[
-    {fra:'DNB',k:'SMS',t:'Vi har oppdaget mistenkelig aktivitet på kontoen din. For å sikre midlene må du overføre saldoen til din nye trygge konto: 1503.22.98471. Ring 21 05 88 40 for hjelp.',
-     svindel:true,hvorfor:'«Trygg konto»-svindel. En bank ber deg <b>aldri</b> flytte penger for å beskytte dem. Banken kan sperre kontoen selv. Dette er den svindeltypen Finans Norge peker på som den største utfordringen i 2026.'},
-    {fra:'Skatteetaten',k:'E-post',t:'Du har 14 872 kr til gode i skatt. Klikk her og logg inn med BankID for å få beløpet utbetalt i dag.',
-     svindel:true,hvorfor:'Skatteetaten sender penger til kontoen du har registrert, og ber deg aldri logge inn via en lenke for å «frigi» dem. Hastverk + BankID + lenke = nettfiske.'},
-    {fra:'Norges Bank Investment Management',k:'Facebook-annonse',t:'Oljefondets egen algoritme er nå åpen for privatpersoner. 14 % garantert månedlig avkastning. Kjent norsk finansprofil anbefaler.',
-     svindel:true,hvorfor:'Fire røde flagg i én annonse: garantert avkastning (finnes ikke), urealistisk nivå, falsk kjendisanbefaling, og et statlig navn brukt uten grunnlag. Sjekk alltid Finanstilsynets virksomhetsregister.'},
-    {fra:'Lånekassen',k:'E-post',t:'Terminvarsel for august er tilgjengelig på Dine sider. Logg inn på lanekassen.no som du vanligvis gjør.',
-     svindel:false,hvorfor:'Ingen lenke å klikke, ingen hastverk, og du blir bedt om å gå inn slik du alltid gjør. Dette er hvordan legitime varsler ser ut.'},
-    {fra:'«Christine», Hinge',k:'Melding',t:'Jeg har tenkt på deg hele uka. Investeringsplattformen jeg fortalte om ga meg 40 000 i forrige måned. Jeg kan hjelpe deg å komme i gang. Start med 20 000, så viser jeg deg alt.',
-     svindel:true,hvorfor:'Romansesvindel som går over i investeringssvindel. Kjennetegnet er kombinasjonen: følelsesmessig binding over tid, deretter penger, ofte i krypto. Ingen du har møtt på nett har en investering du trenger.'},
-    {fra:'Elektrikeren AS',k:'Faktura i innboksen',t:'Faktura 4471 — 18 750 kr. NB! Vi har byttet bank. Bruk nytt kontonummer 9713.28.44120. Samme KID.',
-     svindel:true,hvorfor:'Fakturasvindel. «Vi har byttet bank» i en faktura du ellers ventet på, er det klassiske grepet. Ring leverandøren på nummeret du har fra før, aldri det som står i e-posten.'},
-    {fra:'Vipps',k:'Push-varsel',t:'Betalingsforespørsel fra Sondre Lie: 350 kr — «pizza i går».',
-     svindel:false,hvorfor:'En vanlig betalingsforespørsel fra en du kjenner, i appen selv. Se etter om navnet stemmer og beløpet er som avtalt.'},
-    {fra:'Politiet',k:'Telefon',t:'Vi etterforsker hvitvasking der din BankID er misbrukt. Du må bekrefte identiteten din nå ved å logge inn mens jeg venter på linja, ellers blir kontoen sperret i dag.',
-     svindel:true,hvorfor:'Politiet ringer ikke og ber deg bruke BankID mens de venter. Presset («i dag», «mens jeg venter») er hele metoden. Legg på og ring 02800 selv.'},
-    {fra:'Nordnet',k:'E-post',t:'Årsoppgaven for 2025 er klar. Du finner den under Rapporter når du logger inn.',
-     svindel:false,hvorfor:'Nøytral informasjon, ingen handling som haster, ingen lenke som krever innlogging. Årsoppgaver kommer på nyåret.'},
-    {fra:'Klarna (dansk nummer)',k:'SMS',t:'Pakken din kunne ikke leveres. Betal 29 kr toll her: klarna-levering.info/no',
-     svindel:true,hvorfor:'Nettfiske med lite beløp for å senke terskelen: poenget er kortopplysningene, ikke de 29 kronene. Nkom melder om spoofing av danske numre i 2026, etter at norske ble strammet inn. Domenet er dessuten ikke Klarnas.'},
-    {fra:'Opptur Nettverk',k:'Melding fra en gammel klassekamerat',t:'Jeg har blitt med i et team som selger helseprodukter. Du kjøper startpakke for 12 900 og tjener på dem du rekrutterer. Jeg tjente 30 000 forrige måned!',
-     svindel:true,hvorfor:'Pyramidestruktur: inntekten kommer fra rekruttering, ikke fra produktsalg til folk utenfor. Spør alltid hvor pengene <i>kommer fra</i>. Ulovlig etter markedsføringsloven når rekruttering er hovedinntekten.'},
-    {fra:'Din arbeidsgiver',k:'E-post fra HR',t:'Vi oppdaterer lønnssystemet. Bekreft kontonummeret ditt ved å svare på denne e-posten innen fredag.',
-     svindel:true,hvorfor:'Direktørsvindelens lillebror: kontonummer byttes ut før lønnskjøringen. Legitime lønnsendringer skjer i personalsystemet, aldri på e-post. Gå til HR fysisk eller ring.'},
-    {fra:'Sparebanken',k:'SMS',t:'Engangskode: 448192. Vi ringer deg ALDRI og ber om denne koden. Har noen bedt deg om den, legg på.',
-     svindel:false,hvorfor:'En ekte engangskode med den advarselen bankene har begynt å sette inn nettopp fordi svindlerne ber om koden. Meldingen ber deg ikke gjøre noe. Den forteller deg hva du ikke skal gjøre.'},
-    {fra:'Norges Bank',k:'Nyhetsvarsel',t:'Styringsrenten holdes uendret på '+nf2.format(SATSER.styringsrente*100)+' prosent.',
-     svindel:false,hvorfor:'Ren informasjon, ingen handling, ingen lenke, ingenting som haster. Slik ser en beskjed ut som bare skal opplyse deg.'}
-  ];
-  let i=0, riktig=0, feil=0, tid=0;
+  const nr=vgS().m, MELD=mTrekk(nr);
+  let i=0, riktig=0, feil=0;
   v.appendChild(U.hode('OPPDRAG M','Svindelsjekken',
     'Fjorten meldinger, slik de faktisk ser ut. Fem av dem er helt vanlige beskjeder du bør '+
     'kunne stole på, og det er halve øvelsen: å ikke bli så mistenksom at ingenting går an. '+
@@ -4097,6 +4158,7 @@ MINI.M=(v)=>{
       btn.onclick=()=>{
         const ok=x.s===m.svindel;
         if (ok) riktig++; else feil++;
+        if (i===0){ const S=vgS(); S.m=nr+1; stat.vg=S; lagre(); }      // nytt forsøk, nye meldinger
         [...g.children].forEach(y=>y.disabled=true);
         btn.classList.add(ok?'valgt':'feil');
         sfx(ok?'riktig':'alarm');
@@ -4154,7 +4216,7 @@ MINI.M=(v)=>{
     svar.appendChild(fasit(ok,
       ok?'Du tok '+riktig+' av '+MELD.length+'. Odd nikker.'
         :'Du tok '+riktig+' av '+MELD.length+'. Kravet er 12. Prøv igjen, nå med de fem '+
-         'spørsmålene i hodet. Merk at «svindel» på alt gir '+
+         'spørsmålene i hodet. Meldingene er nye. Merk at «svindel» på alt gir '+
          MELD.filter(m=>m.svindel).length+' riktige, og det er ikke nok.',
       'Det viktigste å ta med seg: den svindeltypen som vokser raskest i Norge nå, er den der '+
       '<b>du selv gjennomfører overføringen</b>. Banken ser en helt vanlig transaksjon '+
@@ -7985,7 +8047,7 @@ document.querySelectorAll('#ctl .hoy button[data-t]').forEach(b=>{
 document.getElementById('pauseknapp').onclick=()=>vekslePause();
 // Trykk hvor som helst på lerretet lukker/framfører dialog på mobil
 cv.addEventListener('click',()=>{ if (dAapen) handle(); });
-dEl.addEventListener('click',e=>{ if (!e.target.closest('.valg button')) handle(); });   // også knappen «→»
+dEl.addEventListener('click',e=>{ if (e.target.isConnected && !e.target.closest('.valg button')) handle(); });   // også knappen «→». isConnected: et svar som åpner en ny replikk, er alt borte, og klikket lukket replikken usett
 
 // --- hva er nærmest? ---
 function naermeste(){
@@ -8238,68 +8300,293 @@ let hoytidMemo=null, hoytidTid=-1e9;
 function hoytid(){ if (fastHoytid!==undefined) return fastHoytid;
   const t=performance.now(); if (t-hoytidTid>60000){ hoytidTid=t; hoytidMemo=hoytidFor(new Date()); } return hoytidMemo; }
 
-// --- ett valg etter hvert oppdrag. a og b er knappene; gjor() gir {kr,liv,sier}. «a» er aldri alltid riktig.
+// --- ett valg etter hvert oppdrag. a og b er knappene. gjor() er en ren beregning av utfallet: {kr,liv,sier,ellers} og eventuelt
+// {gjeld,lonn,xp,merke}. Den rører aldri tilstanden, for spilleren kan også be om å få se utfallet av svaret som ikke ble valgt.
+// livUtfor() gjør det. `ellers` er den ene setningen som vises da. `klok` er 'a' eller 'b' når det ene svaret er best for de fleste,
+// og null når begge er forsvarlige. Minst halvparten er null, og resten er fordelt på a og b (test-livet.js teller).
 const real=()=>SATSER.realAksjer;
+const livTekst=x=>typeof x==='function'?x():x;
+const LIV_LAV=Math.round((SATSER.kpi-.013)*1000)/1000, LIV_MER=.015;      // lønnstilbudene i F: det ene under prisveksten, det andre så vidt over
+const livFelles=()=>F.terminbelop(100000,F.mndFraNominell(SATSER.boliglaansrente),360);
 const LIVET={
-  A:{hvem:'solveig',t:'«Kan du ta lørdagene i tre måneder? Det er '+kr(4000)+' ekstra i måneden, før skatt.»',
+  A:{klok:null,hvem:'solveig',t:'«Kan du ta lørdagene i tre måneder? Det er '+kr(4000)+' ekstra i måneden, før skatt.»',
     a:{t:'Ja, jeg tar dem',gjor:()=>{ const n=Math.round(12000*(1-F.marginalskatt(bruttoAar))); return {kr:n,liv:-8,
-      sier:'Av '+kr(12000)+' kom '+kr(n)+' på konto. Det er <b>marginalskatten</b> på '+pst1(F.marginalskatt(bruttoAar))+' som gjelder, ikke snittet.'}; }},
-    b:{t:'Nei, lørdagene er mine',gjor:()=>({liv:6,sier:'Du sover til ti. Solveig finner en annen, og ingen er sure.'})}},
-  B:{hvem:'halvard',t:'«Treningssenteret har tilbud: gratis i januar, så '+kr(549)+' i måneden. Tolv måneders binding.»',
-    a:{t:'Meld meg inn',gjor:()=>({kr:-549*11,liv:9,sier:'«Gratis i januar» kostet '+kr(549*11)+'. Det kan være verdt det. Regn bare ut hele beløpet før du skriver under.'})},
-    b:{t:'Jeg løper ute',gjor:()=>({liv:3,sier:'Det regnet de to første ukene. Halvard vinket fra vinduet på treningssenteret.'})}},
-  C:{hvem:'gro',t:'Du mister telefonen i gulvet. Skjermen er knust. Butikken har en ny til '+kr(9900)+', eller et skjermbytte til '+kr(1900)+'.',
-    a:{t:'Ny telefon',gjor:()=>({kr:-9900,liv:5,sier:'Fin er den. Men bufferen er til uhell, og uhellet kostet '+kr(1900)+'. De andre '+kr(8000)+' var et ønske.'})},
-    b:{t:'Bytt skjermen',gjor:()=>({kr:-1900,liv:2,sier:'Gro nikker. «En buffer som blir brukt til uhell, varer. En som blir brukt til fristelser, gjør det ikke.»'})}},
-  D:{hvem:'vera',t:'Vera er sju. «Hvis jeg legger '+kr(100)+' i måneden i et fond til jeg er 67, hvor mye blir det?»',
-    a:{t:'Rundt '+kr(72000),gjor:()=>{ const s=F.sluttverdiSerie(100,F.mndRente(real()),720,true); return {liv:-1,xp:0,
-      sier:'Det er det hun putter inn. Med '+pst1(real())+' avkastning over prisveksten blir det rundt <b>'+kr(Math.round(s/1e4)*1e4)+'</b>. Resten er renter på renter, i seksti år.'}; }},
+      sier:'Av '+kr(12000)+' kom '+kr(n)+' på konto. Det er <b>marginalskatten</b> på '+pst1(F.marginalskatt(bruttoAar))+' som gjelder, ikke snittet.',
+      ellers:'Du hadde fått utbetalt '+kr(n)+' av '+kr(12000)+', og sovnet i middagen tolv lørdager på rad.'}; }},
+    b:{t:'Nei, lørdagene er mine',gjor:()=>({liv:6,sier:'Du sover til ti. Solveig finner en annen, og ingen er sure.',
+      ellers:'Du hadde sovet til ti, og Solveig hadde funnet en annen uten å bli sur.'})}},
+  B:{klok:null,hvem:'halvard',t:'«Treningssenteret har tilbud: gratis i januar, så '+kr(549)+' i måneden. Tolv måneders binding.»',
+    a:{t:'Meld meg inn',gjor:()=>({kr:-549*11,liv:9,sier:'«Gratis i januar» kostet '+kr(549*11)+'. Det kan være verdt det. Regn bare ut hele beløpet før du skriver under.',
+      ellers:'Du hadde betalt '+kr(549*11)+' for et år, og fått sterkere armer og en nøkkelring.'})},
+    b:{t:'Jeg løper ute',gjor:()=>({liv:3,sier:'Det regnet de to første ukene. Halvard vinket fra vinduet på treningssenteret.',
+      ellers:'Du hadde løpt gratis i regnet mens Halvard vinket fra vinduet.'})}},
+  C:{klok:null,hvem:'gro',t:'Vaskemaskinen døde midt i en sentrifugering. En ny koster '+kr(7900)+' og bæres inn av andre. En brukt koster '+kr(2500)+' og står i fjerde etasje hos en fremmed.',
+    a:{t:'Kjøp en ny',gjor:()=>({kr:-7900,liv:4,sier:'To karer bar den inn og tok den gamle med. Gro nikker. «Det er dette bufferen er til. Fyll den opp igjen, så er dere skuls.»',
+      ellers:'Du hadde betalt '+kr(5400)+' mer, sluppet å bære, og hatt rene sokker samme kveld.'})},
+    b:{t:'Hent den brukte',gjor:()=>({kr:-2500,liv:-3,sier:'Fire etasjer ned og to opp. Den virker, men høres ut som et helikopter. Du sparte '+kr(5400)+' og kjenner det i ryggen.',
+      ellers:'Du hadde spart '+kr(5400)+', og båret et helikopter ned fire etasjer.'})}},
+  D:{klok:'b',hvem:'vera',t:'Vera er sju. «Hvis jeg legger '+kr(100)+' i måneden i et fond til jeg er 67, hvor mye blir det?»',
+    a:{t:'Rundt '+kr(72000),gjor:()=>{ const s=F.sluttverdiSerie(100,F.mndRente(real()),720,true); return {liv:-1,
+      sier:'Det er det hun putter inn. Med '+pst1(real())+' avkastning over prisveksten blir det rundt <b>'+kr(Math.round(s/1e4)*1e4)+'</b>. Resten er renter på renter, i seksti år.',
+      ellers:'Vera hadde skrevet opp '+kr(72000)+', som bare er det hun putter inn selv.'}; }},
     b:{t:'Mye mer enn det',gjor:()=>{ const s=F.sluttverdiSerie(100,F.mndRente(real()),720,true); return {liv:6,xp:50,
-      sier:'Rundt <b>'+kr(Math.round(s/1e4)*1e4)+'</b> i dagens kroner, av '+kr(72000)+' i innskudd. Vera skriver «67» på grisen sin.'}; }}},
-  E:{hvem:'rolf',t:'SMS fra Rolf: «Du er forhåndsgodkjent for '+kr(40000)+'! Syden er '+pst1(SATSER.forbrukslaansrente)+' unna 😎»',
-    a:{t:'Ta lånet og reis',gjor:()=>{ const n=F.nedbetalingstid(40000,F.mndFraNominell(SATSER.forbrukslaansrente),1500), mn=Math.ceil(n);
-      gjeld+=40000; return {liv:14,gjeld:40000,sier:'Fin tur. Med '+kr(1500)+' i måneden er lånet borte om <b>'+mn+' måneder</b>, og turen kostet rundt '+
-      kr(Math.round(n*1500/1000)*1000)+'. Betal det ned hos Kvikklån når du kan.'}; }},
-    b:{t:'Slett meldingen',gjor:()=>({liv:2,merke:'nei',sier:'Du slettet den på to sekunder. Det var den beste timelønna du har hatt i år.'})}},
-  F:{hvem:'ingrid',t:'Lønnssamtale. Sjefen smiler: «Du får '+pst1(0.02)+'!» Prisene steg '+pst1(SATSER.kpi)+' i fjor.',
-    a:{t:'Takk, så hyggelig!',gjor:()=>({liv:2,sier:'Hyggelig var det. Men i kaffekopper er det et <b>kutt på '+pst1(-F.realrente(0.02,SATSER.kpi))+'</b>. Kronene ble flere, og de kjøper mindre.'})},
-    b:{t:'«Det er et kutt»',gjor:()=>{ const f=bruttoAar; bruttoAar=Math.round(bruttoAar*1.015/100)*100; return {liv:-2,
-      sier:'Det ble stille en stund. Så ble det '+kr(bruttoAar-f)+' mer i året, og det gjelder hvert år framover.'}; }}},
-  G:{hvem:'tobias',t:'Du skal til Japan om åtte måneder og har '+kr(30000)+' til turen. Tobias: «Fondet går så det griner. Sett dem der så lenge?»',
-    a:{t:'Inn i fondet',gjor:()=>({kr:-3600,liv:-4,sier:'Åtte måneder senere sto det '+kr(26400)+'. I modellen faller et aksjefond i omtrent <b>'+nf0.format(100*fallSjanse(8))+
-      ' av 100</b> slike perioder. Turen var om åtte måneder, ikke åtte år.'})},
-    b:{t:'La dem stå på konto',gjor:()=>{ const r=Math.round(30000*SATSER.innskuddsrente*(1-SATSER.alminnelig)*8/12); return {kr:r,liv:5,
-      sier:'Kjedelig, og '+kr(r)+' i renter etter skatt. Men billetten er betalt, og den er til Japan.'}; }}},
-  H:{hvem:'aakre',t:'En kollega har «et helt sikkert tips»: Fjordlaks 3000. «Selg indeksfondet ditt. Alle på fjerde gjør det.»',
-    a:{t:'Bli med på tipset',gjor:()=>{ const t=Math.max(4000,Math.round(portefolje*.2/100)*100); return {kr:-t,liv:-5,
-      sier:'Fjordlaks 3000 fikk lus. Du er '+kr(t)+' fattigere. Et selskap kan gå til null. Det kan ikke et fond som eier alle, uten at alle gjør det.'}; }},
-    b:{t:'Behold indeksfondet',gjor:()=>({liv:2,sier:'Du eier en bitte liten del av Fjordlaks fra før, gjennom fondet. Da selskapet falt, merket du det ikke.'})}},
-  I:{hvem:'kjell',t:'Banken ringer: «Premium Vekst» er bedre forvaltet. '+pst2(SATSER.gebyrAktiv)+' i året, mot '+pst2(SATSER.gebyrIndeks)+' i dag. Bytte?',
-    a:{t:'Bytt til Premium',gjor:()=>{ const g=F.gebyrlekkasje(36000,.07,SATSER.gebyrIndeks,SATSER.gebyrAktiv,30); return {kr:-Math.round(portefolje*(SATSER.gebyrAktiv-SATSER.gebyrIndeks)),liv:1,
-      sier:'Du fikk en penn. Med '+kr(3000)+' i måneden i tretti år ville byttet kostet <b>'+kr(Math.round(g.differanse/1000)*1000)+'</b>. Kjell byttet deg tilbake før det gikk så langt.'}; }},
-    b:{t:'Nei takk',gjor:()=>({liv:3,xp:50,sier:'«Hva er det jeg får for den ekstra prosenten?» spurte du. Det ble en kort samtale.'})}},
-  J:{hvem:'nils',t:'Børsen falt '+nf0.format(9)+' % denne uka. Nils ringer: «Jeg selger alt nå. Skal jeg ta dine også?»',
+      sier:'Rundt <b>'+kr(Math.round(s/1e4)*1e4)+'</b> i dagens kroner, av '+kr(72000)+' i innskudd. Vera skriver «67» på grisen sin.',
+      ellers:'Vera hadde fått høre at det blir rundt '+kr(Math.round(s/1e4)*1e4)+' i dagens kroner, og skrevet «67» på grisen sin.'}; }}},
+  E:{klok:'a',hvem:'rolf',t:'SMS fra Rolf: «Du er forhåndsgodkjent for '+kr(40000)+'! Syden er '+pst1(SATSER.forbrukslaansrente)+' unna 😎»',
+    a:{t:'Slett meldingen',gjor:()=>({liv:2,merke:'nei',sier:'Du slettet den på to sekunder. Det var den beste timelønna du har hatt i år.',
+      ellers:'Du hadde slettet den på to sekunder, og vært uten lån.'})},
+    b:{t:'Ta lånet og reis',gjor:()=>{ const n=F.nedbetalingstid(40000,F.mndFraNominell(SATSER.forbrukslaansrente),1500), mn=Math.ceil(n), sum=kr(Math.round(n*1500/1000)*1000);
+      return {liv:14,gjeld:40000,sier:'Fin tur. Med '+kr(1500)+' i måneden er lånet borte om <b>'+mn+' måneder</b>, og turen kostet rundt '+sum+'. Betal det ned hos Kvikklån når du kan.',
+      ellers:'Du hadde hatt en fin tur, betalt '+kr(1500)+' i måneden i '+mn+' måneder, og endt på rundt '+sum+'.'}; }}},
+  F:{klok:null,hvem:'ingrid',t:'Lønnssamtale. Prisene steg '+pst1(SATSER.kpi)+' i fjor. Sjefen har to tilbud: '+pst1(LIV_LAV)+' og en ekstra ferieuke, eller '+pst1(LIV_LAV+LIV_MER)+' og ingen uke.',
+    a:{t:'Jeg tar uka',gjor:()=>({liv:7,sier:'I kaffekopper er lønna et <b>kutt på '+pst1(-F.realrente(LIV_LAV,SATSER.kpi))+'</b>. Men uka er '+pst1(1/52)+' av året, og den går ikke opp i pris.',
+      ellers:'Lønna hadde kjøpt '+pst1(-F.realrente(LIV_LAV,SATSER.kpi))+' mindre enn i fjor, og du hadde hatt en uke til å ikke bry deg om det.'})},
+    b:{t:'Jeg tar pengene',gjor:()=>{ const n=Math.round(bruttoAar*LIV_MER/100)*100; return {liv:-1,lonn:n,
+      sier:'Det er '+kr(n)+' mer i året enn det andre tilbudet, før skatt, og det følger lønna videre. Kjøpekraften økte med <b>'+pst1(F.realrente(LIV_LAV+LIV_MER,SATSER.kpi))+'</b>. Resten gikk til dyrere kaffe.',
+      ellers:'Du hadde fått '+kr(n)+' mer i året før skatt, hvert år framover, og jobbet den uka også.'}; }}},
+  G:{klok:'a',hvem:'tobias',t:'Du skal til Japan om åtte måneder og har '+kr(30000)+' til turen. Tobias: «Fondet går så det griner. Sett dem der så lenge?»',
+    a:{t:'La dem stå på konto',gjor:()=>{ const r=Math.round(30000*SATSER.innskuddsrente*(1-SATSER.alminnelig)*8/12); return {kr:r,liv:5,
+      sier:'Kjedelig, og '+kr(r)+' i renter etter skatt. Men billetten er betalt, og den er til Japan.',
+      ellers:'Du hadde fått '+kr(r)+' i renter etter skatt, og hele turen.'}; }},
+    b:{t:'Inn i fondet',gjor:()=>({kr:-3600,liv:-4,sier:'Åtte måneder senere sto det '+kr(26400)+'. I modellen faller et aksjefond i omtrent <b>'+nf0.format(100*fallSjanse(8))+
+      ' av 100</b> slike perioder. Turen var om åtte måneder, ikke åtte år.',
+      ellers:'Denne gangen hadde du endt på '+kr(26400)+', og i modellen faller fondet i omtrent '+nf0.format(100*fallSjanse(8))+' av 100 slike perioder.'})}},
+  H:{klok:'a',hvem:'aakre',t:()=>'En kollega har «et helt sikkert tips»: Fjordlaks 3000. '+(portefolje>0?'«Selg litt av indeksfondet ditt og bli med. Alle på fjerde gjør det.»':'«Legg inn sparepengene. Alle på fjerde gjør det.»'),
+    a:{t:()=>portefolje>0?'Behold indeksfondet':'Nei takk',gjor:()=>({liv:2,sier:portefolje>0?'Du eier en bitte liten del av Fjordlaks fra før, gjennom fondet. Da selskapet falt, merket du det ikke.':
+      'Laksen fikk lus uken etter. Fjerde etasje er stille. Du spiser lunsj som om ingenting har skjedd, for det har det ikke.',
+      ellers:'Laksen hadde fått lus uten at du merket det.'})},
+    b:{t:'Bli med på tipset',gjor:()=>{ const t=Math.max(4000,Math.round(portefolje*.2/100)*100); return {kr:-t,liv:-5,
+      sier:'Fjordlaks 3000 fikk lus. Du er '+kr(t)+' fattigere. Et selskap kan gå til null. Det kan ikke et fond som eier alle, uten at alle gjør det.',
+      ellers:'Laksen hadde fått lus, og du hadde vært '+kr(t)+' fattigere.'}; }}},
+  I:{klok:null,hvem:'kjell',t:'Kjell hvisker: «Det finnes et indeksfond uten tobakk og våpen. '+pst2(SATSER.gebyrIndeks+.002)+' i året, mot '+pst2(SATSER.gebyrIndeks)+' for det vanlige. Ellers er de like.»',
+    a:{t:'Betal for å velge bort',gjor:()=>{ const g=F.gebyrlekkasje(36000,.07,SATSER.gebyrIndeks,SATSER.gebyrIndeks+.002,30).differanse, n=Math.round(portefolje*.002), l=kr(Math.round(g/1000)*1000); return {kr:-n,liv:4,
+      sier:(n?'I år koster det '+kr(n)+'. ':'Du har ikke fond ennå, så i år er det gratis. ')+'Med '+kr(3000)+' i måneden og '+pst0(.07)+' avkastning blir det <b>'+l+'</b> på tretti år. Det er en pris, ikke en feil. Du vet hva du får for den.',
+      ellers:'Du hadde sluppet tobakken, og betalt '+l+' for det på tretti år med '+kr(3000)+' i måneden og '+pst0(.07)+' avkastning.'}; }},
+    b:{t:'Ta det billigste',gjor:()=>({liv:-1,sier:'Du beholder mest mulig selv. Kjell nikker mot hylla for samvittighet. Den er utlånt.',
+      ellers:'Du hadde spart gebyret, og eid en bitte liten sigarett.'})}},
+  J:{klok:'b',hvem:'nils',t:'Børsen falt '+nf0.format(9)+' % denne uka. Nils ringer: «Jeg selger alt nå. Skal jeg ta dine også?»',
     a:{t:'Ja, selg',gjor:()=>{ const t=Math.round(portefolje*.07); return {kr:-t,liv:-6,
-      sier:(t>0?'Den kom opp igjen før du var tilbake. Det kostet deg '+kr(t)+'. ':'Du hadde ingen fond å selge, og det var flaks. ')+'Å selge er lett. Det er å komme inn igjen som er dyrt.'}; }},
-    b:{t:'Jeg legger på røret',gjor:()=>({liv:4,merke:'kald',sier:'Du gjorde ingenting, og det var alt som skulle til. Nils ringte tre ganger til.'})}},
-  K:{hvem:'amina',t:'Skattemeldingen er klar. Alt er fylt ut. Du er sulten.',
-    a:{t:'Lever som den er',gjor:()=>({liv:2,sier:'Ferdig på ti sekunder. Fagforeningskontingenten på '+kr(5000)+' manglet. Den var verdt <b>'+kr(5000*SATSER.alminnelig)+'</b> i lavere skatt.'})},
-    b:{t:'Bruk ti minutter',gjor:()=>({kr:5000*SATSER.alminnelig,liv:-1,sier:'Fagforeningskontingenten manglet. '+kr(5000)+' i fradrag er <b>'+kr(5000*SATSER.alminnelig)+'</b> i lavere skatt. Et fradrag er verdt '+
-      pst0(SATSER.alminnelig)+' av beløpet, ikke hele.'})}},
-  L:{hvem:'bente',t:'Renta kan gå opp ett prosentpoeng. Bente: «På et lån på '+kr(2300000)+'? Det merker du ikke.» Hvor mye blir det i måneden, etter rentefradrag?',
-    a:{t:'Rundt '+kr(200),gjor:()=>({liv:-2,sier:'Bente nikker fornøyd, og det burde du ikke like. '+kr(2300000)+' × 1 % er '+kr(23000)+' i året. Etter fradraget er det rundt <b>'+kr(Math.round(F.netterente(23000)/12/100)*100)+' i måneden</b>.'})},
-    b:{t:'Rundt '+kr(1500),gjor:()=>({liv:4,xp:50,sier:kr(2300000)+' × 1 % er '+kr(23000)+' i året, og etter fradraget rundt '+kr(Math.round(F.netterente(23000)/12/100)*100)+' i måneden. Det er derfor banken regner med en rente du ikke har ennå.'})}},
-  M:{hvem:'odd',t:'SMS: «Pakken din holdes igjen. Betal '+kr(29)+' i toll innen kl. 18: hent-pakken.example»',
-    a:{t:'Det er bare 29 kroner',gjor:()=>({kr:-2400,liv:-9,sier:'Det var ikke de 29 kronene de var ute etter. Det var kortnummeret. Banken stoppet kortet, men '+kr(2400)+' og en hel kveld var borte.'})},
-    b:{t:'Slett, og sjekk i appen',gjor:()=>({liv:3,merke:'nei',sier:'Hastverk, et lite beløp og en rar adresse. Odd setter den inn i permen som nummer femten.'})}},
-  O:{hvem:'bjarne',t:'Ny leilighet, ny budrunde. Bente hvisker: «'+kr(20000)+' til, så er den din.» Det er '+kr(20000)+' over grensen din.',
-    a:{t:'Det er jo bare 20 000',gjor:()=>({kr:-20000,liv:-3,sier:'Du vant budrunden, men banken sa nei. Et bud er bindende. Leiligheten ble solgt på nytt for '+kr(20000)+' mindre, og den forskjellen måtte du dekke. Grensen var ikke en følelse. Den var et regnestykke.'})},
-    b:{t:'Jeg er ute',gjor:()=>({liv:2,sier:'Bjarne vant. Du sov godt. Uka etter kom det en leilighet til i samme gate.'})}},
-  P:{hvem:'halvard',t:'Måka eier leiligheten din, og har sendt deg til generalforsamlingen med fullmakt. Balkonger til alle for '+kr(3000000)+', på felles lån. Leilighetene er tretti. «Du tar vår del over husleia,» står det på lappen.',
-    a:{t:'Stem ja',gjor:()=>({kr:-Math.round(F.terminbelop(100000,F.mndFraNominell(SATSER.boliglaansrente),360))*MND_PER_OPPDRAG,liv:9,sier:'Delen til leiligheten er '+kr(100000)+' i fellesgjeld, rundt '+
-      kr(Math.round(F.terminbelop(100000,F.mndFraNominell(SATSER.boliglaansrente),360)/10)*10)+' mer i måneden. Du drikker kaffe ute i april. Begge deler er sant.'})},
-    b:{t:'Stem nei',gjor:()=>({liv:-2,sier:'Forslaget falt med én stemme. Halvard hilser ikke i trappa på en stund. Felleskostnadene står stille.'})}}
+      sier:(t>0?'Den kom opp igjen før du var tilbake. Det kostet deg '+kr(t)+'. ':'Du hadde ingen fond å selge, og det var flaks. ')+'Å selge er lett. Det er å komme inn igjen som er dyrt.',
+      ellers:t>0?'Børsen hadde kommet opp igjen før du var tilbake, og det hadde kostet deg '+kr(t)+'.':'Du hadde ikke hatt noe å selge, men sovet like dårlig som Nils.'}; }},
+    b:{t:'Jeg legger på røret',gjor:()=>({liv:4,merke:'kald',sier:'Du gjorde ingenting, og det var alt som skulle til. Nils ringte tre ganger til.',
+      ellers:'Du hadde gjort ingenting, og det var alt som skulle til.'})}},
+  K:{klok:null,hvem:'amina',t:'Skattemeldingen er nesten ferdig utfylt. «Et fradrag på '+kr(9000)+' mangler,» sier Amina. Kvitteringene ligger i en skoeske. Du har førti skoesker, og én fri lørdag.',
+    a:{t:'Grav i eskene',gjor:()=>({kr:Math.round(9000*SATSER.alminnelig),liv:-5,sier:'Du fant dem i eske trettiåtte. '+kr(9000)+' i fradrag er <b>'+kr(9000*SATSER.alminnelig)+'</b> i lavere skatt. Et fradrag er verdt '+
+      pst0(SATSER.alminnelig)+' av beløpet, ikke hele.',
+      ellers:'Du hadde brukt lørdagen på førti skoesker, og fått '+kr(9000*SATSER.alminnelig)+' i lavere skatt.'})},
+    b:{t:'Ta lørdagen fri',gjor:()=>({liv:3,sier:'Lørdagen kostet deg '+kr(9000*SATSER.alminnelig)+', altså '+pst0(SATSER.alminnelig)+' av fradraget. Amina har ingen mening om det. Hun har et skjema om det.',
+      ellers:'Du hadde hatt fri, og latt '+kr(9000*SATSER.alminnelig)+' ligge i en skoeske.'})}},
+  L:{klok:null,hvem:'bente',t:'Du skal på visning. En egen takstmann koster '+kr(4500)+'. Tilstandsrapporten er gratis og på 64 sider. «Den er spennende,» sier Bente. «Jeg har ikke lest den.»',
+    a:{t:'Ta med takstmannen',gjor:()=>({kr:-4500,liv:4,sier:'Han banket på alle veggene og fant ingenting. Det var det du betalte for å få vite. Er det egenkapitalen som binder, er '+kr(4500)+' mindre også <b>'+kr(4500/SATSER.egenkapital)+'</b> mindre leilighet.',
+      ellers:'Han hadde banket på alle veggene, funnet ingenting, og sendt en regning på '+kr(4500)+'.'})},
+    b:{t:'Les rapporten selv',gjor:()=>({liv:-4,sier:'Du leste til halv to. Nå vet du mer om fuktsperrer enn du ville. Badet er gammelt, og det står på side 41. Bente ble helt stille da du sa sidetallet.',
+      ellers:'Du hadde beholdt '+kr(4500)+', lest til halv to, og drømt om fuktsperrer.'})}},
+  M:{klok:'a',hvem:'odd',t:'SMS: «Pakken din holdes igjen. Betal '+kr(29)+' i toll innen kl. 18: hent-pakken.example»',
+    a:{t:'Slett, og sjekk i appen',gjor:()=>({liv:3,merke:'nei',sier:'Hastverk, et lite beløp og en rar adresse. Odd setter den inn i permen som nummer femten.',
+      ellers:'Du hadde slettet den, og funnet ut i appen at det ikke var noen pakke.'})},
+    b:{t:'Det er bare 29 kroner',gjor:()=>({kr:-2400,liv:-9,sier:'Det var ikke de 29 kronene de var ute etter. Det var kortnummeret. Banken stoppet kortet, men '+kr(2400)+' og en hel kveld var borte.',
+      ellers:'De hadde tatt '+kr(2400)+' før banken stoppet kortet, for det var kortnummeret de ville ha.'})}},
+  O:{klok:'b',hvem:'bjarne',t:'Ny leilighet, ny budrunde. Bente hvisker: «'+kr(20000)+' til, så er den din.» Det er '+kr(20000)+' over grensen din.',
+    a:{t:'Det er jo bare 20 000',gjor:()=>({kr:-20000,liv:-3,sier:'Du vant budrunden, men banken sa nei. Et bud er bindende. Leiligheten ble solgt på nytt for '+kr(20000)+' mindre, og den forskjellen måtte du dekke. Grensen var ikke en følelse. Den var et regnestykke.',
+      ellers:'Du hadde vunnet, banken hadde sagt nei, og du måtte dekket '+kr(20000)+' da leiligheten ble solgt på nytt.'})},
+    b:{t:'Jeg er ute',gjor:()=>({liv:2,sier:'Bjarne vant. Du sov godt. Uka etter kom det en leilighet til i samme gate.',
+      ellers:'Bjarne hadde vunnet, og du hadde sovet godt.'})}},
+  P:{klok:null,hvem:'halvard',t:'Måka eier leiligheten din, og har sendt deg til generalforsamlingen med fullmakt. Balkonger til alle for '+kr(3000000)+', på felles lån. Leilighetene er tretti. «Du tar vår del over husleia,» står det på lappen.',
+    a:{t:'Stem ja',gjor:()=>({kr:-Math.round(livFelles())*MND_PER_OPPDRAG,liv:9,sier:'Delen til leiligheten er '+kr(100000)+' i fellesgjeld, rundt '+
+      kr(Math.round(livFelles()/10)*10)+' mer i måneden. Du drikker kaffe ute i april. Begge deler er sant.',
+      ellers:'Du hadde fått balkong, og rundt '+kr(Math.round(livFelles()/10)*10)+' mer å betale i måneden.'})},
+    b:{t:'Stem nei',gjor:()=>({liv:-2,sier:'Forslaget falt med én stemme. Halvard hilser ikke i trappa på en stund. Felleskostnadene står stille.',
+      ellers:'Forslaget hadde falt med én stemme, og Halvard hadde sluttet å hilse i trappa.'})}}
 };
+// Utfører et utfall fra gjor(). Bare her endrer et valg på noe.
+function livUtfor(r){
+  if (r.kr>0) kontanter+=r.kr; else if (r.kr<0) betal(-r.kr);
+  if (r.gjeld) gjeld+=r.gjeld;
+  if (r.lonn) bruttoAar+=r.lonn;
+  girTrivsel(r.liv||0); if (r.xp) girXp(r.xp,true); if (r.merke) girMerke(r.merke);
+}
+const livPiller=r=>[r.kr&&endring(r.kr,'💰'), r.gjeld&&endring(-r.gjeld,'⛓'), r.lonn&&endring(r.lonn,'💼')+' i året', r.liv&&endring(r.liv,'♥')].filter(Boolean).join(' ');
+// «Hva om jeg hadde valgt det andre?» x er svaret som ikke ble valgt, r er utfallet, regnet ut før valget ble gjort.
+function livAndre(x,r){
+  const ut=U.el('div','valgandre'), b=U.knapp('Hva om jeg hadde valgt det andre?',()=>{
+    ut.innerHTML=''; const d=U.el('div','valgandresvar','<b>«'+livTekst(x.t)+'»</b> <span>'+(r.kr||r.gjeld||r.lonn?'':'<span class="pill">0 kr</span> ')+livPiller(r)+'</span><p>'+(r.ellers||r.sier)+'</p>');
+    d.tabIndex=-1; ut.appendChild(d); d.focus({preventScroll:true}); visNytt(ut); },'sek');
+  ut.appendChild(b); return ut;
+}
+
+// =====================================================================
+//  BYEN SPØR IGJEN — et kort spørsmål fra et gammelt oppdrag, med nye tall. Alt her har prefikset vg.
+//  To oppdrag etter at noe er løst, kan en figur stoppe deg når du går forbi. Høyst ett spørsmål per kvartal, aldri en straff, og
+//  «Ikke nå» koster ingenting. Tilstanden ligger i `stat.vg`: q = {id:{n,neste}}, kv = siste kvartal noen spurte, m = forsøk på oppdrag M.
+//  Nytt oppdrag? Legg til VG_SPOR.Q={hvem,start,ros:[…],lag:r=>({t,svar:[[tekst,verdi,feilen],…],regn,tall})}. Første svar er det riktige;
+//  rekkefølgen på skjermen kommer fra frøet. `tall` er det spørsmålet er laget av, så en sjekk kan regne svaret ut på sin egen måte.
+// =====================================================================
+const VG_XP=25;
+const vgAv=(r,l)=>l[Math.floor(r()*l.length)], vgRund=(x,n)=>Math.round(x/n)*n;
+const vgStokk=(r,l)=>{ const a=l.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const VG_SPOR={
+  A:{hvem:'solveig',start:'Solveig hopper fram bak en ledig stilling.',ros:['Solveig stempler deg på begge hender. «Godkjent. Ikke vask dem før jul.»','«Riktig,» sier kaktusen. Solveig later som det var henne.'],
+    lag:r=>{ const lonn=vgAv(r,[450000,500000,550000,600000,800000,850000]), mer=vgAv(r,[1000,2000,3000,5000]), m=F.marginalskatt(lonn), s=F.lonnsskatt(lonn).snittsats, ut=x=>kr(vgRund(x,10));
+      return {tall:{lonn,mer},t:'Du tjener '+kr(lonn)+'. Snittskatten er '+pst1(s)+' og marginalskatten '+pst1(m)+'. Lønna går opp '+kr(mer)+' i måneden. Hvor mye får du utbetalt av det?',
+        svar:[[ut(mer*(1-m)),vgRund(mer*(1-m),10)],[ut(mer*(1-s)),vgRund(mer*(1-s),10),'Du brukte snittet. Det gjelder hele lønna, ikke de siste kronene.'],[ut(mer*m),vgRund(mer*m,10),'Det er skatten. Du får resten.']],
+        regn:kr(mer)+' minus '+pst1(m)+' er '+ut(mer*(1-m))+'.'}; }},
+  B:{hvem:'halvard',start:'Halvard har satt av førti sekunder til deg.',ros:['Halvard smiler, og må låne av morgendagens.','«Riktig.» Halvard gir deg en ert. Den har navnelapp.'],
+    lag:r=>{ const n=vgAv(r,[28000,30000,32000,34000,36000]), p=vgAv(r,[.1,.15,.2]), f=vgAv(r,[15000,17000,19000]);
+      return {tall:{n,p,f},t:'Du får '+kr(n)+' utbetalt og sparer '+pst0(p)+' av det <b>først</b>. De faste utgiftene er '+kr(f)+'. Hva har du igjen å leve for?',
+        svar:[[kr(n*(1-p)-f),n*(1-p)-f],[kr(n-f),n-f,'Du glemte sparingen. Den går først.'],[kr((n-f)*(1-p)),(n-f)*(1-p),'Du sparte av det som var igjen. Først er før regningene.']],
+        regn:kr(n)+' minus '+kr(n*p)+' i sparing og '+kr(f)+' i regninger er '+kr(n*(1-p)-f)+'.'}; }},
+  C:{hvem:'gro',start:'Gro stikker hodet ut av hvelvet.',ros:['Fra hvelvet høres det klapping. Med klør.','«Riktig,» hvisker Gro. «Likviditet la til et halvt nikk.»'],
+    lag:r=>{ const u=vgAv(r,[16000,18000,20000,22000,24000]), b=vgAv(r,[10000,15000,25000,30000]);
+      return {tall:{u,b},t:'Faste utgifter er '+kr(u)+' i måneden, og du har '+kr(b)+' på sparekonto. Hvor mye mangler på en buffer for tre måneder?',
+        svar:[[kr(3*u-b),3*u-b],[kr(3*u),3*u,'Det er hele bufferen. Du har noe fra før.'],[kr(2*u-b),2*u-b,'Det holder til to måneder.']],
+        regn:'3 × '+kr(u)+' er '+kr(3*u)+', minus '+kr(b)+' er '+kr(3*u-b)+'.'}; }},
+  D:{hvem:'vera',start:'Vera stiller seg midt i veien med en sparegris.',ros:['Vera hvisker svaret til grisen. Grisen visste det.','«Det sa jeg til læreren min også,» sier Vera. «Nå er det jeg som har timen.»'],
+    lag:r=>{ const x=vgAv(r,[10000,20000,50000]), p=vgAv(r,[.05,.06,.07,.08]), n=vgAv(r,[20,30,40]), ut=y=>'Rundt '+kr(vgRund(y,1000));
+      return {tall:{x,p,n},t:'«Jeg setter inn '+kr(x)+' én gang og får '+pst0(p)+' i året i '+n+' år. Rentene får stå. Hvor mye blir det?»',
+        svar:[[ut(F.sluttverdi(x,p,n)),vgRund(F.sluttverdi(x,p,n),1000)],[ut(x*(1+p*n)),vgRund(x*(1+p*n),1000),'Det er '+pst0(p)+' av det første beløpet hvert år. Men rentene får renter de også.'],[ut(x*(1+p)),vgRund(x*(1+p),1000),'Det er bare det første året.']],
+        regn:'Uten renters rente blir det '+kr(vgRund(x*(1+p*n),1000))+'. Riktig svar må være mer: rundt '+kr(vgRund(F.sluttverdi(x,p,n),1000))+'.'}; }},
+  E:{hvem:'rolf',start:'Rolf kommer ut av en busk med tre skjemaer.',ros:['Rolf gråter litt. Bananen ringer, men han tar den ikke.','«Riktig, dessverre,» sier Rolf og går baklengs inn i busken.'],
+    lag:r=>{ const [a,b,c]=vgStokk(r,['Sofalånet','Kanolånet','Grillånet','Ferielånet','Trampolinelånet']), h=vgAv(r,[.18,.2,.22,.24]), m=vgAv(r,[.09,.11,.13]), l=vgAv(r,[.05,.06,.07]),
+        bh=vgAv(r,[30000,40000,50000]), bm=vgAv(r,[8000,12000,15000]), bl=vgAv(r,[150000,180000,240000]), ut=(n,x,s)=>n+': '+kr(x)+' til '+pst0(s);
+      return {tall:{laan:[[a,bh,h],[b,bl,l],[c,bm,m]]},t:'Du betaler minstebeløpet på tre lån, og har '+kr(1000)+' til overs. Hvilket lån bør få dem?',
+        svar:[[ut(a,bh,h),a],[ut(b,bl,l),b,'Det er størst, men billigst. Størrelsen avgjør ikke, renta gjør det.'],[ut(c,bm,m),c,'Det er minst, så det føles godt. Men kronene sparer mindre der.']],
+        regn:kr(1000)+' mindre i gjeld sparer '+kr(1000*h)+' i året på '+a.toLowerCase()+', og bare '+kr(1000*l)+' på det billigste.'}; }},
+  F:{hvem:'ingrid',start:'Ingrid kommer ut med en halv kopp.',ros:['Ingrid heller i den andre halvparten. Den var din hele tiden.','«Riktig,» sier Ingrid. Skja er uenig, men skja har tapt før.'],
+    lag:r=>{ const k=vgAv(r,[.03,.04,.05]), d=vgAv(r,[-.02,-.015,-.01,.01,.015]), l=k+d, x=F.realrente(l,k), ut=(y,o)=>'Den gikk '+o+' '+pst1(Math.abs(y));
+      return {tall:{l,k},t:'Lønna steg '+pst1(l)+'. Prisene steg '+pst1(k)+'. Hva skjedde med det lønna kan kjøpe?',
+        svar:[[ut(x,x<0?'ned':'opp'),Math.round(x*1000)],[ut(l,'opp'),Math.round(l*1000),'Det er kronene. Prisene steg også.'],[ut(k,'ned'),-Math.round(k*1000),'Det gjelder bare hvis lønna står stille.']],
+        regn:'Med '+pst1(l)+' mer i lønn og '+pst1(k)+' høyere priser går kjøpekraften '+(x<0?'ned':'opp')+' rundt '+pst1(Math.abs(x))+'.'}; }},
+  G:{hvem:'tobias',start:'Tobias ser opp fra åtte skjermer på én gang.',ros:['Tobias tegner svaret ditt som en graf. Den smiler.','«Riktig!» Tobias ringer i en bjelle. Tre meglere selger hver sin sko.'],
+    lag:r=>{ const [hva,mnd]=vgAv(r,[['Depositumet skal betales om ti måneder',10],['Flyttebilen skal betales om et halvt år',6],['Bryllupet er om et år',12],['Du skal bruke pengene som pensjonist, om 25 år',300],['Pengene er til et barnebarn, om 20 år',240]]), kort=mnd<=12;
+      const konto=['På sparekonto','konto','Pengene får stå lenge nok til å tåle fall. På konto kan prisene spise det meste av renta.'], fond=['I et globalt indeksfond','fond','Et aksjefond kan falle, og du har ikke tid til å vente på at det kommer opp igjen.'], en=['I én aksje du har god følelse for','aksje','Ett selskap kan gå til null, og følelsen din vet ikke når.'];
+      return {tall:{mnd},t:hva+'. Hvor bør pengene stå?',
+        svar:kort?[konto,fond,en]:[fond,konto,en],
+        get regn(){ return 'I spillets modell ligger et aksjefond lavere i kroner etter '+(kort?mnd+' måneder':mnd/12+' år')+' i omtrent '+nf0.format(100*fallSjanse(mnd))+' av 100 tilfeller.'; }}; }},
+  H:{hvem:'aakre',start:'Fru Åkre stopper deg med en strikkepinne.',ros:['Fru Åkre strikker svaret inn i genseren. Det blir på ryggen.','«Riktig, vesla.» Hun deler én karamell i femti.'],
+    lag:r=>{ const n=vgAv(r,[50,100,200,500]), x=vgAv(r,[20000,40000,50000,80000,100000]);
+      return {tall:{n,x},t:'Du har '+kr(x)+' i et fond som eier like mye i '+n+' selskaper. Ett av dem går konkurs. Hvor mye taper du på det?',
+        svar:[[kr(x/n),x/n],['Ingenting',0,'Fondet eide jo selskapet. Tapet er lite, men det er der.'],[kr(x),x,'Det hadde skjedd om du bare eide det ene.']],
+        regn:kr(x)+' delt på '+n+' er '+kr(x/n)+'.'}; }},
+  I:{hvem:'kjell',start:'«Hysj,» sier Kjell, før du har sagt noe.',ros:['Kjell klapper uten lyd. Det er den høyeste æren.','«Riktig,» hvisker Kjell. En bok i hylle fire rødmer.'],
+    lag:r=>{ const a=vgAv(r,[.002,.003,.004]), b=vgAv(r,[.01,.013,.015,.018]), x=vgAv(r,[100000,200000,300000,400000]);
+      return {tall:{a,b,x},t:'Du har '+kr(x)+' i et fond som tar '+pst1(b)+' i året. Et like bredt fond tar '+pst1(a)+'. Hvor mye sparer du det første året på å bytte?',
+        svar:[[kr(x*(b-a)),Math.round(x*(b-a))],[kr(x*b),Math.round(x*b),'Det er hele gebyret i det dyre. Det billige koster også litt.'],[kr(x*a),Math.round(x*a),'Det er det du fortsatt må betale.']],
+        regn:pst1(b)+' minus '+pst1(a)+' er '+miniPp(b-a)+', og av '+kr(x)+' er det '+kr(x*(b-a))+'.'}; }},
+  J:{hvem:'nils',start:'«DET FALLER!» roper Nils. Det var en kongle.',ros:['«Så det går BRA?» Nils må sette seg. Det er han ikke vant til.','Nils skriver svaret på hånda. Det står «ikke selg» der fra før, tre ganger.'],
+    lag:r=>{ const f=vgAv(r,[.1,.2,.25,.3,.4]), o=F.hentInn(f);
+      return {tall:{f},t:'Fondet falt '+pst0(f)+'. Hvor mye må det stige for å være tilbake der det var?',
+        svar:[['Rundt '+pst0(o),Math.round(o*100)],['Rundt '+pst0(f),Math.round(f*100),'Det skal stige fra et lavere tall, så samme prosent er ikke nok.'],['Rundt '+pst0(1-f),Math.round((1-f)*100),'Det er det du har igjen.']],
+        regn:'Av '+kr(100)+' er '+kr(100*(1-f))+' igjen. De '+kr(100*f)+' som mangler, er '+pst0(o)+' av det.'}; }},
+  K:{hvem:'amina',start:'Amina har et skjema til deg. Det er et spørsmål.',ros:['Amina arkiverer svaret under «Glede». Mappa var tom.','«Riktig,» sier Amina og gir deg en kvittering på samtalen.'],
+    lag:r=>{ const x=vgAv(r,[2000,3000,4000,6000,8000,12000]), s=SATSER.alminnelig;
+      return {tall:{x},t:'Du finner et glemt fradrag på '+kr(x)+' i alminnelig inntekt. Satsen er '+pst0(s)+'. Hvor mye mindre skatt blir det?',
+        svar:[[kr(x*s),Math.round(x*s)],[kr(x),x,'Et fradrag trekkes fra inntekten, ikke fra skatten.'],[kr(x*(1-s)),Math.round(x*(1-s)),'Det er resten. Du sparer bare satsen.']],
+        regn:pst0(s)+' av '+kr(x)+' er '+kr(x*s)+'.'}; }},
+  L:{hvem:'bente',start:'Bente måler deg med øynene. «Romslig,» sier hun.',ros:['«Riktig,» sier Bente. «Jeg kunne solgt deg med utsikt.»','Bente skriver det i prospektet: «Kjøper kan regne. Må ses.»'],
+    lag:r=>{ const x=vgAv(r,[2000000,2400000,3000000,3600000]), d=vgAv(r,[.0025,.005,.01]), m=F.netterente(x*d)/12;
+      return {tall:{x,d},t:'Lånet er på '+kr(x)+', og renta går opp '+miniPp(d)+'. Rentefradraget er '+pst0(SATSER.rentefradrag)+'. Hvor mye mer betaler du i <b>måneden</b>, etter fradraget?',
+        svar:[['Rundt '+kr(vgRund(m,10)),vgRund(m,10)],['Rundt '+kr(vgRund(m*12,10)),vgRund(m*12,10),'Det er i året. Del på tolv.'],['Rundt '+kr(vgRund(m/10,10)),vgRund(m/10,10),'En null for lite. Bente liker den feilen.']],
+        regn:miniPst(d)+' av lånet er '+kr(x*d)+' i året. Minus '+pst0(SATSER.rentefradrag)+' og delt på tolv er det rundt '+kr(vgRund(m,10))+'.'}; }},
+  M:{hvem:'odd',start:'Odd lyser på deg med lommelykt. Det er dag.',ros:['Odd arresterer telefonen din, for sikkerhets skyld. Du får den tilbake.','«Riktig,» sier Odd og hilser. Hånda treffer lykta. Den slukner.'],
+    lag:r=>{ const i=Math.floor(r()*4), b=vgAv(r,[4900,12500,18700,32000]);
+      return Object.assign({tall:{i,b}},[
+        {t:'Telefonen ringer. «Dette er banken. Kontoen din tømmes nå. Flytt '+kr(b)+' til en trygg konto.» Hva gjør du?',
+          svar:[['Legger på og ringer banken selv','ring'],['Flytter pengene. Det haster jo','betal','Hastverket er selve svindelen.'],['Ber om et nummer å ringe tilbake på','spor','Da får du et nummer til den samme personen.']],regn:'Banken ber deg aldri flytte penger for å sikre dem. Finn nummeret selv.'},
+        {t:'SMS fra et ukjent nummer: «Hei, det er meg. Har fått ny mobil. Kan du betale en regning på '+kr(b)+' for meg?» Hva gjør du?',
+          svar:[['Ringer det gamle nummeret','ring'],['Svarer og spør om det virkelig er dem','spor','Svindleren svarer ja.'],['Betaler halvparten først','betal','Da har du tapt halvparten.']],regn:'Sjekk med noen du kjenner på en måte svindleren ikke styrer.'},
+        {t:'Snekkeren sender faktura på '+kr(b)+'. «NB: Vi har fått nytt kontonummer.» Hva gjør du?',
+          svar:[['Ringer snekkeren på nummeret du hadde fra før','ring'],['Betaler. Beløpet stemmer jo','betal','Beløpet kan stemme fordi noen har lest e-posten.'],['Svarer på e-posten og spør','spor','Er e-posten kapret, er det svindleren som svarer.']],regn:'Nytt kontonummer sjekkes på telefon, med et nummer du har fra før.'},
+        {t:'«Sett inn '+kr(b)+'. Vi garanterer '+pst0(.1)+' i måneden,» står det i en melding. Hva gjør du?',
+          svar:[['Lar være. Ingen kan garantere det','ring'],['Prøver med et lite beløp','betal','Det lille beløpet ser ut til å vokse. Det er slik de får det store.'],['Ber om garantien skriftlig','spor','De skriver hva som helst. Papiret er like falskt.']],regn:'Garantert høy avkastning finnes ikke. Finanstilsynets register viser hvem som har lov til å tilby investeringer.'}][i]); }},
+  N:{hvem:'signe',start:'Signe tar seg god tid til å stoppe deg.',ros:['«Riktig,» sier Signe. «Jeg skal huske det i førti år.»','Signe gir deg en lue: «Til deg selv, senere.» Den er allerede slitt.'],
+    lag:r=>{ const x=vgAv(r,[500000,1000000,2000000,3000000]), n=vgAv(r,[20,25,30,35]), k=SATSER.inflasjonsmaal, v=F.kjopekraft(x,k,n), ut=y=>'Omtrent det '+kr(vgRund(y,10000))+' gjør i dag';
+      return {tall:{x,n,k},t:'Du har '+kr(x)+' om '+n+' år. Prisene stiger '+pst0(k)+' i året. Hva kan pengene kjøpe da?',
+        svar:[[ut(v),vgRund(v,10000)],['Det samme som '+kr(x)+' gjør i dag',x,'Kronene er like mange, men alt koster mer.'],[ut(x*(1-k*n)),vgRund(x*(1-k*n),10000),'Du ganget prosenten med årene. Fallet flater ut, fordi det regnes av stadig mindre.']],
+        regn:'Prisene blir '+miniTall(vgRund(F.prisFram(1,k,n),.01))+' ganger så høye. '+kr(x)+' delt på det er rundt '+kr(vgRund(v,10000))+'.'}; }},
+  O:{hvem:'bjarne',start:'Bjarne byr på oppmerksomheten din. Han får den.',ros:['«JEG BYR OVER!» sier Bjarne. På svaret ditt. Han får det ikke.','Bjarne skriver «grense» på en lapp og byr på lappen.'],
+    lag:r=>{ const L=vgAv(r,[2500000,3000000,3500000,4000000]), E=vgRund(L*vgAv(r,[.16,.18,.2]),10000), b=Math.floor(F.maksBud(L,E,true).bud/1e4)*1e4;
+      return {tall:{L,E},t:'Lånet er '+kr(L)+' og egenkapitalen '+kr(E)+'. Dokumentavgiften er '+pst1(SATSER.dokumentavgift)+' av prisen og kommer på toppen. Hvor høyt kan du by på en selveier?',
+        svar:[['Rundt '+kr(b),b],[kr(L+E),L+E,'Da er det ingenting igjen til avgiften.'],[kr(L),L,'Det er bare lånet. Det meste av egenkapitalen kan brukes.']],
+        regn:'Du har '+kr(L+E)+' til sammen. Avgift og tinglysing tar rundt '+kr(vgRund(L+E-b,10000))+', så rundt '+kr(b)+' er taket.'}; }},
+  P:{hvem:'halvard',start:'Halvard står i trappa med en lapp fra måka.',ros:['«Riktig.» Måka stempler lappen med foten.','Halvard hilser i trappa. Det er ført som ekstraordinær utgift.'],
+    lag:r=>{ const p=vgAv(r,[2200000,2500000,2800000,3100000]), g=vgAv(r,[500000,700000,900000,1200000]), d=vgAv(r,[-300000,-200000,-100000,100000,200000,300000]), s=p+g-d, S=['Selveieren','selv'], B=['Borettslaget','bor'], ut=(h,x)=>h[0]+', med '+kr(x);
+      return {tall:{p,g,s},t:'Borettslaget: '+kr(p)+' pluss '+kr(g)+' i fellesgjeld. Selveieren ved siden av: '+kr(s)+'. Se bort fra avgiftene. Hvilken er billigst?',
+        svar:[[ut(d>0?S:B,Math.abs(d)),(d>0?'selv':'bor')+Math.abs(d)],[ut(B,s-p),'bor'+(s-p),'Du glemte fellesgjelden. Den er din del av lånet.'],['De koster det samme','likt','Legg sammen pris og fellesgjeld, og sammenlign så.']],
+        regn:kr(p)+' pluss '+kr(g)+' er '+kr(p+g)+', mot '+kr(s)+'.'}; }}
+};
+// Leser stat.vg på en måte som tåler gamle og ødelagte lagringer.
+function vgS(){
+  const o=x=>x && typeof x==='object' && !Array.isArray(x) ? x : {}, v=o(stat.vg), q=o(v.q), n=x=>Number.isFinite(x) ? Math.max(0,Math.floor(x)) : 0, ut={q:{},kv:Number.isFinite(v.kv)?v.kv:-1,m:n(v.m)};
+  Object.keys(VG_SPOR).forEach(id=>{ if (Object.prototype.hasOwnProperty.call(q,id)){ const x=o(q[id]); ut.q[id]={n:n(x.n),neste:n(x.neste)}; } });
+  return ut;
+}
+const vgKv=()=>Math.floor(mnd/MND_PER_OPPDRAG);
+// Spørsmål nummer nr for oppdraget: samme nummer gir alltid samme tall og samme rekkefølge.
+function vgLag(id,nr){
+  const r=lagRnd(id.charCodeAt(0)*7919+nr*104729+17), q=VG_SPOR[id].lag(r);
+  const svar=vgStokk(r,q.svar.map((s,i)=>({t:s[0],v:s[1],ok:i===0,f:s[2]||''})));
+  return {id,nr,t:q.t,svar,tall:q.tall,get regn(){ return q.regn; }};
+}
+function vgKlar(id){                // har det gått to oppdrag, og er det tid for det igjen?
+  if (!gjort(id) || !VG_SPOR[id]) return false;
+  const l=[...lostGjort], q=vgS().q[id];
+  return (l.length-1-l.indexOf(id)>=2 || alleGjort()) && (!q || vgKv()>=q.neste);
+}
+// Den som spør, er en figur du går forbi, og som ikke har noe annet å si deg først.
+function vgStopper(){
+  if (LAERER || !livPaa || mnd<MND_PER_OPPDRAG || KJ.paa || bEl.classList.contains('vis') || oppdrag(stat.ubesvart) || skyldig().length || vunnet) return null;
+  if (vgS().kv===vgKv()) return null;
+  for (const p of FOLK){ if (p.skjul || dist(sp.x,sp.y,p.x0,p.y0)>=60) continue;
+    if (OPPDRAG.some(o=>o.figur===p.id && !gjort(o.id) && laastOpp(o)) || EV_SMAA.some(q=>{ const s=evStegNaa(q); return s && s.folk===p.id; })) return null;
+    const s=vgS().q, id=Object.keys(VG_SPOR).filter(i=>VG_SPOR[i].hvem===p.id && vgKlar(i)).sort((a,b)=>(s[a]?s[a].n:0)-(s[b]?s[b].n:0))[0];
+    return id ? {p,id} : null; }
+  return null;
+}
+let vgTid=0;
+function vgOppdater(dt){ vgTid+=dt; if (vgTid<.25) return; vgTid=0; const s=vgStopper(); if (s) vgSpor(s.p,s.id); }
+function vgSpor(p,id){
+  const S=vgS(), nr=S.q[id]?S.q[id].n:0, q=vgLag(id,nr), def=VG_SPOR[id];
+  S.kv=vgKv(); stat.vg=S; lagre();                                    // ett spørsmål per kvartal, også når du sier nei
+  const svart=x=>{ const T=vgS(); T.q[id]={n:nr+1,neste:vgKv()+(x.ok?2+2*Math.min(nr,3):1)}; stat.vg=T;     // riktig svar: lenger til neste gang
+    if (x.ok) girXp(VG_XP); lagre(); sfx(x.ok?'riktig':'klikk');
+    snakk(p.navn,p.f,[x.ok ? '<b>Riktig.</b> +'+VG_XP+' XP. '+def.ros[nr%def.ros.length] : '<b>Ikke helt.</b> '+x.f+' '+q.regn]); };
+  snakk(p.navn,p.f,[def.start+'<br><b>'+q.t+'</b>'],null,q.svar.map(x=>({t:x.t,f:()=>svart(x)})).concat({t:'Ikke nå',f:()=>{}}));
+  visNesteLinje();                                                    // svarene kommer med en gang, så det tar ett trykk
+}
+
+// --- kort som verktøy: ett kunnskapskort per oppdrag, som hint inne i oppdraget. `r` er regelen, aldri tallet.
+// skjul: kortteksten ligger så nær fasiten at bare regelen vises. Et nytt oppdrag trenger én linje her.
+const VG_KORT={
+  A:{n:5,skjul:true,r:'Den neste tusenlappen treffer bare de øverste satsene. Snittet av hele lønna gjelder ikke for den.'},
+  B:{n:2,r:'Bestem sparingen først. Velg så det som gir mest for pengene, til resten er brukt.'},
+  C:{n:4,skjul:true,r:'Tell månedene uten lønn, og legg til litt for uhell. Det som står på konto utover det, gjør ingen nytte der.'},
+  D:{n:6,r:'Se på hvor mange år hver krone får stå, før du ser på hvor mange kroner det er.'},
+  E:{n:7,r:'Spør hva hver krone i gjeld koster i året. Ikke hvor stort lånet er.'},
+  F:{n:26,r:'Regn om til det pengene kan kjøpe, før du bestemmer deg for hva som er trygt.'},
+  G:{n:31,r:'Avkastningen er et snitt over veldig mange år. Har du få av dem, får du kanskje ikke snittet.'},
+  H:{n:34,r:'Spør hva som skjer med deg hvis ett av stedene får et dårlig år.'},
+  I:{n:33,r:'Gebyret tas av hele summen, hvert år. Derfor vokser det fortere jo lenger du ser.'},
+  J:{n:35,r:'Spør hva du mister hvis du står utenfor den dagen det snur.'},
+  K:{n:18,r:'Spør først når pengene skal brukes, og så hva som skal ligge på kontoen.'},
+  L:{n:12,r:'Regn ut alle takene før du velger. Det laveste gjelder.'},
+  M:{n:39,r:'Se etter hva du blir bedt om å gjøre, og hvor fort. Pen norsk beviser ingenting.'},
+  N:{n:24,r:'Det du gjør først, får virke lengst.'},
+  O:{n:13,r:'Avgiften kommer på toppen av budet, og den må du betale med dine egne penger.'},
+  P:{n:14,r:'Legg sammen før du sammenligner.'}
+};
+const VG_STED={start:'i Startgata',bank:'i Bankgata',bolig:'på Boligfeltet',skatt:'i Skattekvartalet',pensjon:'på Pensjonshøyden',torg:'på Rentetorget',bors:'på Børstorget',bakgata:'i Bakgata'};
+function vgSted(kt){
+  const s=sonenPaa(kt.x,kt.y), b=BYGG.map(b=>[dist(kt.x,kt.y,b.x+b.w/2,b.y+b.h/2),b]).sort((x,y)=>x[0]-y[0])[0][1];
+  return (s?VG_STED[s.id]+', ':'')+'nær '+b.navn;
+}
+function vgKortHint(id){            // kalles fra aapneMinispill
+  const d=Object.prototype.hasOwnProperty.call(VG_KORT,id) && VG_KORT[id], etter=innerEl.querySelector('.mlead'); if (!d || !etter) return;
+  const kt=KORT.find(k=>k.n===d.n), ut=U.el('div','vgkort');
+  if (!LAERER && !funnetKort.has('k'+kt.n)) ut.innerHTML='▤ Et kunnskapskort '+vgSted(kt)+', gir et hint her.';
+  else { const b=U.el('button',null,'▤ Du har kortet «'+kt.t+'»'), t=U.el('div','vgkorttekst',(d.skjul?'':'<p>'+kt.s+'</p>')+'<p><b>'+d.r+'</b></p>'); t.hidden=true; b.setAttribute('aria-expanded','false');
+    b.onclick=()=>{ sfx('klikk'); t.hidden=!t.hidden; b.setAttribute('aria-expanded',String(!t.hidden)); }; ut.append(b,t); }
+  etter.after(ut);
+}
 // Sannsynligheten for at et aksjefond er lavere etter n måneder, talt i spillets egen modell.
 const fallSjanse=(()=>{ const mem={}; return n=>{ if (mem[n]!==undefined) return mem[n];
   const r=lagRnd(4711), mu=F.mndDrift(F.nominell(SATSER.realAksjer,SATSER.kpi),SATSER.volAksjer), sig=SATSER.volAksjer/Math.sqrt(12); let ned=0;
@@ -8661,15 +8948,15 @@ function visKvartal(){
       const f=U.fot(U.knapp(slutt?'Se livet ditt':'Videre',()=>{ lukkMinispill(); if (slutt) visSlutt(); })); f.classList.add('ferdig'); rest.appendChild(f); };
     if (!kort){ v.appendChild(rest); resten(); return; }
     const p=folk(kort.hvem), svar=U.el('div'), g=U.el('div','grid2');
-    const k=U.kort(null,U.el('div','snakker','<span class="prikk" style="background:'+p.f+'"></span><b>'+p.navn+'</b>'),U.el('div','mlead',kort.t),g,svar);
-    [['a',kort.a],['b',kort.b]].forEach(([bok,x])=>{ const b=U.el('button','valgkort'); b.dataset.liv=bok; b.innerHTML='<div class="vt">'+x.t+'</div>';
+    const k=U.kort(null,U.el('div','snakker','<span class="prikk" style="background:'+p.f+'"></span><b>'+p.navn+'</b>'),U.el('div','mlead',livTekst(kort.t)),g,svar);
+    [['a',kort.a],['b',kort.b]].forEach(([bok,x])=>{ const b=U.el('button','valgkort'); b.dataset.liv=bok; b.innerHTML='<div class="vt">'+livTekst(x.t)+'</div>';
       b.onclick=()=>{
+        const annen=bok==='a'?kort.b:kort.a, r=x.gjor(), r2=annen.gjor(), t=livTekst(x.t);      // begge utfall regnes ut før noe skjer
         [...g.children].forEach(y=>y.disabled=true); b.classList.add('valgt');
-        stat.ubesvart=null; const r=x.gjor(); if (r.kr>0) kontanter+=r.kr; else if (r.kr<0) betal(-r.kr);
-        girTrivsel(r.liv||0); if (r.xp) girXp(r.xp,true); if (r.merke) girMerke(r.merke);
-        stat.valg=Object.assign({},stat.valg,{[id]:bok}); if (r.kr<0 || r.gjeld) stat.dyrest=[dyrest(),{t:x.t,kr:r.gjeld||-r.kr}].filter(Boolean).sort((m,n)=>n.kr-m.kr)[0];
+        stat.ubesvart=null; livUtfor(r);
+        stat.valg=Object.assign({},stat.valg,{[id]:bok}); if (r.kr<0 || r.gjeld) stat.dyrest=[dyrest(),{t,kr:r.gjeld||-r.kr}].filter(Boolean).sort((m,n)=>n.kr-m.kr)[0];
         sfx(r.kr>0?'mynt':'klikk'); sjekkMerker(); lagre(); oppdaterHud();
-        svar.appendChild(U.el('div','tips livsvar','<div>'+(r.kr?endring(r.kr,'💰')+' ':'')+(r.gjeld?endring(-r.gjeld,'⛓')+' ':'')+(r.liv?endring(r.liv,'♥'):'')+'</div>'+r.sier));
+        svar.appendChild(U.el('div','tips livsvar','<div>'+livPiller(r)+'</div>'+r.sier)); svar.appendChild(livAndre(annen,r2));
         resten(); visNytt(svar);
       }; g.appendChild(b); });
     v.appendChild(k); v.appendChild(rest);
@@ -9661,7 +9948,7 @@ function oppdater(dt){
   lagreSnart(dt);
   oppdaterFest(dt);
   evOppdater(dt);
-  if (!stopp){ ventKvartal(dt); visMerker(dt);
+  if (!stopp){ ventKvartal(dt); if (!mAapen) vgOppdater(dt); visMerker(dt);
     merkeSjekk+=dt; if (merkeSjekk>2){ merkeSjekk=0; if (harJobb) sjekkMerker(); } }
 }
 let merkeSjekk=0;
@@ -9868,7 +10155,7 @@ window.RR={
   gaa(taster,sek){ const t={}; for (const k of taster) t[k]=tast[k], tast[k]=true; for (let i=0;i<sek*60;i++) oppdater(1/60); for (const k of taster) tast[k]=t[k]; return [sp.x,sp.y]; },      // samme kode som når noen holder tasten inne
   PROPS, PROPPRAT, TULL, UTSEENDE, biler, gjengere, arkFor, husFor, HUSTEGN, oppdaterTrafikk, TEMA, GATER, FORTAU, temaPaa, veiviser, naermeste, tingBoks, TING, GAAFORBI, STEMME, underlagPaa, HUSTULL, ROP, HONK, ETTER, oppdaterVei(){ vpTid=-9; },
   KJ, KJORETOY, KJORPRIS, KJORROP, KJORVIK, KJORODD, KJORTOMT, kjorFlytt, kjorVik, kjorVeipunkt, kjorInn, kjorUt, kjorHent, kjorVeksle, kjorTut, kjorButikk, kjorBilde, kjorVei, kjorAar, kjorRekord,
-  get temaId(){ return temaId; }, LIVET, NABOER, MERKER, tabell, visKvartal, visSlutt, delTekst, graahet, stjernerFor,
+  get temaId(){ return temaId; }, LIVET, VG_SPOR, VG_KORT, vgLag, vgS, vgKlar, vgStopper, vgSpor, fallSjanse, M_SVINDEL, M_EKTE, M_FAST, mTrekk, NABOER, MERKER, tabell, visKvartal, visSlutt, delTekst, graahet, stjernerFor,
   liv(paa){ livPaa=paa; },              // av i tester som måler noe annet enn livet i byen
   settStat(o){ Object.assign(stat,o); },
   get stat(){ return JSON.parse(JSON.stringify(stat)); },

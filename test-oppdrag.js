@@ -520,8 +520,9 @@ console.log('\n=== M — Svindelsjekken ===');
     parseInt(document.querySelector('#spillinner .kort h3').textContent.match(/AV (\d+)/)[1],10));
   console.log('    antall meldinger: '+antall);
   sant('M har fjorten meldinger', antall===14);
-  const svindelFasit=[];
+  const svindelFasit=[], tekst1=[]; const meld=()=>p.evaluate(()=>document.querySelector('#spillinner .kort').children[1].innerText);
   for (let i=0;i<antall;i++){
+    tekst1.push(await meld());
     await p.evaluate(()=>document.querySelector('#spillinner .valgkort[data-s="true"]').click());
     await p.waitForTimeout(80);
     const riktig=await p.evaluate(()=>
@@ -537,20 +538,30 @@ console.log('\n=== M — Svindelsjekken ===');
     !(await harSeier(p)) && antSvindel<12);
   sant('sluttteksten sier eksplisitt at blankogjetting ikke holder',
     /svindel» på alt gir/.test(await tekst(p)));
-  // så med fasiten: alle riktige
-  await apne(p,'M');
+  // Andre forsøk har andre meldinger. Fasiten hentes fra samlingen, for den er ikke den samme som sist.
+  await apne(p,'M'); const tekst2=[];
   for (let i=0;i<antall;i++){
-    await p.evaluate(s=>document.querySelector(
-      '#spillinner .valgkort[data-s="'+(s?'true':'false')+'"]').click(), svindelFasit[i]);
+    const m=await meld(); tekst2.push(m);
+    const svindel=await p.evaluate(m=>RR.M_SVINDEL.some(x=>m.replace(/\s+/g,' ').includes(x.t.replace(/\s+/g,' '))),m);
+    await p.evaluate(s=>document.querySelector('#spillinner .valgkort[data-s="'+s+'"]').click(), svindel);
     await p.waitForTimeout(70);
     if (i<antall-1) await klikkTekst(p,'Neste melding'); else await klikkTekst(p,'Se resultatet');
     await p.waitForTimeout(70);
   }
+  const like=tekst2.filter(m=>tekst1.includes(m)).length;
+  sant('et nytt forsøk har nye meldinger ('+like+' av 14 er de samme)', like<=2);
   const t=await tekst(p);
   sant('M gir seier med alle riktige', await harSeier(p));
   sant('M gir de fem kontrollspørsmålene', /DE FEM SPØRSMÅLENE/.test(t));
   sant('M oppgir svindeltall med kilde', /Finanstilsynets svindelstatistikk/.test(t));
   sant('M sier at det ikke er et tegn på dumhet', /ikke et tegn på dumhet/.test(t));
+  const M=await p.evaluate(()=>{ const trekk=[]; for (let n=0;n<40;n++) trekk.push(RR.mTrekk(n)); return {likt:JSON.stringify(RR.mTrekk(3))===JSON.stringify(RR.mTrekk(3)),trekk,sv:RR.M_SVINDEL,ek:RR.M_EKTE.length,fast:RR.M_FAST}; });
+  sant('samlingen har minst 24 meldinger ('+(M.sv.length+M.ek)+')', M.sv.length+M.ek>=24);
+  sant('samme forsøk gir samme utvalg', M.likt);
+  sant('hvert forsøk har ni svindelforsøk og fem ekte, uten dubletter', M.trekk.every(t=>t.length===14 && t.filter(m=>m.svindel).length===9 && new Set(t.map(m=>m.t)).size===14));
+  sant('de viktigste typene er alltid med', M.trekk.every(t=>M.fast.every(f=>t.some(m=>m.type===f))) && M.fast.includes('invest') && M.fast.includes('influenser'));
+  sant('alle meldingene kommer med etter noen forsøk', new Set(M.trekk.slice(0,13).flat().map(m=>m.t)).size===M.sv.length+M.ek);
+  sant('ingen ekte merkenavn i meldingene', !/klarna|vipps|dnb|nordnet|hinge|bankid|facebook|nbim|(?<!e-)posten|instagram|tiktok/i.test(JSON.stringify(M.trekk)));
   await ferdig(p);
   sant('M er registrert løst', (await p.evaluate(()=>RR.tilstand.gjort)).includes('M'));
 }
@@ -1325,6 +1336,20 @@ console.log('\n=== SVARET STÅR IKKE DER FØR DU HAR SVART, OG VEIEN VIDERE ER S
     sant('A på '+w+'×'+h+': steg 2 er på skjermen med alle svarene, og har fokus', r.topp>0 && r.bunn<=r.h && /STEG 2/.test(r.fokus));
   }
   await p.setViewportSize({width:1280,height:680}); await p.evaluate(()=>RR.lukkAlt());
+}
+
+console.log('\n=== KORT SOM VERKTØY ===');
+{
+  const r=await p.evaluate(()=>{ const ut=[]; for (const o of RR.OPPDRAG){ const ta=()=>{ RR.lukkAlt(); RR.aapneMinispill(o.id,RR.MINI[o.id]); return document.querySelector('#spillinner .vgkort'); };
+      const har=RR.tilstand.kort; const e=ta(); ut.push({id:o.id,finnes:!!e,knapp:!!(e&&e.querySelector('button')),t:e?e.textContent:'',n:RR.VG_KORT[o.id]&&RR.VG_KORT[o.id].n,har}); } RR.lukkAlt(); return ut; });
+  sant('hvert oppdrag peker på et kort'+r.filter(x=>!x.finnes).map(x=>' '+x.id), r.every(x=>x.finnes));
+  sant('uten kortet står stedet der, og ingen knapp', r.filter(x=>!x.har.includes('k'+x.n)).every(x=>!x.knapp && /Et kunnskapskort (i|på) .+, nær .+, gir et hint/.test(x.t)));
+  const m=await p.evaluate(()=>{ RR.taAlleKort(); const ut=[]; for (const o of RR.OPPDRAG){ RR.lukkAlt(); RR.aapneMinispill(o.id,RR.MINI[o.id]); const e=document.querySelector('#spillinner .vgkort'), b=e.querySelector('button'), d=e.querySelector('.vgkorttekst'), foer=d.offsetHeight, x0=b.getAttribute('aria-expanded'); b.click();
+      ut.push({id:o.id,navn:/Du har kortet «.+»/.test(b.textContent),ok:foer===0&&d.offsetHeight>0&&x0==='false'&&b.getAttribute('aria-expanded')==='true',regel:RR.VG_KORT[o.id].r,tekst:d.innerText,skjul:!!RR.VG_KORT[o.id].skjul}); b.click(); if (d.offsetHeight) ut[ut.length-1].ok=false; } RR.lukkAlt();
+    const F=RR.F; return {ut,marg:(F.marginalskatt(RR.tilstand.bruttoAar)*100).toFixed(1).replace('.',',')}; });
+  sant('med kortet er det en knapp som åpner og lukker hintet'+m.ut.filter(x=>!x.ok||!x.navn).map(x=>' '+x.id), m.ut.every(x=>x.ok&&x.navn));
+  sant('regelen har ingen tall, så den er ikke fasiten', m.ut.every(x=>!/\d/.test(x.regel)));
+  sant('A: hintet røper ikke marginalskatten', !m.ut.find(x=>x.id==='A').tekst.includes(m.marg)); sant('C: hintet røper ikke tre måneder', !/tre måneder/i.test(m.ut.find(x=>x.id==='C').tekst));
 }
 
 console.log('\n=== INGEN SIDEFEIL UNDERVEIS ===');

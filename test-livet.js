@@ -73,7 +73,7 @@ console.log('\n=== HVERT VALG: BEGGE SVAR, SAMME UTFALL HVER GANG ===');
   sant('alle oppdrag utenom finalen har et valg', r.uten.join()==='N');
   for (const x of r.ut){ const t=x.tekst.replace(/[\u00a0 ]/g,'');
     sant(x.id+': figuren finnes, teksten er ren og utfallet er likt begge ganger', x.hvem && x.likt && x.tekst.length>60 && !/NaN|undefined|Infinity/.test(x.tekst));
-    if (x.id!=='Ea') sant(x.id+': beløpet som vises, er det som skjer ('+x.kr+' kr)', x.kr===0 ? !/💰/.test(t) : t.includes('💰'+(x.kr>0?'+':'−')+Math.abs(x.kr)+'kr'));
+    if (x.id!=='Eb') sant(x.id+': beløpet som vises, er det som skjer ('+x.kr+' kr)', x.kr===0 ? !/💰/.test(t) : t.includes('💰'+(x.kr>0?'+':'−')+Math.abs(x.kr)+'kr'));
     sant(x.id+': det koster eller gir noe', x.kr!==0||x.liv!==0); }
   const v=id=>r.ut.find(x=>x.id===id);
   sant('verken «a» eller «b» gir alltid mest trivsel', r.ut.some((x,i)=>i%2===0&&x.liv>r.ut[i+1].liv) && r.ut.some((x,i)=>i%2===0&&x.liv<r.ut[i+1].liv));
@@ -81,9 +81,80 @@ console.log('\n=== HVERT VALG: BEGGE SVAR, SAMME UTFALL HVER GANG ===');
   const S=await p.evaluate(()=>RR.SATSER); let sp=0; const m=Math.pow(1+S.realAksjer,1/12); for (let i=0;i<720;i++) sp=(sp+100)*m;
   const tall=x=>x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' '), rens=x=>x.replace(/\u00a0/g,' ');
   sant('Veras gris: '+Math.round(sp)+' kr', rens(v('Db').tekst).includes(tall(Math.round(sp/1e4)*1e4)+' kr'));
-  let g=40000,mn=0; while (g>0){ g=g*(1+S.forbrukslaansrente/12)-1500; mn++; } sant('Rolfs lån er borte om '+mn+' måneder', v('Ea').tekst.includes(mn+' måneder') && v('Ea').kr===-40000+0*mn);
-  sant('ett prosentpoeng på 2,3 mill. er rundt 1 500 i måneden', rens(v('Lb').tekst).includes(tall(Math.round(2300000*.01*(1-S.rentefradrag)/12/100)*100)+' kr'));
+  let g=40000,mn=0; while (g>0){ g=g*(1+S.forbrukslaansrente/12)-1500; mn++; } sant('Rolfs lån er borte om '+mn+' måneder', v('Eb').tekst.includes(mn+' måneder') && v('Eb').kr===-40000);
   sant('lønnsøkning på 2 % er et kutt', v('Fa').tekst.includes(((1-(1.02/(1+S.kpi)))*100).toFixed(1).replace('.',',')+' %'));
+  await p.context().close();
+}
+
+console.log('\n=== VALGENE ER EKTE, OG DEN ANDRE VEIEN RØRER INGENTING ===');
+{
+  const p=await ny(); await start(p);
+  const r=await p.evaluate(()=>{ RR.liv(false); const ut=[], avtrykk=()=>JSON.stringify([RR.tilstand,RR.stat,Object.assign({},localStorage)],(k,v)=>k==='frametid'||k==='spilltid'?0:v);
+    for (const fond of [0,50000]) for (const id of Object.keys(RR.LIVET)){ RR.sett({kontanter:60000,buffer:20000,portefolje:fond,gjeld:0,harJobb:true,bruttoAar:456000}); const L=RR.LIVET[id], foer=avtrykk(), x=L.a.gjor(), y=L.b.gjor(), etter=avtrykk(), t=f=>typeof f==='function'?f():f;
+      ut.push({id,fond,klok:L.klok,ren:foer===etter,x,y,tekst:t(L.t)+' '+t(L.a.t)+' '+t(L.b.t)+' '+x.sier+' '+y.sier}); }
+    return ut; });
+  const ett=r.filter(x=>x.fond), nul=ett.filter(x=>x.klok===null), a=ett.filter(x=>x.klok==='a').length, bb=ett.filter(x=>x.klok==='b').length;
+  console.log('    '+nul.length+' avveininger, klokest på a: '+a+', på b: '+bb);
+  sant('minst halvparten av valgene er avveininger', nul.length*2>=ett.length);
+  sant('ellers ligger det klokeste omtrent like ofte på a og b', Math.abs(a-bb)<=1);
+  sant('alle valg sier om de har et klokt svar', ett.every(x=>[null,'a','b'].includes(x.klok)));
+  const penger=x=>(x.kr||0)+(x.lonn||0)-(x.gjeld||0);
+  for (const x of nul){ const dk=penger(x.x)-penger(x.y), dl=x.x.liv-x.y.liv; sant(x.id+': avveiningen koster noe begge veier ('+dk+' kr, '+dl+' ♥)', dk*dl<0); }
+  sant('gjor() er ren: å regne ut et utfall endrer ingenting'+r.filter(x=>!x.ren).map(x=>' '+x.id), r.every(x=>x.ren));
+  sant('begge svar har én setning for den andre veien', r.every(x=>[x.x,x.y].every(z=>typeof z.ellers==='string' && /[.!?]$/.test(z.ellers) && (z.ellers.match(/[.!?](\s|$)/g)||[]).length===1)));
+  sant('den som ikke eier fond, blir ikke bedt om å selge eller beholde det', !/indeksfondet/i.test(r.find(x=>x.id==='H'&&!x.fond).tekst) && /Selg litt av indeksfondet/.test(r.find(x=>x.id==='H'&&x.fond).tekst));
+  // Klikket: utfallet av det andre svaret er det du ville fått, og knappen endrer ingenting.
+  const s=await p.evaluate(()=>{ const ut=[]; for (const id of Object.keys(RR.LIVET)) for (const k of ['a','b']){ const sett=()=>{ RR.lukkAlt(); RR.settMnd(0); RR.settStat({ko:[id],ubesvart:null,trivsel:50,merker:[],valg:{},trekk:'konto'}); RR.visKvartal(); RR.sett({kontanter:60000,buffer:20000,portefolje:50000,gjeld:0,bruttoAar:456000}); };
+      const piller=e=>[...e.querySelectorAll('.pill')].map(x=>x.innerText).filter(x=>x!=='0 kr').join('|');
+      sett(); document.querySelector('[data-liv='+(k==='a'?'b':'a')+']').click(); const ekte=piller(document.querySelector('.livsvar'));
+      sett(); document.querySelector('[data-liv='+k+']').click(); const f=()=>JSON.stringify([RR.tilstand,RR.stat],(n,v)=>n==='frametid'||n==='spilltid'?0:v), foer=f(); const kn=document.querySelector('.valgandre button'); kn.click();
+      ut.push({id:id+k,likt:ekte===piller(document.querySelector('.valgandre')),urort:foer===f(),tekst:document.querySelector('.valgandre').innerText,fokus:document.activeElement.className}); } RR.lukkAlt(); return ut; });
+  sant('«Hva om …» viser det samme beløpet og den samme trivselen som svaret ville gitt'+s.filter(x=>!x.likt).map(x=>' '+x.id), s.length===30 && s.every(x=>x.likt));
+  sant('… uten å endre penger, trivsel, lønn, XP eller merker'+s.filter(x=>!x.urort).map(x=>' '+x.id), s.every(x=>x.urort));
+  sant('… med ren tekst, og fokus på svaret', s.every(x=>!/NaN|undefined|Infinity|=>/.test(x.tekst) && x.fokus==='valgandresvar'));
+  await p.context().close();
+}
+
+console.log('\n=== BYEN SPØR IGJEN ===');
+{
+  const p=await ny(); await start(p); const N=60;
+  const r=await p.evaluate(N=>{ RR.liv(false); const ut=[]; for (const id of Object.keys(RR.VG_SPOR)) for (let n=0;n<N;n++){ const f=()=>{ const q=RR.vgLag(id,n); return {id,n,t:q.t,svar:q.svar,tall:q.tall,regn:q.regn}; }, q=f(); if (JSON.stringify(q)!==JSON.stringify(f())) q.ustabil=true; ut.push(q); } return {ut,S:RR.SATSER,hvem:Object.values(RR.VG_SPOR).map(x=>x.hvem),folk:RR.FOLK.map(x=>x.id),oppdrag:RR.OPPDRAG.map(x=>x.id)}; },N);
+  const S=r.S, rund=(x,n)=>Math.round(x/n)*n;
+  // Skatten regnet trinn for trinn, uten spillets F.
+  const skatt=b=>{ const alm=Math.max(0,b-Math.min(b*S.minstefradragSats,S.minstefradragMaks)-S.personfradrag)*S.alminnelig; let t=0; S.trinn.forEach((x,i)=>{ const o=S.trinn[i+1]?S.trinn[i+1].fra:Infinity; if (b>x.fra) t+=(Math.min(b,o)-x.fra)*x.sats; }); return alm+t+b*S.trygdeavgift; };
+  const FASIT={
+    A:q=>rund(q.mer-(skatt(q.lonn+q.mer*12)-skatt(q.lonn))/12,10), B:q=>q.n-q.n*q.p-q.f, C:q=>q.u+q.u+q.u-q.b, D:q=>{ let s=q.x; for (let i=0;i<q.n;i++) s+=s*q.p; return rund(s,1000); },
+    E:q=>q.laan.slice().sort((a,b)=>b[2]-a[2])[0][0], F:q=>Math.round(((1+q.l)/(1+q.k)-1)*1000), G:q=>q.mnd<=36?'konto':'fond', H:q=>q.x/q.n, I:q=>Math.round(q.x*q.b-q.x*q.a), J:q=>Math.round((1/(1-q.f)-1)*100),
+    K:q=>Math.round(q.x*S.alminnelig), L:q=>rund(q.x*q.d*(1-S.rentefradrag)/12,10), M:()=>'ring', N:q=>{ let v=q.x; for (let i=0;i<q.n;i++) v/=1+q.k; return rund(v,10000); },
+    O:q=>{ let b=0; const g=S.tinglysingSkjote+S.tinglysingPant; while ((b+10000)*(1+S.dokumentavgift)+g<=q.L+q.E && (b+10000)*S.egenkapital+(b+10000)*S.dokumentavgift+g<=q.E) b+=10000; return b; },
+    P:q=>{ const bor=q.p+q.g; return (bor>q.s?'selv':'bor')+Math.abs(bor-q.s); } };
+  sant('hvert oppdrag har et spørsmål, og hver figur finnes', r.oppdrag.every(i=>r.ut.some(q=>q.id===i)) && r.hvem.every(h=>r.folk.includes(h)));
+  for (const id of Object.keys(FASIT)){ const l=r.ut.filter(q=>q.id===id), galt=[];
+    for (const q of l){ const ok=q.svar.filter(x=>x.ok);
+      if (q.ustabil) galt.push(q.n+' ustabil'); if (ok.length!==1 || q.svar.length!==3) galt.push(q.n+' antall riktige'); else if (typeof FASIT[id](q.tall)==='number' ? Math.abs(ok[0].v-FASIT[id](q.tall))>(id==='A'?10:.51) : ok[0].v!==FASIT[id](q.tall)) galt.push(q.n+': '+ok[0].v+' mot '+FASIT[id](q.tall));
+      if (new Set(q.svar.map(x=>x.t)).size!==3 || new Set(q.svar.map(x=>x.v)).size!==3) galt.push(q.n+' like svar'); if (q.svar.some(x=>!x.ok&&x.f.length<10)) galt.push(q.n+' mangler forklaring');
+      if (/NaN|undefined|Infinity/.test(q.t+q.regn+q.svar.map(x=>x.t+x.f))) galt.push(q.n+' rusk'); if (q.svar.some(x=>/^-|−/.test(x.t))) galt.push(q.n+' negativt svar'); }
+    sant(id+': '+N+' varianter er løst på nytt'+(galt.length?' ('+galt.slice(0,3).join(' · ')+')':''), !galt.length);
+    sant(id+': tallene er nye fra gang til gang', new Set(l.slice(0,8).map(q=>q.t+q.svar.map(x=>x.t).sort())).size>=3);
+    sant(id+': riktig svar står ikke alltid på samme plass', new Set(l.map(q=>q.svar.findIndex(x=>x.ok))).size===3); }
+  // Spilt: gå forbi Solveig etter to oppdrag til.
+  await p.evaluate(()=>{ RR.liv(true); ['A','B'].forEach(i=>RR.loesOppdrag(i)); RR.lukkAlt(); RR.settMnd(3); }); await p.waitForTimeout(3200);
+  const bort=()=>p.evaluate(()=>{ RR.lukkAlt(); RR.flyttTil(1000,1540); }), hos=async id=>{ await p.evaluate(i=>RR.tilFigur(i),id); await p.waitForTimeout(700); return p.evaluate(()=>({t:RR.dialogTekst(),v:RR.tilstand.dAapen?RR.dialogValg():[]})); };
+  await bort(); sant('ingen spør før det har gått to oppdrag', !(await hos('solveig')).v.length);
+  await bort(); await p.evaluate(()=>{ ['C','D'].forEach(i=>RR.loesOppdrag(i)); RR.lukkAlt(); }); await p.waitForTimeout(3200);
+  let d=await hos('solveig'); sant('så stopper Solveig deg, med tre svar og «Ikke nå»', d.v.length===4 && d.v[3]==='Ikke nå' && /marginalskatten/.test(d.t));
+  const f0=await p.evaluate(()=>[RR.tilstand.kontanter,RR.tilstand.trivsel,RR.tilstand.xp]); await p.click('#dialog .valg button:has-text("Ikke nå")');
+  await p.waitForTimeout(600); sant('«Ikke nå» koster ingenting, og ingen maser igjen', await p.evaluate(f=>!RR.tilstand.dAapen && JSON.stringify([RR.tilstand.kontanter,RR.tilstand.trivsel,RR.tilstand.xp])===f,JSON.stringify(f0)));
+  await bort(); await p.waitForTimeout(400); sant('høyst ett spørsmål per kvartal', !(await hos('solveig')).v.length);
+  await bort(); await p.evaluate(()=>RR.settMnd(6)); d=await hos('solveig'); sant('neste kvartal spør hun igjen', d.v.length===4);
+  const riktig=n=>p.evaluate(n=>RR.vgLag('A',n).svar.findIndex(x=>x.ok),n); let i=await riktig(0);
+  await p.click('#dialog .valg button >> nth='+(i+1)%3); let t=await p.evaluate(()=>RR.dialogTekst()); sant('feil svar gir forklaringen, og ingen straff', /^Ikke helt/.test(t) && await p.evaluate(f=>RR.tilstand.trivsel===f[1]&&RR.tilstand.kontanter===f[0]&&RR.tilstand.xp===f[2],f0));
+  await bort(); await p.evaluate(()=>RR.settMnd(9)); await hos('solveig'); i=await riktig(1); await p.click('#dialog .valg button >> nth='+i); t=await p.evaluate(()=>RR.dialogTekst());
+  sant('riktig svar gir 25 XP og en replikk', /^Riktig/.test(t) && await p.evaluate(x=>RR.tilstand.xp===x+25,f0[2]));
+  await bort(); await p.evaluate(()=>RR.settMnd(12)); sant('etter riktig svar går det lenger til neste gang', !(await hos('solveig')).v.length);
+  await p.reload(); sant('og det huskes', await p.evaluate(()=>RR.vgS().q.A.n===2));
+  for (const s of ['{"vg":7}','{"vg":{"q":[1],"kv":"x","m":-3}}','{"vg":{"q":{"A":{"n":"z","neste":null},"__proto__":{"n":1}},"m":1e99}}']){ await p.evaluate(v=>localStorage.setItem('rr-stat',v),s); await p.reload();
+    sant('søppel i stat.vg tåles: '+s, await p.evaluate(()=>{ const v=RR.vgS(); return Number.isInteger(v.m) && v.m>=0 && Object.values(v.q).every(x=>x.n>=0&&x.neste>=0) && RR.mTrekk(v.m).length===14; })); }
   await p.context().close();
 }
 
@@ -141,7 +212,7 @@ console.log('\n=== MERKER OG SLUTT ===');
 {
   const p=await ny(null,{permissions:['clipboard-read','clipboard-write']}); await start(p);
   const m=await p.evaluate(()=>{ RR.liv(false); RR.loesAlle(); RR.lukkAlt(); const har=()=>RR.stat.merker||[];
-    RR.sett({gjeld:5000,harJobb:true,kontanter:1e5}); RR.settStat({ko:['E']}); RR.visKvartal(); document.querySelector('[data-liv=b]').click(); RR.lukkAlt(); const med=har().includes('fri');
+    RR.sett({gjeld:5000,harJobb:true,kontanter:1e5}); RR.settStat({ko:['E']}); RR.visKvartal(); document.querySelector('[data-liv=a]').click(); RR.lukkAlt(); const med=har().includes('fri');
     RR.sett({gjeld:0}); RR.settStat({ko:['J']}); RR.visKvartal(); document.querySelector('[data-liv=b]').click(); RR.lukkAlt(); return {med,etter:har()}; });
   sant('gjeldsmerket kommer når gjelden er borte, ikke før', !m.med && m.etter.includes('fri'));
   sant('valgene gir sine merker', m.etter.includes('nei') && m.etter.includes('kald'));
