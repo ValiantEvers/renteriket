@@ -1229,7 +1229,7 @@ console.log('\n=== HUSET DU BYGGER UT ===');
     const px=()=>$('.boligbilde').toDataURL(); $('[data-bolig=rom]').click(); const r0=px(); $('[data-vare=romSofa] button').click();
     ut.sofa=px()!==r0 && RR.eier('romSofa') && RR.tilstand.kontanter===50000-V.romSofa.kr && !$('[data-vare=romSofa] button') && /Du har denne/.test($('[data-vare=romSofa]').textContent) && /Sofa er på plass/.test($('.boligstatus').textContent) && document.activeElement===$('.boligstatus');
     $('[data-bolig=ute]').click(); const u0=px(), a0=RR.husFor(b); $('[data-vare=husMaling] button').click(); const a1=RR.husFor(b); ut.maling=px()!==u0 && a1!==a0; $('[data-farge=rosa]').click(); ut.rosa=RR.valgt('maling')==='rosa' && RR.husFor(b)!==a1;
-    ut.laast=/Låst: kjøp «En etasje til» først/.test($('[data-vare=husEtasje2]').textContent) && /Du mangler/.test($('[data-vare=husEtasje1]').textContent)===(RR.tilstand.kontanter<V.husEtasje1.kr) && !$('[data-vare=husEtasje2] button');
+    ut.laast=/Låst: kjøp «En etasje til» først/.test($('[data-vare=husEtasje2]').textContent) && /Du mangler/.test($('[data-vare=husEtasje1]').textContent)===(RR.tilstand.kontanter<V.husEtasje1.kr) && ![...document.querySelectorAll('[data-vare=husEtasje2] button')].some(b=>/^Kjøp/.test(b.textContent));
     const t=RR.minispillTekst(); ut.tekst=/Oppussing er forbruk/.test(t)&&/Måkepriser/.test(t)&&/Du leier for/.test(t)&&/I indeksfond i 30 år/.test(t)&&/Anslag i dagens kroner/.test(t); $('[data-bolig=rom]').click(); RR.lukkAlt();
     // naboene: én ting om gangen, aldri det samme to ganger, og ødelagt lagring tåles
     sett(['husBalkong','husHelipad']); RR.settStat({bolig:{}}); ut.prat=['halvard','halvard','halvard','aakre','gro'].map(i=>RR.boligPrat(i).join('')); ut.pratId=Object.values(RR.BOLIGPRAT).flatMap(o=>Object.keys(o)).filter(i=>!V[i]);
@@ -1435,6 +1435,73 @@ console.log('\n=== SLUTTEN, MENYEN OG RYDDINGEN ===');
   sant('ny runde: oppdrag, penger, bil og hus er borte', ny.t.gjort.length===0 && ny.t.formue===0 && !ny.t.harJobb && !ny.bil && !ny.hus && ny.t.mnd===0);
   sant('ny runde: klærne og samleboka er med, også etter omlasting', ny.maake==='maake' && ny.strikk && ny.t.kort.length===40 && ny.tatt===1 && ny.sma==='ferdig' && ny.merker>0 && ny.runde===2); sant('XP er det kortene ga', ny.t.xp===40*60+600);
   sant('ingen JavaScript-feil i ryddingen', jsfeil.length===0); if (jsfeil.length) console.log(jsfeil); await c.close();
+}
+
+console.log('\n=== SPAREMÅL, FAST TREKK OG VEIEN TIL DET MORSOMME ===');
+{
+  const q=await b.newPage({viewport:{width:1280,height:720}}), jsfeil=[]; q.on('pageerror',e=>jsfeil.push(e.message)); const url=process.env.RR_URL||('file://'+__dirname+'/index.html');
+  await q.goto(url); await q.evaluate(()=>RR.nullstill()); await q.reload(); await q.evaluate(()=>{ RR.start(); RR.lukkAlt(); }); await q.waitForTimeout(650); await q.evaluate(()=>{ RR.lukkAlt(); RR.liv(false); RR.sett({harJobb:true,kontanter:41250}); });
+  const chip=()=>q.evaluate(()=>{ const e=document.getElementById('maal'); return getComputedStyle(e).display==='none'?'':e.textContent.trim(); });
+  sant('uten mål er det ikke noe ekstra felt øverst', await chip()==='');
+  // Hver vare som koster noe, kan bli et mål, i sin egen butikk
+  const alle=await q.evaluate(()=>{ RR.sett({kontanter:0}); const ut=Object.keys(RR.VARER).filter(id=>!RR.mlBoks(id)||!/Jeg sparer til denne/.test(RR.mlBoks(id).textContent)); RR.sett({kontanter:41250}); return ut; });
+  sant('alt som kan kjøpes, har knappen «Jeg sparer til denne»'+(alle.length?': '+alle:''), alle.length===0);
+  for (const [navn,aapne,id] of [['tomta',()=>RR.kjorButikk(),'kjor-polse'],['leiligheten',()=>{ RR.aapneMinispill('hus-leilighet',RR.HUS.leilighet); document.querySelector('[data-bolig=ute]').click(); },'husEtasje1'],['Butikken',()=>RR.aapneMinispill('hus-butikk',RR.HUS.butikk),'liv-bil']]){
+    await q.evaluate(aapne); await q.click('[data-maal="'+id+'"] button'); sant('målet kan velges i '+navn, await q.evaluate(id=>RR.stat.maal.id===id && RR.mlS().id===id,id)); await q.evaluate(()=>RR.lukkAlt()); }
+  await q.evaluate(()=>RR.gard.proverom()); await q.click('.gard-plagg:has-text("Krone")'); await q.evaluate(()=>{ RR.sett({kontanter:3000}); }); await q.click('.gard-plagg:has-text("Krone")'); await q.click('[data-maal="gard-krone"] button');
+  sant('… og i prøverommet, og det er bare ett mål om gangen', await q.evaluate(()=>RR.mlS().id==='gard-krone')); await q.evaluate(()=>RR.lukkAlt());
+  await q.evaluate(()=>{ RR.mlSett({id:'kjor-polse',naadd:false}); RR.sett({kontanter:62700}); }); await q.waitForTimeout(100);
+  sant('feltet viser navn og prosent ('+await chip()+')', /Sparemål: Pølsebil38 %/.test(await chip()));
+  await q.click('#maal'); const t1=await q.textContent('#spillinner');
+  const fas=await q.evaluate(()=>Math.ceil((165000-62700)/(RR.F.lonnsskatt(RR.tilstand.bruttoAar).netto/12-RR.tilstand.utgiftNaa)));
+  sant('trykk på feltet forklarer: mangler, '+fas+' måneder og alternativet', /102\s?300 kr/.test(t1) && t1.includes(fas+' måneder') && /I indeksfond i 30 år/.test(t1));
+  sant('… uten nedtelling eller mas', !/skynd|dager på rad|før det er for sent/i.test(t1));
+  await q.click('#spillinner button:has-text("Bruktbiltomta")'); sant('snarveien åpner butikken', await q.evaluate(()=>RR.tilstand.mAapen==='bruktbil')); await q.evaluate(()=>RR.lukkAlt());
+  // Når du har råd: én feiring, og én til når den er din
+  await q.waitForTimeout(2800); await q.evaluate(()=>RR.sett({kontanter:166000})); await q.waitForTimeout(250);
+  sant('du får vite det når du har råd', /DU HAR RÅD!Pølsebil/.test(await q.textContent('#banner')) && /✓ du har råd/.test(await chip()));
+  await q.evaluate(()=>RR.sett({kontanter:1000})); await q.waitForTimeout(2900); await q.evaluate(()=>{ document.querySelector('#banner .b1').textContent=''; RR.sett({kontanter:166000}); }); await q.waitForTimeout(250);
+  sant('… men bare én gang', !/DU HAR RÅD/.test(await q.textContent('#banner .b1')));
+  await q.click('#maal'); await q.click('#spillinner button:has-text("Til kassa")'); await q.keyboard.press('Enter'); await q.waitForTimeout(100);
+  sant('snarveien setter fokus på kjøpsknappen', await q.evaluate(()=>RR.eier('kjor-polse') && RR.tilstand.kontanter===1000 && RR.mlS().id===null));
+  await q.evaluate(()=>RR.lukkAlt()); await q.waitForTimeout(250); sant('kjøpet feires når du er ute igjen, og feltet blir borte', /NÅ ER DEN DIN/.test(await q.textContent('#banner')) && await chip()==='');
+  const sop=await q.evaluate(()=>{ const ut=[]; for (const m of ['x',7,null,[1],{id:'__proto__'},{id:'constructor'},{id:'kjor-polse'},{id:{},naadd:'ja',med:1},{id:'liv-dyrleilighet'},{id:'gard-krone',med:'nei',naadd:3}]){ RR.settStat({maal:m}); RR.hudRute('maal'); if (/NaN|undefined|\[object/.test(RR.minispillTekst()+document.getElementById('maal').textContent)||!Number.isFinite(RR.blirStaaende())) ut.push(JSON.stringify(m)); RR.lukkAlt(); } RR.settStat({maal:null}); return ut; });
+  sant('søppel i stat.maal gir ikke rusk'+(sop.length?': '+sop:''), sop.length===0);
+
+  // Fast trekk: rekkefølgen, og at ingenting forsvinner
+  const tp=await q.evaluate(()=>{ const f=(ledig,buffer,gjeld,fond)=>{ const r=RR.F.trekkplan({ledig,buffer,gjeld,fond,liten:20,full:60}); return [r.buffer,r.gjeld,r.fond,r.igjen].join(' '); }; return [f(10,0,50,true),f(40,0,50,true),f(100,0,50,true),f(200,0,50,true),f(200,0,50,false),f(-5,0,50,true),f(30,60,0,true)]; });
+  sant('trekket går til liten buffer, gjeld, resten av bufferen, fond ('+tp.join(' · ')+')', tp.join()==='10 0 0 0,20 20 0 0,50 50 0 0,60 50 90 0,60 50 0 90,0 0 0 0,0 0 30 0');
+  const g=await q.evaluate(()=>{ RR.loesAlle(); RR.lukkAlt(); const ut={storst:Math.max(...RR.UFORUTSETT.map(x=>x.maks)),utg:RR.tilstand.utgiftNaa,rad:[],sum:[]};
+    RR.sett({kontanter:5000,buffer:0,portefolje:0,innskutt:0,gjeld:48000}); RR.settStat({trekk:'fond',staar:5000,maal:null});
+    for (let i=0;i<30;i++){ const a=RR.tilstand, h=RR.nyMaaned(), c=RR.tilstand; ut.rad.push([c.buffer,c.gjeld,c.portefolje,a.portefolje]); ut.sum.push(Math.abs(c.formue-a.formue-h.filter(x=>!/^Lønnsvekst/.test(x.t)).reduce((s,x)=>s+x.v,0))); } return ut; });
+  sant('den lille bufferen dekker det største vanlige uhellet', g.utg>=g.storst);
+  sant('trekket kjøper aldri fond mens du har dyr gjeld', g.rad.every(([,gj,p])=>gj<1||p===0) && g.rad[0][1]<50000 && g.rad.at(-1)[1]===0 && g.rad.at(-1)[2]>0);
+  sant('månedens poster summerer til endringen i formuen (største avvik '+Math.max(...g.sum).toFixed(4)+' kr)', Math.max(...g.sum)<.01);
+  const kv=await q.evaluate(()=>{ RR.sett({kontanter:5000,buffer:0,portefolje:0,innskutt:0,gjeld:9000}); const f=RR.tilstand; RR.settStat({ko:['C'],ubesvart:null}); RR.visKvartal(); const e=RR.tilstand, t=document.querySelector('.trekklinje').textContent.replace(/\s/g,''); RR.lukkAlt(); RR.settStat({ubesvart:null}); return {t,b:Math.round(e.formue-f.formue)}; });
+  sant('kvartalsruta sier hva trekket flyttet ('+kv.t+')', /tilbufferen/.test(kv.t) && /nedpågjelda/.test(kv.t));
+  // Å slå på trekket: du blir spurt om beløpet først
+  await q.evaluate(()=>{ RR.settStat({trekk:'konto',staar:undefined,maal:{id:'gard-krone'}}); RR.sett({kontanter:9000,gjeld:0}); RR.trekkRute(()=>RR.lukkAlt()); }); await q.click('[data-trekk=fond]');
+  const sp1=await q.evaluate(()=>({trekk:RR.stat.trekk,staar:RR.stat.staar,av:document.querySelector('[data-slaapaa]').disabled,maal:document.querySelector('[data-staarmaal]').getAttribute('aria-pressed'),fokus:!!document.activeElement.dataset.staar}));
+  sant('trekket slås ikke på før du har valgt et beløp, og sparemålet er foreslått', sp1.trekk==='konto' && sp1.staar===undefined && sp1.av && sp1.maal==='true' && sp1.fokus);
+  await q.click('[data-staar="25000"]'); await q.click('[data-slaapaa]');
+  const sp2=await q.evaluate(()=>{ const ut={t:RR.stat.trekk,s:RR.blirStaaende()}; RR.lukkAlt(); RR.sett({kontanter:90000,buffer:300000}); RR.nyMaaned(); ut.k=RR.tilstand.kontanter; RR.kjop('gard-krone'); ut.etter=RR.blirStaaende(); return ut; });
+  sant('etterpå blir beløpet og prisen på målet stående, og bare beløpet når den er kjøpt', sp2.t==='fond' && sp2.s===40000 && Math.abs(sp2.k-40000)<1 && sp2.etter===25000);
+
+  // Småoppdragene: merket, og eget valg øverst
+  await q.evaluate(()=>RR.nullstill()); await q.reload(); await q.evaluate(()=>{ RR.start(); RR.lukkAlt(); RR.liv(false); }); await q.waitForTimeout(600); await q.evaluate(()=>RR.lukkAlt());
+  const ledig=()=>q.evaluate(()=>RR.FOLK.filter(RR.mlLedig).map(p=>p.id).join());
+  sant('fra start har Vera og Primus et merke, og ingen med hovedoppdrag', await ledig()==='vera,primus');
+  await q.evaluate(()=>{ RR.loesOppdrag('A'); }); const foerB=await ledig(); await q.evaluate(()=>{ RR.loesOppdrag('B'); RR.lukkAlt(); RR.tilFigur('halvard'); });
+  sant('Halvard får det når B er løst', !/halvard/.test(foerB) && /halvard/.test(await ledig())); await q.waitForTimeout(120);
+  sant('stripa sier det med ord', /småoppdrag/.test(await q.evaluate(()=>RR.hintTekst())));
+  const valg=await q.evaluate(()=>{ RR.handle(); for (let i=0;i<9&&!RR.dialogValg().length;i++) RR.handle(); const v=RR.dialogValg(); RR.lukkAlt(); return v; });
+  sant('småoppdraget står øverst, over «Ta B om igjen»', /^Småoppdrag/.test(valg[0]) && /Ta B om igjen/.test(valg[1]));
+const tips=await q.evaluate(()=>['A','B','C','D'].map(id=>{ RR.settStat({ko:[id],ubesvart:null}); RR.visKvartal(); const foer=!!document.querySelector('.mltips'); document.querySelector('[data-liv=b]').click(); const e=document.querySelector('.mltips'), r=e&&e.getBoundingClientRect(); const ut=[foer,e?e.textContent:'',!e||r.top>=0&&r.bottom<innerHeight-60]; RR.lukkAlt(); return ut; }));
+  sant('Solveig nevner prøverommet, Halvard bruktbiltomta og Gro kaia, etter svaret, og det synes', /Prøverommet/.test(tips[0][1]) && /Bruktbiltomta/.test(tips[1][1]) && /kaia/.test(tips[2][1]) && !tips[3][1] && tips.every(x=>!x[0]&&x[2]));
+  const m=await b.newPage({viewport:{width:360,height:640},hasTouch:true,isMobile:true}); await m.goto(url);
+  const smal=await m.evaluate(async()=>{ RR.start(); const ut=[]; for (const id of ['gard-grevling','kjor-sparkesykkel','husEtasje2']){ RR.lukkAlt(); RR.sett({harJobb:true,kontanter:3700,gjeld:48000}); RR.mlSett({id}); await new Promise(f=>setTimeout(f,150)); const g=x=>document.getElementById(x).getBoundingClientRect(); ut.push([Math.round(g('maal').right-g('minimap').left),Math.round(g('hud').height)]); } return ut; });
+  sant('på 360 px holder feltet seg unna minikartet, og HUD-en er høyst fire rader ('+smal.join(' · ')+')', smal.every(([x,h])=>x<=0&&h<=135)); await m.close();
+  sant('ingen JavaScript-feil i sparemålet', jsfeil.length===0); if (jsfeil.length) console.log(jsfeil); await q.close();
 }
 
 console.log('\n=== TEGNINGEN HAR HODEPLASS ===');
