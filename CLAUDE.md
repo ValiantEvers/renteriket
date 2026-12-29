@@ -33,12 +33,31 @@ Feilene bak reglene står i README, «Testing». Der står også hva hver testfi
 - **Ett oppdrag, ett valg.** Et nytt oppdrag trenger en oppføring i `LIVET`. Begge svar skal være forståelige, «a» skal ikke alltid
   være feil, og utfallet er fast: ingen tilfeldighet i valgene.
 - **Beløpet på skjermen er det som skjer.** `gjor()` gir `kr` og `liv`, og teksten regner tallene fra `SATSER` og `F`.
-- Ingen dager på rad, nedtelling eller tap av fremgang som press til å komme tilbake.
+- `klok` i `LIVET` er `null` når valget er en ekte avveining. Minst halvparten skal være det, og ellers fordeles det klokeste jevnt
+  på a og b. `ellers` er én setning om hvordan den andre veien hadde gått.
+- Et nytt oppdrag trenger også replikker i `SCENEPRAT`, et repetisjonsspørsmål i `VG_SPOR` og et korthint i `VG_KORT`.
+  I `VG_SPOR` skal de gale svarene aldri falle sammen med det riktige eller med hverandre.
+- Et småoppdrag vises bare hos en figur som ikke har et åpent hovedoppdrag å gi.
+- Ingen dager på rad, nedtelling, tilfeldige belønninger eller tap av fremgang som press til å komme tilbake.
+- **Alt som kan kjøpes, er en `vare()`** og betales med `kjop()`: bare fra brukskontoen, og med `alternativ()` og `ALTTEKST()` på skjermen.
+  Et kjøp endrer aldri svaret i et oppdrag.
+- `arstid()` følger spillets dato, `hoytid()` den ekte kalenderen. Tegn aldri bare for én årstid: et kort skal synes i snø også.
 
 ## Byen
 
 - Nye samleobjekter og rekvisitter må gjennom `sjekk-kort.js`: en rekvisitt kan legge seg oppå et kort.
 - Skygger, lys og natt leses fra `lys()` og `nattMengde()`. Bruk `skygge()`-hjelperen. `apentNaa(b)` avgjør om et vindu lyser.
+- Alt med `navn` i `PROPS` viser «mellomrom» i stripa, og må ha en oppføring i `PROPPRAT` (statuen og oppslagstavla har egne ruter i `handle()`). Lykter står på fortauet, aldri i kjørebanen.
+- Figurene tegnes i kode av `lagArk()` etter `UTSEENDE`, tre bilder i tre retninger, og skaleres bare til hele skjermpiksler. En ny figur trenger også
+  åpninger i `TULL`. Bare egne figurer: ingen kjente skikkelser fra andre spill.
+- Husene tegnes av `lagHus()` etter `HUSTEGN`, og tingene av `lagTing()` etter `TING`. Et nytt hus trenger også tre linjer i `HUSTULL`,
+  og en ny figur en stemme i `STEMME`. Figurene står minst 52 px fra nærmeste dør, ellers kjemper de om stripa.
+- Pila følger veien (`veiviser()`), ikke luftlinja. En ny ting som sperrer, må ikke stenge en dør: `test-verden.js` går dit pila peker.
+- Ingen skal bli stående: `rundt()` lar figuren skli forbi hjørner og ting, og `test-verden.js` går mot hver ting som sperrer, fra alle kanter.
+  To ting som sperrer, trenger minst 14 px mellom kantene, og 21 px mot et hus.
+- Feltene i HUD-en er knapper (`hudRute`). Ny tast eller nytt felt betyr ny rad i `KONTROLLER`.
+- Biler og fotgjengere er pynt. De sperrer aldri veien, og står stille med redusert bevegelse. Hus og ting med navn står utenfor kjørebanen.
+- Musikken er noter i `TEMA`, i formen A A' B A' (32 takter), og hver takt går opp i åtte åttendedeler. Bare egne melodier.
 - Severdigheter bør vise en tilstand, som klokketårnet og tickersøyla. Tegnebudsjettet måles i `test-verden.js`.
 - Behold nødutgangen i `oppdater()` *før* akse-testene, og vaktposten i `start()`. Uten dem kan spilleren sitte fast i en vegg.
 

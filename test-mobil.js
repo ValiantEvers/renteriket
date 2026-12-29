@@ -107,13 +107,29 @@ for (const [navn,w,h] of [['iPhone-format 390×844',390,844],['liten Android 360
   const st=await p.evaluate(()=>RR.tilstand);
   sant('MENY lukker minispillet først', !st.mAapen && !st.pause);
 
+  // Kjøretøyet: knappen finnes bare når den gjør noe, dekker ingenting, og virker med fingeren.
+  {
+    const les=()=>p.evaluate(()=>{ const b=document.querySelector('[data-t=kjor]'); return {t:b?b.textContent:'', paa:RR.KJ.paa}; });
+    const foer=await les();
+    await p.evaluate(()=>{ RR.sett({kontanter:200000}); RR.kjop('kjor-polse'); RR.kjorHent('polse'); }); await p.waitForTimeout(350);
+    const inne=await les(), r=await p.evaluate(sel=>sel.map(s=>{ const q=document.querySelector(s).getBoundingClientRect(); return {s,x:q.x,y:q.y,w:q.width,h:q.height}; }).filter(q=>q.w),FLATER), k=[];
+    for (let i=0;i<r.length;i++) for (let j=i+1;j<r.length;j++) if ([r[i].s,r[j].s].includes('#ctl .hoy') && overlapp(r[i],r[j])) k.push(r[i].s+' × '+r[j].s);
+    await p.tap('[data-t=kjor]'); await p.waitForTimeout(350); const ute=await les();
+    await p.tap('[data-t=kjor]'); await p.waitForTimeout(350); const igjen=await les();
+    await p.evaluate(()=>{ RR.kjorUt(); RR.flyttTil(1600,1460); }); await p.waitForTimeout(350); const borte=await les();
+    sant('kjøreknappen: '+[foer,inne,ute,igjen,borte].map(x=>x.t||'–').join(' · '), !foer.t && inne.t==='GÅ UT' && inne.paa && ute.t==='KJØR' && !ute.paa && igjen.paa && !borte.t);
+    sant('kjøreknappen dekker ingenting'+(k.length?': '+k:''), k.length===0);
+    await p.evaluate(()=>RR.kjorButikk()); sant('bruktbiltomta er ikke bredere enn skjermen', await p.evaluate(()=>document.getElementById('spillinner').scrollWidth<=innerWidth+1 && [...document.querySelectorAll('#spillinner table')].every(t=>t.getBoundingClientRect().right<=innerWidth)));
+    await p.evaluate(()=>RR.lukkAlt());
+  }
+
   // --- kortveggen: ingen tekst skal flyte ut av ruta si (playtest F2) ----------
   // «Manipuleringssvindel vokser raskest» målte 138 px i en 135 px rute ved 390×844.
   // Norsk er full av lange sammensetninger, så dette måles på ALLE 40 kortene i alle
   // viewports — ikke på det ene ordet som tilfeldigvis ble oppdaget.
   await p.evaluate(()=>{ RR.lukkAlt(); RR.taAlleKort(); RR.vekslePause(); });
   await p.evaluate(()=>{
-    const b=[...document.querySelectorAll('#pause button')].find(x=>/kort/i.test(x.textContent));
+    const b=[...document.querySelectorAll('#pause button')].find(x=>x.textContent==='Samlebok');
     if (b) b.click();
   });
   await p.waitForTimeout(200);

@@ -58,6 +58,13 @@ console.log('\n=== NYE SATSER FLYTTER IKKE KALENDEREN I ET LAGRET SPILL ===');
   sant('nytt spill starter i satsåret', har(await dato({}),aar));
   sant('uspilt lagring følger satsåret', har(await dato({'rr-mnd':0,'rr-aar':2026}),aar));
   sant('et umulig startår gir ikke en umulig dato', har(await dato({'rr-mnd':2,'rr-aar':42}),2026));
+  // «Ny runde» sletter i minnet uten omlasting: startåret fra den gamle lagringen må ikke bli med.
+  await dato({'rr-mnd':14,'rr-aar':2026,'rr-gjort':'["N"]'});   // knappen kommer når N er løst
+  const klikk=t=>p.evaluate(t=>[...document.querySelectorAll('#spill button')].find(b=>b.textContent.includes(t)).click(),t);
+  await p.evaluate(()=>RR.visSlutt()); await klikk('Ny runde'); await klikk('Ja, slett');
+  await p.evaluate(()=>RR.nyMaaned()); await p.waitForTimeout(300);
+  const ny=await p.evaluate(()=>document.querySelector('#dato b').textContent);
+  sant('en ny runde fra en 2026-lagring går videre i satsåret (står: '+ny+')', har(ny,aar) && /feb/i.test(ny));
 }
 
 console.log('\n=== ØDELAGT LAGRING TAR IKKE NED SPILLET ===');
@@ -88,7 +95,7 @@ for (const n of NØKLER){
         RR.lukkAlt(); return kn.length;
       }catch(e){ return 'FEIL: '+e.message; }
     });
-    const bra = startet===true && typeof meny==='number' && meny>150 && alleFaner===7
+    const bra = startet===true && typeof meny==='number' && meny>150 && alleFaner===6
                 && sideFeil.length===0;
     if (!bra){
       feil++;
@@ -120,7 +127,7 @@ sant('alt er løst før nullstilling', await p.evaluate(()=>RR.tilstand.gjort.le
 // nullstill via pausemenyen, slik en spiller ville gjort det
 await p.evaluate(()=>{
   RR.lukkAlt(); RR.vekslePause();
-  [...document.querySelectorAll('#pause .fane button')].find(b=>/Lyd/.test(b.textContent)).click();
+  [...document.querySelectorAll('#pause .fane button')].find(b=>/Hjelp/.test(b.textContent)).click();
 });
 await p.waitForTimeout(120);
 await p.evaluate(()=>[...document.querySelectorAll('#pauseinner button')]
@@ -176,7 +183,7 @@ console.log('\n=== LAGRING SKJER PÅ TIMER, IKKE I LØKKA ===');
 
 console.log('\n=== LYDINNSTILLINGER HUSKES ===');
 await p.evaluate(()=>{ RR.lukkAlt(); RR.vekslePause();
-  [...document.querySelectorAll('#pause .fane button')].find(b=>/Lyd/.test(b.textContent)).click(); });
+  [...document.querySelectorAll('#pause .fane button')].find(b=>/Hjelp/.test(b.textContent)).click(); });
 await p.waitForTimeout(100);
 await p.evaluate(()=>{ const s=document.getElementById('vol');
   s.value='0.25'; s.dispatchEvent(new Event('input',{bubbles:true})); });
@@ -218,7 +225,7 @@ console.log('\n=== TO FANER SKRIVER IKKE OVER HVERANDRE ===');
   await venter.evaluate(()=>RR.start()).catch(()=>{}); await venter.waitForTimeout(400);
   sant('en fane som sto på tittelsiden, starter ikke med gammel fremgang', await lastet(venter) && await gjort(venter)==='A,B,C');
 
-  await n.evaluate(()=>{ RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(x=>/Lyd/.test(x.textContent)).click(); });
+  await n.evaluate(()=>{ RR.vekslePause(); [...document.querySelectorAll('#pause .fane button')].find(x=>/Hjelp/.test(x.textContent)).click(); });
   const gml2=await ny();                                                  // har den gamle fremgangen i minnet
   for (const re of ['Nullstill all','Trykk igjen']) await n.evaluate(t=>[...document.querySelectorAll('#pauseinner button')].find(x=>x.textContent.startsWith(t)).click(),re);
   await lagre(n); await synk(); await gml2.evaluate(()=>RR.start()).catch(()=>{}); await gml2.waitForTimeout(400);
@@ -240,6 +247,34 @@ console.log('\n=== SEIEREN OG MÅNEDEN TÅLER AT FANEN LUKKES ===');
   await q.waitForFunction(()=>RR.tilstand.kontanter>0,null,{timeout:8000}).catch(()=>{});
   sant('og den første lønna kommer fortsatt etter få sekunder', await q.evaluate(()=>RR.tilstand.kontanter>0));
   await k.close();
+}
+
+console.log('\n=== NYE OPPDRAG I EN GAMMEL LAGRING ===');
+// Q, R og S kom etter at noen hadde løst A til P. De skal få tre nye oppdrag, og ikke miste slutten, fargene, XP eller merkene.
+{
+  const url=process.env.RR_URL||('file://'+__dirname+'/index.html'), AP=[...'ABCDEFGHIJKLMNOP'];
+  const gammel=async(stat,gjort)=>{ const k=await b.newContext(), q=await k.newPage(); await q.goto(url);
+    await q.evaluate(([stat,gjort])=>{ localStorage.clear(); const s=(k,v)=>localStorage.setItem(k,JSON.stringify(v)); s('rr-gjort',gjort); s('rr-xp',7100); s('rr-jobb',true); s('rr-mnd',48); s('rr-kontant',50000); s('rr-kronikk',['en gammel linje']); s('rr-stat',stat); },[stat,gjort||AP]);
+    await q.reload(); await q.evaluate(()=>{ RR.start(); RR.lukkAlt(); }); return q; };
+  const S3=Object.fromEntries(AP.map(i=>[i,3]));
+  const q=await gammel({stjerner:S3,merker:['full'],valg:{A:'a'}});
+  const t=await q.evaluate(()=>({xp:RR.tilstand.xp,gjort:RR.tilstand.gjort.length,neste:RR.neste().id,slutt:RR.stat.slutt,graa:RR.SONER.every(s=>RR.graahet(s.id)===0)}));
+  sant('XP og oppdrag står, og Q er neste', t.xp===7100 && t.gjort===16 && t.neste==='Q');
+  sant('byen beholder fargene', t.slutt==='sett' && t.graa);
+  sant('slutten kan fortsatt åpnes, og sier at det har kommet nye oppdrag', await q.evaluate(()=>{ RR.visSlutt(); const x=document.getElementById('spillinner').innerText; RR.lukkAlt(); return /Renteriket er ditt/.test(x) && /3 av dem er uløst/.test(x); }));
+  await q.evaluate(()=>{ RR.liv(false); }); await q.evaluate(()=>['Q','S','R'].forEach(RR.loesOppdrag)); await q.waitForTimeout(1700);
+  sant('når de nye er løst, spilles ikke slutten en gang til', await q.evaluate(()=>RR.tilstand.gjort.length===19 && !/RENTERIKET ER DITT/.test(document.getElementById('banner').textContent)));
+  sant('de nye gir XP og linjer i krøniken', await q.evaluate(()=>RR.tilstand.xp===7100+350+350+400 && JSON.parse(localStorage.getItem('rr-kronikk')).length===4 && JSON.parse(localStorage.getItem('rr-kronikk'))[0]==='en gammel linje'));
+  await q.context().close();
+  const kv=await gammel({ko:['P']}); sant('den som ventet på slutten, får den etter det siste valget', await kv.evaluate(()=>{ const v=RR.stat.slutt; RR.visKvartal(); document.querySelector('[data-liv=b]').click(); return v==='venter' && [...document.querySelectorAll('#spillinner button')].some(x=>x.textContent==='Se livet ditt'); }));
+  await kv.context().close();
+  const esc=await gammel({utgave:2,ko:['P']}); await esc.evaluate(()=>{ RR.liv(false); ['Q','S','R'].forEach(RR.loesOppdrag); RR.settStat({ko:['P'],slutt:undefined}); RR.visKvartal(); document.querySelector('[data-liv=b]').click(); });
+  await esc.keyboard.press('Escape'); await esc.evaluate(()=>RR.liv(true)); await esc.waitForTimeout(4200);
+  sant('lukker du siste måned med Esc, kommer slutten likevel', await esc.evaluate(()=>RR.stat.slutt==='sett' && /Renteriket er ditt/.test(document.getElementById('spillinner').textContent)), await esc.evaluate(()=>RR.stat.slutt+document.getElementById('spillinner').textContent.slice(0,80))); await esc.context().close();
+  const midt=await gammel({},[...'ABCD']); sant('midt i spillet: Q er neste, og slutten er ikke sett', await midt.evaluate(()=>RR.neste().id==='Q' && !RR.stat.slutt)); await midt.context().close();
+  const ny=await gammel({utgave:2}); sant('en ny spiller uten Q, R og S har ikke sett slutten', await ny.evaluate(()=>!RR.stat.slutt));
+  await ny.evaluate(()=>{ RR.liv(false); ['Q','S','R'].forEach(RR.loesOppdrag); }); await ny.waitForTimeout(1600);
+  sant('… men får den når alt er løst', /RENTERIKET ER DITT/.test(await ny.evaluate(()=>document.getElementById('banner').textContent))); await ny.context().close();
 }
 
 console.log('\n=== BLOKKERT LAGRING SIES HØYT ===');

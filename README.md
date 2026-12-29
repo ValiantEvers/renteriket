@@ -1,10 +1,10 @@
 # renteriket — spillet som gjør deg til investor
 
 Et originalt læringsspill om privatøkonomi og investering, for voksne som starter
-på null. Du kommer til byen med tom lommebok og ingen aning; seksten oppdrag
+på null. Du kommer til byen med tom lommebok og ingen aning; nitten oppdrag
 senere vet du hvordan penger faktisk virker.
 
-Åtte bydeler, tjuefem bygninger du kan gå inn i, seksten figurer, **seksten
+Åtte bydeler, tjuefem bygninger du kan gå inn i, seksten figurer, **nitten
 oppdrag med hvert sitt minispill**, og **førti kunnskapskort** gjemt rundt om.
 Én `index.html`, ingen avhengigheter, ingen eksterne ressurser, ingen byggesteg:
 du åpner fila og spiller.
@@ -40,7 +40,7 @@ Bjørnsons bilde av den kalde, rovgriske byen, og det er den bydelen det handler
 om. Børshuset er den ene bygningen med en silhuett folk kjenner igjen: seks
 søyler, gavl og en flaggstang der flagget blafrer.
 
-**62 lyktestolper**, generert fra gatenettet og ikke plassert for hånd, så en ny
+**56 lyktestolper**, generert fra gatenettet og ikke plassert for hånd, så en ny
 gate får lys uten at noen må huske det. Ingen bydel er mer enn 520 px fra en
 lykt. Hver bydel har sitt eget møbelvokabular: marmorpullerter og granittkasser i
 Bankgata, sperrebånd og sykkelstativ i Skattekvartalet, containere og graffiti i
@@ -69,22 +69,25 @@ og indeksen står på MEGA-SKJERMEN over Børshuset enten du ser på den eller i
 
 ## Oppdragene
 
-Seksten oppdrag, A til P. Hvert av dem er et minispill der du må gjøre noe som
+Nitten oppdrag, A til S, i rekkefølgen de kommer i spillet. Hvert av dem er et minispill der du må gjøre noe som
 faktisk krever forståelse, ikke en flervalgsprøve med tekst rundt.
 
 | | Oppdrag | Hva du gjør | Hva det lærer |
 |---|---|---|---|
 | **A** | Den første lønnsslippen | Gjett nettolønna før du åpner slippen, og finn ut hva den neste tusenlappen er verdt | brutto mot netto, gjennomsnittsskatt mot marginalskatt |
 | **B** | Budsjettet som holder | Et ryggsekkproblem: maksimer livskvalitet med minst 20 % sparing | at riktig svar ikke er «kutt alt» |
+| **Q** | Hybelkontrakten | Velg blant fire hybler, og svar på utleierens fem krav et år senere | at laveste leie ikke er billigst, og at vanlig slitasje er utleierens |
 | **C** | Bufferstormen | Velg buffer, kjør tolv måneder med uhell | at bufferen koster noe uansett: renter eller tapt avkastning |
+| **S** | Egenandelen | Bytt paraply over seks ting, med 40 000 kr i buffer | forsikre det du ikke kan bære selv, og velg høy egenandel der bufferen holder |
 | **D** | Rentetrappa | Finn beløpet Bodil må spare for å ende likt med Ada | at ti års forsprang er verdt mer enn dobbelt så mye penger |
 | **E** | Gjeldsraset | Sett nedbetalingsrekkefølgen på fire lån | at dyreste rente først alltid vinner, og hvor mye |
+| **R** | Studieåret | Sett sammen et år med jobber ved siden av studiene | at skatten og stipendet går samtidig over inntektsgrensen |
 | **F** | Inflasjonstyven | Følg kjøpekraften i 25 år, fire steder å legge pengene | Fisher-formelen, og at sparekonto etter skatt taper realt |
 | **G** | Kurven som lurer | Velg aksjeandel for tre sparemål med tre ulike krav | at horisonten bestemmer, ikke magefølelsen |
 | **H** | Ikke alt i én kurv | Hundre brikker, fem år, ett sektorsjokk per år | at spredning fjerner selskapsrisiko, men ikke markedsrisiko |
 | **I** | Gebyrlekkasjen | Finn året da gebyrforskjellen har spist 100 000 kroner | at gebyret er den eneste størrelsen du kjenner på forhånd |
 | **J** | Panikkprøven | Tretti år, fire krakk, tre valg hver gang | at atferd slår kunnskap |
-| **K** | Kontoen som sparer skatt | Fem sparere, fem kontotyper, riktig par | at kontovalget kan være verdt mer enn fondsvalget |
+| **K** | Kontoen som sparer skatt | Fem sparere, fem kontotyper, riktig par | hvilken konto som passer til hvilket mål |
 | **L** | Nøkkelen til boligen | Finn ut hvilken av tre skranker som faktisk stopper deg | at gjeldstaket og betjeningsevnen binder før egenkapitalen |
 | **M** | Svindelsjekken | Fjorten meldinger, fem av dem ekte | mønsteret, ikke produktet |
 | **N** | Tidsmaskinen | Seks valg, førti år, ett tall | alt sammen, satt sammen |
@@ -96,7 +99,8 @@ ikke regne på boliglån før du har vært gjennom gjeld og risiko, og
 **Tidsmaskinen** i toppetasjen av Pensjonstårnet krever seks av de andre.
 **Budrunden** i Visningsboligen og **Fellesgjelden** i Borettslaget krever oppdrag L, og
 står utenfor finalen: de kom inn 2026-11-17, og en spiller som alt har løst N, skal ikke
-miste det.
+miste det. Det samme gjelder **Q**, **R** og **S**, som kom 2026-12-28 og krever henholdsvis B, E og C. Den som alt
+hadde løst A til P, beholder slutten, fargene, XP og merkene (`stat.slutt`, sjekket i `test-lagring.js`).
 
 Ingen oppdrag kan løses ved å gjette. Der du kan svare feil, får du en forklaring
 på hvorfor det var feil, og lov til å prøve igjen.
@@ -115,7 +119,7 @@ plukkeradiusen. Tre av de førti måtte flyttes etter første måling.
 ## Progresjonen
 
 XP fra oppdrag, kort, bygninger du besøker og innskudd du gjør. Femten titler fra
-**BLAKK** til **INVESTOR**, og hele stigen er 8 540 XP mot ca. 9 800 tilgjengelige
+**BLAKK** til **INVESTOR**, og hele stigen er 8 540 XP mot ca. 10 900 tilgjengelige
 en spiller som gjør alt, når toppen. (Første forsøk hadde en kurve der man
 havnet på nivå 8 av 15 med alt løst. Det øverste nivået sto i menyen som noe
 ingen kunne nå.)
@@ -134,7 +138,7 @@ Byen sto stille før: alle oppdragene kunne løses på én spillmåned, så løn
 - **Byens tabell.** Fru Åkre, Halvard og Nervøse Nils har samme lønn, samme marked og samme uhell som deg. Bare valgene er
   ulike (`naboMaaned`). Det er en konkurranse mot vaner, ikke mot andre spillere, og ingenting sendes.
 - **Fast trekk** til buffer og indeksfond, en bryter som åpner etter oppdrag C og H.
-- **Stjerner** for feilfri løsning, tolv **merker**, og figurer som husker hva du gjorde.
+- **Stjerner** for feilfri løsning, fjorten **merker**, og figurer som husker hva du gjorde.
 - **Fargene.** Hver bydel er grå til oppdragene der er løst (`graahet`). Minikartet følger. Status står fortsatt i menyen med
   symbol og ord, for fargen er stemning og ikke informasjon.
 - **Slutten** (`visSlutt`) er ikke en karakter, men en av fire typer etter formue og trivsel, med tekst som kan kopieres.
@@ -145,6 +149,17 @@ Lærermodus har ikke kvartalene eller den grå byen. `RR.liv(false)` slår dem a
 tydelig fall på veien. Med et flaksfrø ville tabellen lært bort noe som ikke stemmer.
 
 Lånt inspirasjon: korte tosidige valg fra *Reigns* og *Spent*, fargene fra *Gris*, den daglige gåten fra *Wordle*.
+
+## Runde fire: årstider, ting å spare til og ting å finne (2026-12-27)
+
+- **Årstid og høytid.** `arstid()` følger datoen i spillet, så hvert oppdrag gir en ny årstid. `hoytid()` følger den ekte kalenderen.
+- **Kjøp.** Alt går gjennom `vare()` og `kjop()`: bare penger på brukskontoen, aldri kreditt, og `alternativ()` viser hva prisen
+  kunne blitt i indeksfond. Garderoben, huset, rommet og bruktbiltomta bruker det samme.
+- **Kjøretøy.** Bua viser hva de koster i året (`F.kjoretoyAar`). Tallene er anslag og merket som det. Ingen kan bli påkjørt.
+- **Fiske, småoppdrag og samlebok.** Timing avgjør fangsten, aldri flaks. Timelønna sammenlignes med jobben (`F.fisketur`).
+- **Ikke med vilje:** tilfeldige belønninger, dagsrekker, nedtelling og tap av fremgang. Spillet brukes i skolen og advarer mot kasinoet.
+- **Oppdragene er regnet over på nytt.** C hadde et hull som ikke fantes: dagpengene dekket utgiftene. Nå sier du opp selv og er to
+  måneder uten lønn. F brukte real + prisvekst i stedet for Fisher. L regnet med en annen lønn enn skyveren viste.
 
 ## Dagens rentegåte
 
@@ -160,14 +175,14 @@ Siden teller hvor mange gåter du har løst, men ikke dager på rad: en dag du h
 - **Esc**: meny, eller lukk det som er åpent · **M**: lyd av/på
 - **Mobil:** styrekors nede til venstre, HANDLE og MENY nede til høyre. Et trykk på
   snakkebobla blar i den, og − og + ved hver skyver flytter ett trinn. Formue,
-  kontanter og klokke oppe til venstre, klar av minikartet; XP og hintstripe over
+  brukskonto og dato oppe til venstre, klar av minikartet; XP og hintstripe over
   knappene.
 
 ## Pausemenyen
 
-Sju faner: **oppdrag** med låst/åpen/løst-status og stjerner, **merker**, **kunnskapskort** med funn per
-bydel, **krøniken**, **statistikk** (formue, måneder spilt, skritt, riktige svar),
-**lyd og innstillinger** med nullstilling, og **satser og kilder**, hele
+Seks faner: **oppdrag** med låst/åpen/løst-status, stjerner og krøniken, **samlebok** (kunnskapskort med funn per
+bydel, merker, fangster og småoppdrag), **utseende**, **statistikk** (formue, måneder spilt, skritt, riktige svar),
+**hjelp og innstillinger** med kontroller, lyd, ny runde og nullstilling, og **satser og kilder**, hele
 SATSER-blokka i lesbar form, med årstall og forbehold.
 
 ## Satser og kilder
@@ -214,8 +229,13 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 | Styringsrente | 4,50 % | hevet 24. september 2026 |
 | Boliglånsrente | 5,31 % | snitt utestående, oktober 2026 (SSB) |
 | Studielånsrente, flytende | 4,784 % | januar og februar 2027 (Lånekassen) |
+| Basislån | 15 488 kr × 11 måneder = 170 368 kr | studieåret 2026–2027 (lanekassen.no, lest 2026-12-28) |
+| Studiestipend | inntil 40 % av basislånet | borteboer. De siste 25 prosentene krever fullført grad |
+| Inntektsgrense for stipend | 243 040 kr | 2027, støtte hele året (234 821 kr i 2026), forskrift om utdanningsstøtte § 98 (Lovdata, lest 2026-12-25). 5 % av det overskytende per måned med støtte |
+| Depositum | høyst 6 måneders leie, på egen konto i leierens navn | husleieloven § 3-5. Lest i regjeringens engelske oversettelse (endret per 2009) 2026-12-28. Innst. 45 L (2025–2026) endrer bare § 12-5. **Lovdata lot seg ikke lese: kontroller der.** Ingen fasit bruker tallet |
 | Skattetrekk | 10,5 måneder | ingenting i feriemåneden, halvt i desember |
 | Feriepenger | minst 10,2 % | ferieloven § 10 |
+| Dagpenger etter egen oppsigelse | ingen de første 18 ukene | folketrygdloven § 4-10, nav.no/dagpenger (lest 2026-12-27) |
 | Dagpenger, krav til inntekt | 1,5 G siste 12 måneder | folketrygdloven § 4-4 (eller 3 G siste 36) |
 | KPI | 3,3 % | november 2026 (SSB), mål 2,0 % |
 | Realavkastning aksjer | 5,2 % | DMS verdensindeks 1900–2024 |
@@ -336,7 +356,7 @@ ikke at spilleren regner etter.
 - Auto-pause ved fanebytte, `prefers-reduced-motion` respekteres, indekshistorikken
   er begrenset til 180 punkter.
 - **Minispillene er ekte DOM, og det er også et tilgjengelighetsvalg.** Alle
-  klikkbare elementer i alle seksten oppdrag kan nås med Tab, brikkene i
+  klikkbare elementer i alle nitten oppdrag kan nås med Tab, brikkene i
   budsjettpuslespillet er `<button>` og ikke `<div>`, og det finnes en
   `:focus-visible`-regel så man ser hvor man står. Lerretet har en
   alternativtekst som sier hvordan man kommer til innholdet, siden et canvas
@@ -357,7 +377,7 @@ Spillet lenker til den fra kortet «Om spillet» under «Satser og kilder» i me
 lærer?»). Lenken åpner i ny fane, fordi spillet lagrer hvert sjette sekund og det siste
 ellers kunne gått tapt.
 
-**Lærermodus:** `?laerer` i adressen (evers.no/renteriket/?laerer) åpner alle seksten
+**Lærermodus:** `?laerer` i adressen (evers.no/renteriket/?laerer) åpner alle nitten
 oppdrag, og menyen (Esc / MENY) får en **Åpne**-knapp ved hvert av dem. Ingenting leses
 fra eller skrives til nettleserens lagring i lærermodus: `store` bytter til et kart i
 minnet som forsvinner med fanen. Grunnen er delte maskiner, der en lærer ikke skal
@@ -429,7 +449,7 @@ om dette under «Personvern». Lærersiden, julekalenderen, øvingsrommet og Han
 
 ## Testing
 
-Femten filer, 1892 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Femten filer, 2483 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.
@@ -439,16 +459,16 @@ eget origo-oppsett for `localStorage`.
 | `test-matte.js` | Finansmotoren mot **uavhengig regnede** fasitverdier: samme svar, andre formler. Måler også at driftkorreksjonen faktisk gjør medianen lik den oppgitte avkastningen — innenfor 0,05 pp, på de tre kombinasjonene spillet bruker — og at `F.nominell` er Fisher og ikke `r + i`. Skatt på ni inntektsnivåer, annuitetsplaner, IRR med gebyr, ASK-uttak, formuesskatt, Fisher, lånerammer, stresstest, diversifiseringsgrense. Sjekker også hver tallpåstand spillet gjør i **tekst**. |
 | `test-verden.js` | At skyggene peker vestover om morgenen og østover om kvelden, er kortest og hardest midt på dagen og nesten borte om natta. At natta er dypere i januar enn i juli. At Jobbsenteret er mørkt kl. 02 og Kasino Fortuna lyser. At alle elleve severdighetene kan nås til fots, står i minst fire bydeler, og at oksen lyser i oppgang og bjørnen i nedgang. At ingen bydel er mer enn 520 px fra en lyktestolpe. At tyngste tegnede ramme er under 4 ms av de 16,7 som finnes. At byen har inflasjon og lønnsvekst, og at ingenting sprekker over førti år. At Fondsbutikken trekker skatten den lover. Bevegelse i seks retninger, at Shift faktisk er raskere, at vegger stopper og dører ikke gjør det, at **alle åtte bydeler kan nås til fots** (bredde-først-søk gjennom spillets egen kollisjon), at hver av de 25 dørene svarer med minst 160 tegn innhold, og at hver figur har minst to dialoglinjer. Og siden juli 2026: at en spiller som *står inne i en vegg* kommer seg ut med tastene, at `start()` aldri setter spillet i gang på et blokkert punkt, og at dialogtelleren teller linjene som er igjen, ikke den du leser. |
 | `sjekk-kort.js` | Alle førti kort er fysisk mulige å plukke opp, ligger inne på kartet, er spredt over bydelene, og plukkes faktisk opp når man går dit. |
-| `test-oppdrag.js` | **Alle seksten oppdrag spilles gjennom med ekte klikk.** For hvert av dem sjekkes også at et *feil* svar ikke gir seier, og at fasitteksten sier det den skal. Til slutt: at seksten oppdrag gir nivå 13, og at alt løst pluss alle kort gir INVESTOR. Siden juli 2026 også: at oppdrag J-banen faktisk henter seg inn igjen fire ganger og treffer spillets egen avkastning, at oppdrag N dømmer på medianen av 500 løp og at tabellen går opp krone for krone, at oppdrag H ikke kan klares med flaks og gir de samme fem årene ved omstart, at oppdrag D regner 42 år, at spillerens gjeld spiser av gjeldstaket i oppdrag L, at **ingenting skriver «NaN», «undefined» eller «Infinity»** i noen av de seksten oppdragene eller de 25 bygningsskjermene, verken for en fersk eller en ferdig spiller; at **ingen oppdrag er løst i det det åpnes** og at ingen (unntatt D, som er ett tall) løses ved å flytte én enkelt skyver; at **ingen bygning tilbyr et oppdrag før kravene er løst**; og at oppdrag C sitt eget regnskap bunner ut der teksten sier at det gjør. Fra november 2026: at oppdrag O starter på fella (lån + egenkapital), at verken et bud over grensen eller å gå ut mens neste bud er innenfor gir seier, og at ingen av de tre stegene gir seier alene; og at oppdrag P starter på budet uten fellesgjeld, og at ingen av de tre gale felleskostnadene gir seier. |
+| `test-oppdrag.js` | **Alle nitten oppdrag spilles gjennom med ekte klikk.** For hvert av dem sjekkes også at et *feil* svar ikke gir seier, og at fasitteksten sier det den skal. Til slutt: at nitten oppdrag gir minst nivå 11, og at alt løst pluss alle kort gir INVESTOR. Siden juli 2026 også: at oppdrag J-banen faktisk henter seg inn igjen fire ganger og treffer spillets egen avkastning, at oppdrag N dømmer på medianen av 500 løp og at tabellen går opp krone for krone, at oppdrag H ikke kan klares med flaks og gir de samme fem årene ved omstart, at oppdrag D regner 42 år, at spillerens gjeld spiser av gjeldstaket i oppdrag L, at **ingenting skriver «NaN», «undefined» eller «Infinity»** i noen av de seksten oppdragene eller de 25 bygningsskjermene, verken for en fersk eller en ferdig spiller; at **ingen oppdrag er løst i det det åpnes** og at ingen (unntatt D, som er ett tall) løses ved å flytte én enkelt skyver; at **ingen bygning tilbyr et oppdrag før kravene er løst**; og at oppdrag C sitt eget regnskap bunner ut der teksten sier at det gjør. Fra november 2026: at oppdrag O starter på fella (lån + egenkapital), at verken et bud over grensen eller å gå ut mens neste bud er innenfor gir seier, og at ingen av de tre stegene gir seier alene; og at oppdrag P starter på budet uten fellesgjeld, og at ingen av de tre gale felleskostnadene gir seier. |
 | `test-mobil.js` | Ingen HUD-overlapp på tre skjermstørrelser, ingen flate utenfor skjermen, alle knapper minst 44×44, at styrekorset faktisk flytter spilleren, og at MENY lukker minispillet i stedet for å legge menyen oppå det. |
-| `test-lagring.js` | Fremgang overlever omlasting; 294 kombinasjoner av ødelagt lagring tar ikke ned spillet; nullstilling rydder minne så vel som lagring og skriver ikke tilbake etterpå; lagring skjer på timer. |
+| `test-lagring.js` | Fremgang overlever omlasting; 308 kombinasjoner av ødelagt lagring tar ikke ned spillet; nullstilling rydder minne så vel som lagring og skriver ikke tilbake etterpå; lagring skjer på timer. |
 | `test-laerer.js` | At lærersiden følger spillet: én rad per oppdrag i spillets rekkefølge og med spillets navn, riktig tallord for antall oppdrag, at hvert tall i fasiten regnes ut på nytt, at siden ikke har skript eller eksterne ressurser og bare lenker ut til Udir, at **besøksmåleren sender nøyaktig det «Personvern» sier** (én melding per besøk, tre felt, ikke spørrestrengen, ikke i lærermodus), og at lenken til lærermodus bruker parameteren spillet leser. At lærermodus **verken leser eller skriver** elevens lagring (localStorage er byte-likt før og etter en økt der oppdrag løses og «nullstill» trykkes), at alle seksten åpnes med et ekte klikk på Åpne og menyen lukker seg, at vanlig modus låser som før, og at merkelappen ikke overlapper noe på 390×844 og 360×640, også med gjeld synlig. At lenken «Er du lærer?» står i «Om spillet», peker på `laerer.html`, åpner i ny fane med et ekte klikk mens spillet blir stående, er understreket, har minst 4,5:1 mot kortet, nås med Tab og får fokusringen. Fjorten mutanter felt (17.11.2026), og seks til på lenken (18.11.2026). |
-| `test-tilgjengelighet.js` | Kontrast regnet ut fra de **faktiske** fargene i DOM-en, ikke fra CSS-en man tror står der: 22 elementer mot WCGA 2.1 AA. At alle klikkbare elementer i alle seksten oppdrag kan nås med Tab, at brikkene er ekte knapper, at det finnes en `:focus-visible`-regel, at **hvert statuselement i alle seksten minispillene bærer symbol OG ord** og ikke bare farge — malt etter at det første valgkortet er trykket, siden fasit-boksen og «feil»-merket ikke finnes før spilleren har svart. Og at **statusfargene faktisk skilles under deuteranopi og protanopi** (Viénot 1999-simulering + CIE76 ΔE på de levende fargene): den gamle grønn/rød-paletten lå på ΔE 19,0 på tekst og 2,7 på flater — praktisk talt samme farge — og oppfylte likevel 4,5:1 hele veien. Kontrast og fargeblindhet er to forskjellige krav. Til slutt at spillet starter med `prefers-reduced-motion`. |
+| `test-tilgjengelighet.js` | Kontrast regnet ut fra de **faktiske** fargene i DOM-en, ikke fra CSS-en man tror står der: 22 elementer mot WCGA 2.1 AA. At alle klikkbare elementer i alle nitten oppdrag kan nås med Tab, at brikkene er ekte knapper, at det finnes en `:focus-visible`-regel, at **hvert statuselement i alle nitten minispillene bærer symbol OG ord** og ikke bare farge — malt etter at det første valgkortet er trykket, siden fasit-boksen og «feil»-merket ikke finnes før spilleren har svart. Og at **statusfargene faktisk skilles under deuteranopi og protanopi** (Viénot 1999-simulering + CIE76 ΔE på de levende fargene): den gamle grønn/rød-paletten lå på ΔE 19,0 på tekst og 2,7 på flater — praktisk talt samme farge — og oppfylte likevel 4,5:1 hele veien. Kontrast og fargeblindhet er to forskjellige krav. Til slutt at spillet starter med `prefers-reduced-motion`. |
 | `test-jul.js` | At julekalenderen følger spillet: 24 luker og 24 ulike kort, hvert med spillets tittel og bydel, og at **hver fasit regnes ut på nytt** med testens egne formler (lønnsskatt trinn for trinn, sparing summert ledd for ledd). At lukene åpner på norsk dato: ingen før 1. desember, én kl. 00:05 første dag, fem når klokka er 23:30 UTC 4. desember, alle på julaften og etter nyttår, og at neste luke åpner over midnatt uten omlasting. Med mus og tastatur: at Tab følger veggen, at Enter åpner, at svaret er skjult til man ber om det, at Esc lukker og gir fokus tilbake, at en låst luke ikke åpner men sier når den gjør det, og at hver boks sier status i tekst. Kontrast mot de mørkeste stoppene i gradientene, ingen sideveis rulling og ingen overlapp på 390 og 360 px, ingen dør-animasjon med `prefers-reduced-motion`, og at siden verken laster, sender eller lagrer noe. |
 | `test-budrunden.js` | At øvingsrommet for budrunden regner som spillet: de fire satsene er spillets, og `maksBud` gir det samme som `F.maksBud` i 300 tilfeller. At motoren holder det siden lover over 500 saker: den som holder grensen får aldri feil og både vinner og taper, den som byr videre får «bød over» nøyaktig der den ikke vant innenfor, og den som gir opp med en gang får høre det; journalen er stigende, i hele tusen, med frist etter budet, og samme sak og samme valg gir samme runde. Så spilt med ekte klikk: feil grense for høyt og for lavt, to feil gir fasiten, holde og vinne, holde og tape, eget bud over grensen, gi opp for tidlig, «Samme sak igjen», øvingsloggen. Tidspress med styrt klokke (ute etter 20 s, ikke uten tidspress), Tab og fokusring, kontrast målt, 390 og 360 px, redusert bevegelse, at modellen står på siden som anslag, og at ingenting sendes eller lagres. |
 | `test-handlingsregelen.js` | At kildene henger sammen (underskuddets økning i tabell 3.4 er uttaksbidraget i tabell 7.2, tabell 7.2 går opp, bufferen er 0,3 % av fondet, reformene summerer til tabell 7.3, nasjonalbudsjettet går opp), og **kalibreringen**: spilt med referansebanens valg treffer modellen meldingens underskudd hvert år 2025–2060 og gapet i 2033 og 2060 innenfor 0,3 prosentenheter, og standardvekst som før gir boks 7.4s gap. At ingen streng utenfor `SATSER` har et siffer og ingen desimaltall står i koden utenfor `SATSER`. At spakene virker den veien de skal (1 prosentenhet skatt er 1 prosentenhet gap, mer uttak gir lavere gap nå og mindre fond senere), at hendelsene kommer så ofte som `SATSER` sier og ikke gjør banen dårligere i snitt over 3 000 frø, at startstillingen gir udekket gap og at spillet kan vinnes uten flaks. Så spilt med ekte klikk og piltaster til slutt: periodetabellen, nyhetene, dommen med symbol og ord (også banen med hendelsene), grafene med etiketter og pekerhjelp. Fargeblindhet målt på status og grafserier, kontrast, Tab og fokusring, 390 og 360 px (også grafteksten og tabellen), og at ingenting sendes eller lagres. |
 | `test-pwa.js` | Uten nett, mot en egen server som serverer spillet under `/renteriket/` med `max-age=600` og ETag som GitHub Pages: at manifestet og ikonene er gyldige og har oppgitt størrelse, at Chrome leser manifestet uten feil og ikke finner noe som hindrer installering, at service workeren bare gjelder `/renteriket/`. Så **stenges serveren**: spillet lastes, START, mellomrom og gange virker, fremgangen lagres, og julekalenderen og lenker med spørrestreng lastes, mens en side man aldri har åpnet, feiler i stedet for å vise spillet. En ny utgave vises med en gang nettet er tilbake, tross `max-age`, og blir kopien. Lærermodus registrerer ingenting og skriver ingenting i kopien, gamle renteriket-kopier slettes mens andre apper på evers.no står, og `file://` prøver ikke å registrere noe. |
-| `test-livet.js` | Livet i byen, der første oppdrag spilles med klikk og taster fra START: kvartalet kommer av seg selv, overlever at fanen lukkes og uteblir i lærermodus. At alle femten valgene gir samme utfall hver gang, at beløpet på skjermen er det som skjer, og at tallene i dem stemmer med egne formler. At naboene lever samme måneder som deg, at fast trekk er låst til C og H, at et dårligere forsøk ikke tar stjerner tilbake, og at fargen faktisk kommer tilbake i pikslene. Fire slutter, delingstekst uten kronebeløp, og søppel i lagringen. |
+| `test-livet.js` | Livet i byen, der første oppdrag spilles med klikk og taster fra START: kvartalet kommer av seg selv, overlever at fanen lukkes og uteblir i lærermodus. At alle atten valgene gir samme utfall hver gang, at beløpet på skjermen er det som skjer, og at tallene i dem stemmer med egne formler. At naboene lever samme måneder som deg, at fast trekk er låst til C og H, at et dårligere forsøk ikke tar stjerner tilbake, og at fargen faktisk kommer tilbake i pikslene. Fire slutter, delingstekst uten kronebeløp, og søppel i lagringen. |
 | `test-dagens.js` | Dagens rentegåte: 371 dager regnet på nytt, ledd for ledd fra tallene i spørsmålet, alle sju typene hver uke, samme gåte i New York og Tokyo, ny ved midnatt i Oslo. Spilt på telefon, og at siden ikke sender noe. |
 | `test-fps.js` | Fps per bydel med musikk på, i løp, om natta, og med hvert graftunge minispill åpent. Måler også spillets egen rammetid og at et skyvedrag i oppdrag G — som kjører 3 × 1 200 simuleringer — tar under 400 ms. |
 
@@ -594,7 +614,7 @@ kom fram, kom fram fordi noen så på skjermen.
    holdt også over 2 000 tilfeldige stormår og med lånet betalt helt ned.
    Årsaken var at stormen bare inneholdt husholdningsuhell på 2 000–16 000 kr,
    mens tremånedersregelen handler om å **miste inntekten**. Stormen har nå tre
-   måneder med permittering og dagpenger, 62,4 % av grunnlaget etter
+   måneder med permittering og dagpenger (byttet 2026-12-27, se «Runde fire»), 62,4 % av grunnlaget etter
    folketrygdloven § 4-12, og da bunner regnskapet ut på nøyaktig tre måneder, målt. Lånet
    telles dessuten helt ned nå: fasiten sa alltid at «renta løper videre etter at
    oppdraget er over», men regnskapet stoppet ved tolvte måned og lot bufferen
@@ -752,7 +772,7 @@ Alle 1542 sjekker var grønne mens dette var galt:
    oppdrag løses fra START bare med tastatur.
 2. **«Lukk», Esc og MENY kastet et løst oppdrag.** Bare «Ferdig» lagret seieren.
 3. **Fasiten lå utenfor skjermen** i 27 av 63 seire, fordi `seier()` rullet feil element.
-   `visNytt()` er nå den ene regelen for rulling, og `test-oppdrag.js` måler alle seksten.
+   `visNytt()` er nå den ene regelen for rulling, og `test-oppdrag.js` måler alle oppdragene.
 4. **Oppdrag A gjorde deg ikke ansatt**, så den som ikke fant «Ta jobben», hadde 0 kr resten av spillet.
 5. **Oppdragsboksen dekket halve minikartet på PC**, og menyknappen var usynlig der.
 6. **Gro og Bente tilbød det gamle oppdraget** når boksen sa at de hadde det neste (D og P).

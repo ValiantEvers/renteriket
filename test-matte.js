@@ -443,6 +443,38 @@ console.log('\n=== DOKUMENTAVGIFT VED NYBYGG ===');
      await K(()=>RR.F.dokumentavgift(4000000,true,0.5)), 4000000*0.5*S.dokumentavgift, 0.01);
 }
 
+console.log('\n=== FISKETUREN: ALTERNATIVKOSTNAD ===');
+{
+  const t=await K(()=>RR.F.fisketur(7,30,240,360000,1800));
+  er('sju halvtimeskast er tre og en halv time', t.timer, 3.5, 1e-9);
+  er('timelønna er salget delt på alle timene', t.perTime, 240/3.5, 1e-9);
+  er('jobben gir netto årslønn delt på årsverket', t.jobbPerTime, 200, 1e-9);
+  er('alternativkostnaden er det jobben ville gitt, minus det fisken ga', t.tapt, 700-240, 1e-9);
+  const n=await K(()=>RR.F.fisketur(0,30,0,360000,1800));
+  sant('ingen kast gir null, ikke NaN', n.timer===0 && n.perTime===0 && n.tapt===0);
+}
+
+console.log('\n=== LEIE, STUDIESTØTTE OG FORSIKRING (oppdrag Q, R og S) ===');
+{ // regnet for hånd
+  const h=await K(()=>RR.F.hybel(9900,1900,3)); er('dag én: 4 × 9 900',h.dagEn,39600); er('året: 12 × 11 800',h.aar,141600);
+  const d=await K(()=>RR.F.depositumOppgjor(30000,.03,1,[1800,900])); er('30 000 + 900 − 2 700',d.tilbake,28200); er('rentene er 3 %',d.renter,900);
+  const s=await K(()=>({aar:RR.SATSER.basislaan*RR.SATSER.studiemaaneder,under:RR.F.stipendkutt(243040,11),over:RR.F.stipendkutt(268000,11),tak:RR.F.stipendkutt(900000,11),a:RR.F.studieaar(268000,11),b:RR.F.studieaar(250000,11).nesteTusen}));
+  er('basislånet for hele året er Lånekassens tall',s.aar,170368); er('ingen kutt på grensen',s.under,0); er('24 960 × 55 %',s.over,13728); er('kuttet stopper på 40 % av basislånet',s.tak,68147.2);
+  er('lønn − skatt − kutt = igjen',s.a.brutto-s.a.skatt-s.a.kutt,s.a.igjen); er('1 000 − 31,2 % − 55 %',Math.round(s.b),138);
+  const f=await K(()=>RR.F.forsikringsaar([{premie:100,sjanse:.1,skade:5000,egenandel:1000},{premie:0,sjanse:.05,skade:2000,egenandel:null},{premie:50,sjanse:.1,skade:800,egenandel:1000}]));
+  er('100 + 100 + 100 + 130',f.sum,430); er('største smell er den uten forsikring',f.smell,2000); er('du betaler aldri mer enn skaden',f.poster[2].uhell,80);
+}
+
+console.log('\n=== HVA ET KJØRETØY KOSTER I ÅRET ===');
+{ // regnet for hånd: 20 % av 100 000, 10 000 km à 0,7 l per mil à 20 kr, og to faste poster
+  const a=await K(()=>RR.F.kjoretoyAar({pris:100000,tap:.2,km:10000,per100:7,enhetspris:20,forsikring:6000,service:4000}));
+  er('verditap',a.verditap,20000); er('drivstoff',a.drivstoff,14000); er('sum',a.sum,44000);
+  const l=await K(()=>Object.keys(RR.KJORETOY).filter(id=>RR.KJORETOY[id].kr).map(id=>{ const x=RR.kjorAar(id); return {id,kr:RR.KJORETOY[id].kr,sum:x.sum,deler:x.verditap+x.drivstoff+x.forsikring+x.service,tap:x.verditap}; }));
+  l.forEach(x=>{ er(x.id+': postene blir summen',x.sum,x.deler); sant(x.id+': verditapet er mindre enn prisen',x.tap<x.kr); });
+  sant('sykkelen er billigst i året, og hver bil dyrere enn den forrige', l.every((x,i)=>!i||x.sum>l[i-1].sum));
+  sant('ett år med bruktbilen koster mer enn bilen, som skjermen sier', l.find(x=>x.id==='rust').sum>l.find(x=>x.id==='rust').kr);
+}
+
 console.log('\n=== GEBYRER ===');
 {
   const g=await K(()=>RR.F.gebyrlekkasje(36000,0.07,0.0025,0.013,30));
@@ -611,6 +643,33 @@ console.log('\n=== KUNNSKAPSKORTENE REGNER TALLENE SELV ===');
     kort[20].replace(/ /g,' ').includes(
       Math.round(S.folketrygdTak*S.grunnbelopSnitt).toLocaleString('nb-NO').replace(/ /g,' ')
       +' kr i '+S.grunnbelopAar));
+}
+
+console.log('\n=== HUNDRE LIV OG FEM BRANSJER (OPPDRAG G OG H) ===');
+{
+  const r=await p.evaluate(()=>{ const F=RR.F, S=RR.SATSER, o={start:0,inn:1000,aar:10,maal:1,taale:1};
+    const bank=F.hundreLiv({...o,andel:0,maal:119999}), rek=F.sluttverdiSerie(1000,F.mndRente(S.realKontanter),120,true);
+    const med=F.hundreLiv({...o,start:100000,inn:0,aar:20,andel:1}).liv.map(x=>x.v).sort((a,b)=>a-b);
+    const rnd=s=>{ let a=s>>>0; return ()=>{ a+=0x6D2B79F5; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; };
+    const aar=fro=>{ const q=rnd(fro); return [1,2,3,4,5].map(()=>F.sektoraar(q)); }, A=aar(6363), B=aar(185);
+    const lik=F.sektorperioder([.2,.2,.2,.2,.2,0],1000), ind=F.sektorperioder([0,0,0,0,0,1],1000), en=F.sektorperioder([0,0,0,1,0,0],1000), fire=F.sektorperioder([.4,.4,.2,0,0,0],1000);
+    return {bank:bank.liv.every(x=>Math.abs(x.v-rek)<.01), m0:F.bankmiks(0), m1:F.bankmiks(1), S:[S.realAksjer,S.volAksjer,S.realKontanter],
+      hundre:bank.liv.length===100 && bank.framme+bank.kort+bank.solgt===100, median:Math.pow(med[50]/100000,1/20)-1,
+      likt:JSON.stringify(F.hundreLiv({...o,andel:.7}))===JSON.stringify(F.hundreLiv({...o,andel:.7})),
+      nerver:F.hundreLiv({...o,aar:12,andel:1,taale:.2}).liv.filter(x=>x.salg).length-F.hundreLiv({...o,aar:12,andel:1,taale:.5}).liv.filter(x=>x.salg).length,
+      snitt:A.every(x=>Math.abs(x.avk[5]-x.avk.slice(0,5).reduce((a,b)=>a+b)/5)<1e-12), alle:new Set(A.map(x=>x.ramt)).size, verst:Math.max(...A.map(x=>x.avk[x.ramt])), bedre:A.every(x=>x.avk[5]-x.avk[x.ramt]>.15),
+      ned:Math.min(...B.map(x=>x.avk[5])), lik:Math.abs(lik.p5-ind.p5)<1e-9, u:[ind,fire,en].map(x=>x.under(.75)), med:[ind.median,en.median]}; });
+  sant('alt i banken svinger ikke, og er en vanlig sparerekke', r.bank && r.m0.risiko===0 && r.m0.avkastning===r.S[2]);
+  sant('alt i fond er aksjesatsene i SATSER', r.m1.avkastning===r.S[0] && r.m1.risiko===r.S[1]);
+  sant('hundre liv er alltid hundre, og de samme hver gang', r.hundre && r.likt);
+  sant('medianen treffer avkastningen i SATSER innen et halvt prosentpoeng ('+(r.median*100).toFixed(2)+' %)', Math.abs(r.median-r.S[0])<.006);
+  sant('dårligere nerver gir flere som selger', r.nerver>20);
+  sant('indeksfondet er snittet av de fem', r.snitt && r.lik);
+  sant('første runde: alle fem bransjene får sjokket innen fem år', r.alle===5);
+  sant('  og det kjennes: minst 15 % ned, og minst 15 poeng verre enn litt i alle', r.verst<-.15 && r.bedre);
+  sant('andre runde: også indeksfondet har et dårlig år', r.ned<-.1);
+  console.log('    mister over en fjerdedel: indeks '+r.u[0]*100+' %, 40/40/20 '+r.u[1]*100+' %, alt i én '+r.u[2]*100+' %');
+  sant('spredning halverer minst sjansen for et stort tap, også helt på grensa', r.u[0]<r.u[1] && r.u[1]*2<r.u[2]);
 }
 
 console.log('\n=== HØYESTE BUD: OMKOSTNINGENE BETALES AV EGENKAPITALEN (OPPDRAG O) ===');
