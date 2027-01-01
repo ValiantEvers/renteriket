@@ -686,8 +686,8 @@ console.log('\n=== HØYESTE BUD: OMKOSTNINGENE BETALES AV EGENKAPITALEN (OPPDRAG
     for (let i=0;i<200;i++){ const m=(lo+hi)/2; if (gaarOpp(m)) lo=m; else hi=m; }
     return lo;
   };
-  er('tinglysing 2026: skjøte + pantedokument = 1 090 kr (Kartverket)',
-     S.tinglysingSkjote+S.tinglysingPant, 1090, 0);
+  er('tinglysing 2027: skjøte + pantedokument = 1 162 kr (Kartverket)',
+     S.tinglysingSkjote+S.tinglysingPant, 1162, 0);
   const saker=[[3200000,450000,true,'oppdrag O'],[3200000,450000,false,'samme sak, borettslag'],
                [5000000,300000,true,'egenkapitalkravet binder'],[2280000,300000,true,'oppdrag L ved startlønn']];
   for (const [laan,ek,sv,navn] of saker){
