@@ -1289,6 +1289,13 @@ console.log('\n=== KJØRETØYENE ===');
   sant('alle seks lar seg hente', r.inn.length===0); sant('ingen kjører gjennom et hus', r.hus===0); sant('bilene holder seg på veien', r.utenfor===0);
   sant('ingen blir påkjørt ('+r.naer.toFixed(3)+' av minsteavstanden)', r.naer>.999); sant('ingen sitter fast: '+r.fast, r.fast.length===0);
   sant('toppfarten er den som står, og alle er raskere enn å løpe: '+r.skeiv+' '+JSON.stringify(r.rask), r.skeiv===0 && Object.values(r.rask).every(x=>x>300));
+  // Roboten over treffer sjelden noen midt i. Under 1 px unna ble de før skjøvet opptil 2 px for kort, og CI ble rød av og til.
+  const oppaa=await q.evaluate(()=>{ const x=RR.KJ.x, y=RR.KJ.y; let min=9; for (const n of [RR.biler[0],RR.gjengere[0]]){ const foer=[n.x,n.y,n.ox,n.oy], K=RR.KJORETOY[RR.KJ.id].fot;
+      const R=RR.biler.includes(n)?(K?32:44.8):(K?20.8:33.6);
+      for (const e of [0,.25,.5,.75,.99,1.01,3]) for (let v=0;v<8;v++){ n.x=x+Math.cos(v*Math.PI/4)*e; n.y=y+Math.sin(v*Math.PI/4)*e; n.ox=n.oy=0; RR.kjorVik(1e-6);
+        min=Math.min(min,Math.hypot(n.x+n.ox-x,n.y+n.oy-y)/R); }
+      [n.x,n.y,n.ox,n.oy]=foer; } return min; });
+  sant('også den som står midt i kjøretøyet, skyves helt unna ('+oppaa.toFixed(3)+' av minsteavstanden)', oppaa>.999);
   // 3) hold inn til siden på vei mot et kryss: bilen svinger inn i gata, uansett fart
   const sv=await q.evaluate(()=>{ const ut=[]; for (const id of ['rust','polse','gull','familie']) for (const [d,a,t] of [[[1,0],[600,1550],[0,1]],[[1,0],[600,1550],[0,-1]],[[-1,0],[2700,950],[0,1]],[[0,1],[1300,1000],[1,0]],[[0,-1],[1950,2100],[-1,0]]]) for (const hold of [20,50,90]){
       RR.kjorHent(id); RR.flyttTil(...a); RR.KJ.v=Math.atan2(d[1],d[0]); sp.vx=sp.vy=0; for (let i=0;i<hold;i++) RR.kjorFlytt(1/60,...d,false);
