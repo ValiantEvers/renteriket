@@ -124,10 +124,13 @@ console.log('\n=== KALENDEREN MOT SPILLET ===');
     LUKER.length===24 && LUKER.map(l=>l.d).sort((a,b)=>a-b).every((d,i)=>d===i+1));
   sant('veggen har hver luke én gang', VEGG.length===24 && [...VEGG].sort((a,b)=>a-b).every((d,i)=>d===i+1));
   sant('ingen kort brukes to ganger', new Set(LUKER.map(l=>l.kort)).size===24);
+  // Kort 20 har satsåret i tittelen. Kalenderen er 2026-utgaven, så etter årsskiftet
+  // sammenlignes tittelen med spillets årstall satt tilbake til 2026.
+  const i26=t=>norm(t||'').split(String(spill.aar)).join('2026');
   for (const l of LUKER){
     const k=spill.kort.find(x=>x.n===l.kort)||{};
     sant('luke '+l.d+': kort '+l.kort+' heter «'+norm(k.t)+'» i '+BYDEL(k.bydel||'?')+' (står: «'+l.tittel+'», '+l.bydel+')',
-      norm(k.t)===norm(l.tittel) && BYDEL(k.bydel||'')===l.bydel);
+      i26(k.t)===norm(l.tittel) && BYDEL(k.bydel||'')===l.bydel);
   }
   // Testens satser mot spillets. Når spillet går over til 2027, gjelder kalenderen
   // fortsatt 2026 og sier det; da er det testens tall som står.

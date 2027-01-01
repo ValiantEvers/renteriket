@@ -758,13 +758,13 @@ console.log('\n=== R — Studieåret ===');
   // alle 64 årene: spillet er enig med en egen utregning
   await apne(p,'R'); let riktige=0, uenig=0;
   const D=await p.evaluate(()=>{ const kr=[84000,96000,88000,30000,50000,60000], t=[300,384,400,100,250,200]; return [...Array(64).keys()].map(m=>{ let b=0,h=0; kr.forEach((x,i)=>{ if (m>>i&1){ b+=x; h+=t[i]; } });
-    const kutt=Math.min(.4*170368,Math.max(0,b-234821)*.55); return h<=900 && b-RR.F.lonnsskatt(b).sum-kutt>=200000; }); });
+    const kutt=Math.min(.4*170368,Math.max(0,b-243040)*.55); return h<=900 && b-RR.F.lonnsskatt(b).sum-kutt>=200000; }); });
   for (let m=0;m<64;m++){ const v=await p.evaluate(async m=>{ RR.lukkAlt(); RR.aapneMinispill('R',RR.MINI.R); const k=[...document.querySelectorAll('[data-jobb]')]; k.forEach((b,i)=>{ if ((b.getAttribute('aria-pressed')==='true')!==!!(m>>i&1)) b.click(); });
       [...document.querySelectorAll('#spillinner button')].find(b=>/Lever/.test(b.textContent)).click(); return RR.harSeier(); },m); if (v) riktige++; if (v!==D[m]) uenig++; }
   sant('R: tre av 64 år går opp, og dommen er riktig for alle', riktige===3 && uenig===0);
   await apne(p,'R'); await trykk('[data-jobb=kveld]','[data-jobb=natt]'); await lever(); sant('R er løst med riktig svar', await harSeier(p));
   const b=(await nyBok())[0]; sant('R: begge kolonnene går opp', [0,1].every(i=>b[0][i]-b[1][i]-b[2][i]===b[3][i]));
-  const t=await tekst(p); sant('R: fasiten sier hva neste tusenlapp er verdt, og at det er lov å gå over', /137 kr/.test(t) && /lov å gå over/.test(t)); 
+  const t=await tekst(p); sant('R: fasiten sier hva neste tusenlapp er verdt, og at det er lov å gå over', /138 kr/.test(t) && /lov å gå over/.test(t)); 
 }
 console.log('\n=== S — Egenandelen ===');
 {

@@ -194,10 +194,11 @@ Kartverket. Makrotallene (styringsrente, boliglåns- og innskuddsrente, KPI og
 lønnsvekst) er oppdatert **15. oktober 2026** mot Norges Bank og SSB, og
 boliglåns- og innskuddsrenten på nytt **29. oktober 2026** (septembertall) og
 **27. november 2026** (oktobertall), KPI **10. november 2026** (oktobertall) og
-forbrukslånsrenten samme dag (2026K3). Med oktoberrenten (5,31 %, som i juli,
-august og september) binder **betjeningsevnen**, ikke
-gjeldsgraden, ved startlønna i oppdrag L. Vippepunktet er 5,18 %. Fasiten i
-oppdraget følger den
+forbrukslånsrenten samme dag (2026K3). Skattesatsene er for **2027**: vedtatt av
+Stortinget 14. desember 2026 og lest i vedtaksteksten **15. desember 2026**. Med
+2027-satsene og oktoberrenten (5,31 %) binder **gjeldsgraden** så vidt ved
+startlønna i oppdrag L. Vippepunktet er 5,35 % (5,18 % med 2026-satsene, og da
+bandt betjeningsevnen). Fasiten i oppdraget følger den
 skranken som faktisk binder, så den tåler neste renteendring.
 Tinglysingsgebyrene (545 kr for skjøte og 545 kr for pantedokument) er lest i
 Kartverkets prisliste for 2026 den **17. november 2026**. Budreglene i oppdrag O
@@ -208,15 +209,15 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 |---|---|---|
 | Alminnelig inntekt | 22 % | |
 | Aksjeinntekt | 37,84 % | 22 % × oppjusteringsfaktor 1,72 |
-| Trygdeavgift, lønn | 7,6 % | ned fra 7,7 % i 2025 |
+| Trygdeavgift, lønn | 7,5 % | ned fra 7,6 % i 2026 |
 | Frikortgrense | 100 000 kr | 100 000 f.o.m. 2025; 70 000 i 2024 |
-| Personfradrag | 114 540 kr | |
-| Minstefradrag, maks | 95 700 kr | 46 % av lønn |
-| Trinnskatt | fem trinn fra 226 100 kr | 1,7 % → 17,8 % |
+| Personfradrag | 121 155 kr | |
+| Minstefradrag, maks | 99 550 kr | 46 % av lønn |
+| Trinnskatt | fem trinn fra 235 150 kr | 1,7 % → 17,9 % |
 | Skjermingsrente | 3,6 % | **gjelder 2025.** 2026-satsen fastsettes i januar 2027 |
 | IPS, maks per år | 25 000 kr | 15 000 i 2025, hevet til 25 000 f.o.m. 2026 |
 | BSU | 10 % av inntil 27 500 kr, tak 300 000 kr | t.o.m. året du fyller 33 |
-| Formuesskatt | bunnfradrag 1 900 000 kr, 1,0 % | omlagt mellom stat og kommune i 2026, samlet sats uendret |
+| Formuesskatt | bunnfradrag 1 990 000 kr, 1,0 % | omlagt mellom stat og kommune i 2026, samlet sats uendret |
 | Primærbolig, formuesverdi | 25 % opp til 14 mill., 70 % over | grensen hevet fra 10 mill. f.o.m. 2026 |
 | Egenkapitalkrav bolig | 10 % | ned fra 15 % ved årsskiftet 2024/25 |
 | Maks gjeldsgrad | 5 × brutto årsinntekt | uendret, og det er ofte denne som binder |
@@ -227,10 +228,10 @@ er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
 | OTP, minimum | 2 % fra første krone | |
 | Styringsrente | 4,50 % | hevet 24. september 2026 |
 | Boliglånsrente | 5,31 % | snitt utestående, oktober 2026 (SSB) |
-| Studielånsrente, flytende | 4,71 % | november og desember 2026 (Lånekassen). **4,784 % fra 1. januar 2027** |
+| Studielånsrente, flytende | 4,784 % | januar og februar 2027 (Lånekassen) |
 | Basislån | 15 488 kr × 11 måneder = 170 368 kr | studieåret 2026–2027 (lanekassen.no, lest 2026-12-28) |
 | Studiestipend | inntil 40 % av basislånet | borteboer. De siste 25 prosentene krever fullført grad |
-| Inntektsgrense for stipend | 234 821 kr | 2026, støtte hele året. 5 % av det overskytende per måned med støtte. **243 040 kr for 2027** |
+| Inntektsgrense for stipend | 243 040 kr | 2027, støtte hele året (234 821 kr i 2026), forskrift om utdanningsstøtte § 98 (Lovdata, lest 2026-12-25). 5 % av det overskytende per måned med støtte |
 | Depositum | høyst 6 måneders leie, på egen konto i leierens navn | husleieloven § 3-5. Lest i regjeringens engelske oversettelse (endret per 2009) 2026-12-28. Innst. 45 L (2025–2026) endrer bare § 12-5. **Lovdata lot seg ikke lese: kontroller der.** Ingen fasit bruker tallet |
 | Skattetrekk | 10,5 måneder | ingenting i feriemåneden, halvt i desember |
 | Feriepenger | minst 10,2 % | ferieloven § 10 |
@@ -448,7 +449,7 @@ om dette under «Personvern». Lærersiden, julekalenderen, øvingsrommet og Han
 
 ## Testing
 
-Femten filer, 2459 sjekker. `bash test-alle.sh` kjører alt over `file://`,
+Femten filer, 2483 sjekker. `bash test-alle.sh` kjører alt over `file://`,
 `bash test-alle.sh --http` starter en lokal server og kjører alt på nytt over HTTP.
 Begge må være grønne: siden serveres over HTTPS i produksjon, og `file://` har sitt
 eget origo-oppsett for `localStorage`.
@@ -460,7 +461,7 @@ eget origo-oppsett for `localStorage`.
 | `sjekk-kort.js` | Alle førti kort er fysisk mulige å plukke opp, ligger inne på kartet, er spredt over bydelene, og plukkes faktisk opp når man går dit. |
 | `test-oppdrag.js` | **Alle nitten oppdrag spilles gjennom med ekte klikk.** For hvert av dem sjekkes også at et *feil* svar ikke gir seier, og at fasitteksten sier det den skal. Til slutt: at nitten oppdrag gir minst nivå 11, og at alt løst pluss alle kort gir INVESTOR. Siden juli 2026 også: at oppdrag J-banen faktisk henter seg inn igjen fire ganger og treffer spillets egen avkastning, at oppdrag N dømmer på medianen av 500 løp og at tabellen går opp krone for krone, at oppdrag H ikke kan klares med flaks og gir de samme fem årene ved omstart, at oppdrag D regner 42 år, at spillerens gjeld spiser av gjeldstaket i oppdrag L, at **ingenting skriver «NaN», «undefined» eller «Infinity»** i noen av de seksten oppdragene eller de 25 bygningsskjermene, verken for en fersk eller en ferdig spiller; at **ingen oppdrag er løst i det det åpnes** og at ingen (unntatt D, som er ett tall) løses ved å flytte én enkelt skyver; at **ingen bygning tilbyr et oppdrag før kravene er løst**; og at oppdrag C sitt eget regnskap bunner ut der teksten sier at det gjør. Fra november 2026: at oppdrag O starter på fella (lån + egenkapital), at verken et bud over grensen eller å gå ut mens neste bud er innenfor gir seier, og at ingen av de tre stegene gir seier alene; og at oppdrag P starter på budet uten fellesgjeld, og at ingen av de tre gale felleskostnadene gir seier. |
 | `test-mobil.js` | Ingen HUD-overlapp på tre skjermstørrelser, ingen flate utenfor skjermen, alle knapper minst 44×44, at styrekorset faktisk flytter spilleren, og at MENY lukker minispillet i stedet for å legge menyen oppå det. |
-| `test-lagring.js` | Fremgang overlever omlasting; 294 kombinasjoner av ødelagt lagring tar ikke ned spillet; nullstilling rydder minne så vel som lagring og skriver ikke tilbake etterpå; lagring skjer på timer. |
+| `test-lagring.js` | Fremgang overlever omlasting; 308 kombinasjoner av ødelagt lagring tar ikke ned spillet; nullstilling rydder minne så vel som lagring og skriver ikke tilbake etterpå; lagring skjer på timer. |
 | `test-laerer.js` | At lærersiden følger spillet: én rad per oppdrag i spillets rekkefølge og med spillets navn, riktig tallord for antall oppdrag, at hvert tall i fasiten regnes ut på nytt, at siden ikke har skript eller eksterne ressurser og bare lenker ut til Udir, at **besøksmåleren sender nøyaktig det «Personvern» sier** (én melding per besøk, tre felt, ikke spørrestrengen, ikke i lærermodus), og at lenken til lærermodus bruker parameteren spillet leser. At lærermodus **verken leser eller skriver** elevens lagring (localStorage er byte-likt før og etter en økt der oppdrag løses og «nullstill» trykkes), at alle seksten åpnes med et ekte klikk på Åpne og menyen lukker seg, at vanlig modus låser som før, og at merkelappen ikke overlapper noe på 390×844 og 360×640, også med gjeld synlig. At lenken «Er du lærer?» står i «Om spillet», peker på `laerer.html`, åpner i ny fane med et ekte klikk mens spillet blir stående, er understreket, har minst 4,5:1 mot kortet, nås med Tab og får fokusringen. Fjorten mutanter felt (17.11.2026), og seks til på lenken (18.11.2026). |
 | `test-tilgjengelighet.js` | Kontrast regnet ut fra de **faktiske** fargene i DOM-en, ikke fra CSS-en man tror står der: 22 elementer mot WCGA 2.1 AA. At alle klikkbare elementer i alle nitten oppdrag kan nås med Tab, at brikkene er ekte knapper, at det finnes en `:focus-visible`-regel, at **hvert statuselement i alle nitten minispillene bærer symbol OG ord** og ikke bare farge — malt etter at det første valgkortet er trykket, siden fasit-boksen og «feil»-merket ikke finnes før spilleren har svart. Og at **statusfargene faktisk skilles under deuteranopi og protanopi** (Viénot 1999-simulering + CIE76 ΔE på de levende fargene): den gamle grønn/rød-paletten lå på ΔE 19,0 på tekst og 2,7 på flater — praktisk talt samme farge — og oppfylte likevel 4,5:1 hele veien. Kontrast og fargeblindhet er to forskjellige krav. Til slutt at spillet starter med `prefers-reduced-motion`. |
 | `test-jul.js` | At julekalenderen følger spillet: 24 luker og 24 ulike kort, hvert med spillets tittel og bydel, og at **hver fasit regnes ut på nytt** med testens egne formler (lønnsskatt trinn for trinn, sparing summert ledd for ledd). At lukene åpner på norsk dato: ingen før 1. desember, én kl. 00:05 første dag, fem når klokka er 23:30 UTC 4. desember, alle på julaften og etter nyttår, og at neste luke åpner over midnatt uten omlasting. Med mus og tastatur: at Tab følger veggen, at Enter åpner, at svaret er skjult til man ber om det, at Esc lukker og gir fokus tilbake, at en låst luke ikke åpner men sier når den gjør det, og at hver boks sier status i tekst. Kontrast mot de mørkeste stoppene i gradientene, ingen sideveis rulling og ingen overlapp på 390 og 360 px, ingen dør-animasjon med `prefers-reduced-motion`, og at siden verken laster, sender eller lagrer noe. |
