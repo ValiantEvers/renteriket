@@ -662,9 +662,9 @@ const SATSER = {
   stressgulv: 0.07,                  // … men minimum 7 % rente
   avdragsgrense: 0.60,               // avdragskrav over 60 % belåningsgrad
   dokumentavgift: 0.025,             // 2,5 % av markedsverdi (borettslag er utenfor)
-  tinglysingSkjote: 545,             // tinglysingsgebyr for skjøte (Kartverkets prisliste
-                                     // 2026, lest 2026-11-17)
-  tinglysingPant: 545,               // tinglysingsgebyr for pantedokument (samme prisliste).
+  tinglysingSkjote: 581,             // tinglysingsgebyr for skjøte (Kartverkets prisliste
+                                     // for 2027, lest 2027-01-01; FOR-2026-12-21-3211)
+  tinglysingPant: 581,               // tinglysingsgebyr for pantedokument (samme prisliste).
                                      // Borettslag: overføring av andel og pant i andelen koster
                                      // det samme (boligradar/satser.py, burettslagslova § 6-16)
   tomteandelNybygg: 0.25,            // ved nybygg løper avgiften på tomteverdien;
@@ -10534,7 +10534,7 @@ function tegnPause(){
     k.appendChild(U.kort('SATSER BRUKT I SPILLET — '+SATSER.aar,
       U.tips(gamleSatser()+'Skattesatsene er lest i Stortingets vedtak '+SATSER.sjekket+'. Resten kommer fra '+
         'Skatteetaten, Finanstilsynet, Norges Bank, SSB, NAV og Kartverket, og ble sjekket '+
-        'mellom juli og desember 2026. '+
+        'mellom juli 2026 og januar 2027. '+
         'Alt regelverk endres. Sjekk alltid mot kilden før du gjør noe med egne penger.'),
       U.tab(['Post','Verdi'],[
       ['Alminnelig inntekt',pst2(SATSER.alminnelig)],

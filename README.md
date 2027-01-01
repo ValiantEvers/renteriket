@@ -200,10 +200,11 @@ Stortinget 14. desember 2026 og lest i vedtaksteksten **15. desember 2026**. Med
 startlønna i oppdrag L. Vippepunktet er 5,35 % (5,18 % med 2026-satsene, og da
 bandt betjeningsevnen). Fasiten i oppdraget følger den
 skranken som faktisk binder, så den tåler neste renteendring.
-Tinglysingsgebyrene (545 kr for skjøte og 545 kr for pantedokument) er lest i
-Kartverkets prisliste for 2026 den **17. november 2026**. Budreglene i oppdrag O
-er lest på Lovdata samme dag: eiendomsmeglingsforskriften § 6-3 tredje ledd og
-§ 6-4 annet ledd, og avtaleloven § 7.
+Tinglysingsgebyrene (581 kr for skjøte og 581 kr for pantedokument) er lest i
+Kartverkets prisliste for 2027 og i forskriften (FOR-2026-12-21-3211) den
+**1. januar 2027**. Budreglene i oppdrag O er lest på Lovdata 17. november 2026:
+eiendomsmeglingsforskriften § 6-3 tredje ledd og § 6-4 annet ledd, og
+avtaleloven § 7.
 
 | Post | Verdi | Merknad |
 |---|---|---|
