@@ -8284,7 +8284,7 @@ function kjorSkyv(n,R,dt){
   const k=1-Math.exp(-16*dt); n.ox=(n.ox||0)+(tx-(n.ox||0))*k; n.oy=(n.oy||0)+(ty-(n.oy||0))*k;
   if (!tx&&!ty&&Math.hypot(n.ox,n.oy)<.3) n.ox=n.oy=0;
   let ax=n.x+n.ox-KJ.x, ay=n.y+n.oy-KJ.y, a=Math.hypot(ax,ay); const min=R*.8;
-  if (a<min){ if (a<1){ ax=-Math.sin(KJ.v); ay=Math.cos(KJ.v); a=1; } n.ox+=ax/a*(min-a); n.oy+=ay/a*(min-a); }              // aldri nærmere enn dette
+  if (a<min){ if (a<1){ ax=-Math.sin(KJ.v); ay=Math.cos(KJ.v); a=1; } n.ox=KJ.x+ax/a*min-n.x; n.oy=KJ.y+ay/a*min-n.y; }        // aldri nærmere enn dette, heller ikke rett oppå
   return foer<9 && Math.hypot(n.ox,n.oy)>=9 && KJ.paa && sp.fart>90;                        // nå måtte noen flytte på seg
 }
 function kjorVik(dt){
