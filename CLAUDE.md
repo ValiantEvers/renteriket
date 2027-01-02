@@ -82,8 +82,7 @@ Feilene bak reglene står i README, «Testing». Der står også hva hver testfi
 
 - `laerer.html` følger spillet: nytt oppdrag betyr ny rad, nytt tallord og kompetansemål sitert ordrett fra Udir, med ny dato.
 - `julekalender.html` gjelder satsene for 2026, også etter at `SATSER` går til 2027. Neste jul er en ny fil.
-- `dagens.html` har ingen satser: alt som trengs, står i spørsmålet. Endres rekkefølgen eller verdiene i `MALER`, får dagens spillere
-  en annen gåte midt på dagen.
+- `dagens.html` er bare en videresending til spillet, for gamle lenker. Rentegåten ble tatt ned 2027-01-02 (Valiant).
 - `budrunden.html` har kopier av fire satser og `F.maksBud`. Endrer du regnestykket i spillet, endre kopien. `MODELL` er
   anslag og skal stå som det på siden.
 - `handlingsregelen.html` har egne tall fra Perspektivmeldingen 2024, Nasjonalbudsjettet 2027 og SSB, og bruker ikke

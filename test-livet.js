@@ -248,8 +248,7 @@ console.log('\n=== TITTELEN ===');
   const p=await ny(); await p.waitForTimeout(500);
   sant('byen tegnes bak tittelen, i farger', await p.evaluate(()=>{ const c=document.getElementById('cv'), d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; const s=new Set(); for (let i=0;i<d.length;i+=4001*4) s.add(d[i]+','+d[i+1]+','+d[i+2]); return s.size>12 && RR.graahet('bors')===0; }));
   sant('HUD-en vises ikke før spillet er i gang', await p.evaluate(()=>getComputedStyle(document.getElementById('hud')).visibility==='hidden'));
-  await p.focus('#tittel a'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
-  sant('Enter på lenken åpner rentegåten, ikke spillet', /dagens\.html/.test(p.url()));
+  sant('ingen lenker til rentegåten, som er tatt ned', !/dagens\.html|rentegåte/i.test(await p.content()));
   await p.context().close();
 }
 sant('ingen sidefeil'+(feilP.length?': '+feilP[0]:''), feilP.length===0);

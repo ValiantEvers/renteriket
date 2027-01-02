@@ -161,13 +161,6 @@ Lånt inspirasjon: korte tosidige valg fra *Reigns* og *Spent*, fargene fra *Gri
 - **Oppdragene er regnet over på nytt.** C hadde et hull som ikke fantes: dagpengene dekket utgiftene. Nå sier du opp selv og er to
   måneder uten lønn. F brukte real + prisvekst i stedet for Fisher. L regnet med en annen lønn enn skyveren viste.
 
-## Dagens rentegåte
-
-`dagens.html` (evers.no/renteriket/dagens.html): ett regnestykke om dagen, likt for alle, med seks forsøk. Etter hvert forsøk
-viser pil, ord og fylte ruter hvor nær du er. Gåten bestemmes av datoen i Oslo, og alle sju typene kommer én gang i uka.
-Alle tall som trengs, står i spørsmålet, så **ingen satser må oppdateres i januar**. Forsøkene lagres i `rr-dagens` i nettleseren.
-Siden teller hvor mange gåter du har løst, men ikke dager på rad: en dag du hopper over, skal ikke koste noe.
-
 ## Kontroller
 
 - **WASD / piltaster**: gå · **Shift**: løp
@@ -470,7 +463,6 @@ eget origo-oppsett for `localStorage`.
 | `test-handlingsregelen.js` | At kildene henger sammen (underskuddets økning i tabell 3.4 er uttaksbidraget i tabell 7.2, tabell 7.2 går opp, bufferen er 0,3 % av fondet, reformene summerer til tabell 7.3, nasjonalbudsjettet går opp), og **kalibreringen**: spilt med referansebanens valg treffer modellen meldingens underskudd hvert år 2025–2060 og gapet i 2033 og 2060 innenfor 0,3 prosentenheter, og standardvekst som før gir boks 7.4s gap. At ingen streng utenfor `SATSER` har et siffer og ingen desimaltall står i koden utenfor `SATSER`. At spakene virker den veien de skal (1 prosentenhet skatt er 1 prosentenhet gap, mer uttak gir lavere gap nå og mindre fond senere), at hendelsene kommer så ofte som `SATSER` sier og ikke gjør banen dårligere i snitt over 3 000 frø, at startstillingen gir udekket gap og at spillet kan vinnes uten flaks. Så spilt med ekte klikk og piltaster til slutt: periodetabellen, nyhetene, dommen med symbol og ord (også banen med hendelsene), grafene med etiketter og pekerhjelp. Fargeblindhet målt på status og grafserier, kontrast, Tab og fokusring, 390 og 360 px (også grafteksten og tabellen), og at ingenting sendes eller lagres. |
 | `test-pwa.js` | Uten nett, mot en egen server som serverer spillet under `/renteriket/` med `max-age=600` og ETag som GitHub Pages: at manifestet og ikonene er gyldige og har oppgitt størrelse, at Chrome leser manifestet uten feil og ikke finner noe som hindrer installering, at service workeren bare gjelder `/renteriket/`. Så **stenges serveren**: spillet lastes, START, mellomrom og gange virker, fremgangen lagres, og julekalenderen og lenker med spørrestreng lastes, mens en side man aldri har åpnet, feiler i stedet for å vise spillet. En ny utgave vises med en gang nettet er tilbake, tross `max-age`, og blir kopien. Lærermodus registrerer ingenting og skriver ingenting i kopien, gamle renteriket-kopier slettes mens andre apper på evers.no står, og `file://` prøver ikke å registrere noe. |
 | `test-livet.js` | Livet i byen, der første oppdrag spilles med klikk og taster fra START: kvartalet kommer av seg selv, overlever at fanen lukkes og uteblir i lærermodus. At alle atten valgene gir samme utfall hver gang, at beløpet på skjermen er det som skjer, og at tallene i dem stemmer med egne formler. At naboene lever samme måneder som deg, at fast trekk er låst til C og H, at et dårligere forsøk ikke tar stjerner tilbake, og at fargen faktisk kommer tilbake i pikslene. Fire slutter, delingstekst uten kronebeløp, og søppel i lagringen. |
-| `test-dagens.js` | Dagens rentegåte: 371 dager regnet på nytt, ledd for ledd fra tallene i spørsmålet, alle sju typene hver uke, samme gåte i New York og Tokyo, ny ved midnatt i Oslo. Spilt på telefon, og at siden ikke sender noe. |
 | `test-fps.js` | Fps per bydel med musikk på, i løp, om natta, og med hvert graftunge minispill åpent. Måler også spillets egen rammetid og at et skyvedrag i oppdrag G — som kjører 3 × 1 200 simuleringer — tar under 400 ms. |
 
 ### Fire spillfeil funnet av testene, ikke av øyet
